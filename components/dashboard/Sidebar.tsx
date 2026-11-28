@@ -35,6 +35,9 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { roleLabels, type AuthSession, type MembershipRole } from "@/lib/auth/types";
+import BusinessProfileSelector from "./BusinessProfileSelector";
+import { useBusinessProfile } from "./BusinessProfileProvider";
+import type { BusinessModule } from "@/lib/business-profiles";
 import BrandLogo from "@/components/brand/BrandLogo";
 import { useT } from "@/i18n/provider";
 import { can } from "@/lib/permissions";
@@ -49,7 +52,7 @@ type SidebarProps = {
 };
 
 type NavigationItem = {
-  key: string;
+  key: BusinessModule | "systemAdmin" | "stores" | "employees" | "subscription" | "settings";
   href: string;
   icon: LucideIcon;
   roles?: MembershipRole[];
@@ -123,6 +126,7 @@ export default function Sidebar({
   session,
   simpleMode,
 }: SidebarProps) {
+  const { profile, showAll, segment } = useBusinessProfile();
   const pathname = usePathname();
   const t = useT();
   const router = useRouter();
@@ -131,9 +135,14 @@ export default function Sidebar({
   const [companyOpen, setCompanyOpen] = useState(false);
   const units = group?.units ?? [];
   const [switching, setSwitching] = useState("");
+  const [groupSegment, setGroupSegment] = useState(segment);
   const [openGroups, setOpenGroups] = useState<Record<string, boolean>>(() => Object.fromEntries(navigationGroups.map((group) => [group.key, group.items.some((item) => pathname === item.href || pathname.startsWith(item.href + "/"))])));
-  const visibleNavigationGroups = navigationGroups.map((group) => ({ ...group, items: group.items.filter((item) => (!item.roles || item.roles.includes(session.membership.role)) && (!simpleMode || item.simple)) })).filter((group) => group.items.length > 0);
-  const visibleSecondaryNavigation = secondaryNavigation.filter((item) => (item.key !== "systemAdmin" || isSystemAdminEmail(session.user.email)) && (!item.roles || item.roles.includes(session.membership.role)) && (!simpleMode || item.simple));
+  if (groupSegment !== segment) {
+    setGroupSegment(segment);
+    setOpenGroups(Object.fromEntries(navigationGroups.map((group) => [group.key, group.items.some((item) => profile.shortcuts.includes(item.key as BusinessModule))])));
+  }
+  const visibleNavigationGroups = navigationGroups.map((group) => ({ ...group, items: group.items.filter((item) => (!item.roles || item.roles.includes(session.membership.role)) && (!simpleMode || showAll || item.simple) && (showAll || profile.modules.includes(item.key as BusinessModule) || pathname === item.href || pathname.startsWith(item.href + "/"))) })).filter((group) => group.items.length > 0);
+  const visibleSecondaryNavigation = secondaryNavigation.filter((item) => (item.key !== "systemAdmin" || isSystemAdminEmail(session.user.email)) && (!item.roles || item.roles.includes(session.membership.role)) && (!simpleMode || showAll || item.simple));
 
   async function switchUnit(membershipId: string) {
     if (membershipId === session.membership.id) return setCompanyOpen(false);
@@ -169,7 +178,7 @@ export default function Sidebar({
 
       <aside
         className={`mangora-sidebar fixed inset-y-0 left-0 z-50 flex w-64 flex-col border-r border-slate-200 bg-white transition-transform duration-300 lg:translate-x-0 ${
-          open ? "translate-x-0" : "-translate-x-full"
+          open ? "visible translate-x-0" : "invisible -translate-x-full lg:visible"
         }`}
       >
         <div className="flex h-16 items-center justify-between border-b border-slate-200 px-5">
@@ -257,13 +266,15 @@ export default function Sidebar({
           )}
         </div>
 
+        <BusinessProfileSelector />
+
         <nav className="flex-1 overflow-y-auto px-3 pb-4">
           <p className="mb-2 px-3 text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400">
-            {simpleMode ? "Essenciais" : "Principal"}
+            {simpleMode && !showAll ? "Essenciais" : "Principal"}
           </p>
 
           <div className="space-y-1">
-            <Link href="/dashboard" onClick={onClose} className={`flex h-10 items-center gap-3 rounded-xl px-3 text-sm font-semibold transition ${pathname === "/dashboard" ? "bg-orange-50 text-orange-700" : "text-slate-600 hover:bg-slate-100 hover:text-slate-950"}`}>
+            <Link href="/dashboard" aria-current={pathname === "/dashboard" ? "page" : undefined} onClick={onClose} className={`flex h-10 items-center gap-3 rounded-xl px-3 text-sm font-semibold transition ${pathname === "/dashboard" ? "bg-orange-50 text-orange-700" : "text-slate-600 hover:bg-slate-100 hover:text-slate-950"}`}>
               <LayoutDashboard className={`size-4.5 ${pathname === "/dashboard" ? "text-orange-600" : "text-slate-400"}`} />Dashboard
             </Link>
             {simpleMode ? visibleNavigationGroups.flatMap((group) => group.items).map((item) => {
@@ -328,7 +339,7 @@ export default function Sidebar({
         </nav>
 
         {can(session.membership.role, "subscription:manage") && <div className="border-t border-slate-200 p-3">
-          <div className="rounded-xl bg-gradient-to-br from-orange-600 to-amber-600 p-3 text-white">
+          <div className="mangora-sidebar-plan rounded-xl p-3 text-white">
             <div className="flex items-center gap-2">
               <WalletCards className="size-4 text-orange-100" />
 

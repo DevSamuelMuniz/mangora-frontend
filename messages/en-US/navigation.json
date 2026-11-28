@@ -33,5 +33,29 @@
     "labels": "Labels",
     "systemAdmin": "System admin"
   },
-  "admin": "Administration"
+  "admin": "Administration",
+  "business": {
+    "title": "Your business type",
+    "help": "Menus and shortcuts tailored to this location. Your data is preserved.",
+    "readOnly": "An administrator sets the business type for this location.",
+    "showAll": "Show all modules",
+    "showRecommended": "Use tailored menus",
+    "saving": "Saving…",
+    "saved": "Business type saved for this location.",
+    "error": "Could not save. Check your connection and try again.",
+    "shortcuts": "Shortcuts for your business",
+    "segments": {
+      "RETAIL": "Retail store",
+      "CLOTHING": "Clothing store",
+      "MARKET": "Grocery and supermarket",
+      "RESTAURANT": "Restaurant",
+      "SNACK_BAR": "Snack bar",
+      "BAKERY": "Bakery",
+      "SALON": "Beauty salon",
+      "BARBERSHOP": "Barbershop",
+      "TECHNICAL_ASSISTANCE": "Repair shop",
+      "SERVICE_PROVIDER": "Service provider",
+      "OTHER": "Other businesses"
+    }
+  }
 }

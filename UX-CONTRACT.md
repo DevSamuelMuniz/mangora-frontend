@@ -162,3 +162,38 @@ Fonte: pedido do proprietário de 23/11/2026 e MarketingService / SubscriptionsS
   de gravação mantêm rascunhos; sair da aba continua usando o ModalDialog existente.
 - Verificação: `lib/marketing.test.ts`, testes da API de marketing e
   `test/billing-browser/campaign.spec.ts` / `test/campaign-browser/landing.spec.ts`.
+
+## Personalização por segmento
+
+`BusinessProfileSelector` é o seletor nativo canônico do sidebar; o popup e o
+teclado pertencem à plataforma, como nos selects de Configurações. Preserva
+Geist, controles de 44px, painéis slate/brancos, Lucide e foco laranja existentes.
+`lib/business-profiles.ts` centraliza os módulos recomendados e os atalhos do
+dashboard. `BusinessProfileProvider` compartilha a seleção e usa o segmento real
+de `GET/PATCH /companies/current`, sem criar empresas nem alterar dados operacionais.
+Apenas OWNER e ADMIN salvam o segmento, conforme `CompaniesController` e
+`lib/permissions.ts`. A seleção só muda após confirmação da API; falhas preservam
+o valor anterior e oferecem mensagem inline, sem fila offline para dados da empresa.
+Mostrar todos os módulos é uma preferência por usuário e unidade, reversível;
+mantém permissões e limites da API. Módulos fora do perfil continuam acessíveis
+pelas rotas autorizadas. O item da rota atual permanece visível após uma troca.
+Mercado destaca estoque, lotes, compras e inventário; roupas destaca catálogo,
+etiquetas, inventário e clientes; serviços destaca serviços, clientes e pedidos.
+Os perfis apresentam recursos existentes: não prometem balanças, fiscal, grade
+de tamanhos, agenda ou produção ainda não implementados. Textos seguem os quatro
+catálogos de idioma. O segmento é específico da unidade, não global ao grupo.
+
+
+## Aparência compartilhada — 28/11/2026
+
+O refinamento solicitado pelo proprietário altera tokens e componentes visuais;
+permissões, cobrança e transições de domínio continuam conforme ARCHITECTURE.md.
+`app/globals.css` é o proprietário de cores, geometria, foco e elevação do app;
+DESIGN.md espelha valores e mapeamento. Campos, selects nativos, tabelas,
+MetricCard, Sidebar, DashboardHeader e WorkspaceModal consomem os mesmos tokens.
+Mensagens de status e controles reservam sua geometria durante salvamento.
+Estados de erro, disabled e foco mantêm significado e contraste. Cards de métricas
+são leitura e não recebem animação de elevação. Reduced-motion e forced-colors
+são tratados no CSS compartilhado. PDV mantém os temas por data-theme; LP e
+documentos físicos mantêm seus escopos. Evidência: test/profiles-browser,
+test/products-browser e test/ui-refinement-browser, desktop e viewport estreita.

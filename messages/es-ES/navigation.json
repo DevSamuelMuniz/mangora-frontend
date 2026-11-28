@@ -33,5 +33,29 @@
     "labels": "Etiquetas",
     "systemAdmin": "Admin del sistema"
   },
-  "admin": "Administración"
+  "admin": "Administración",
+  "business": {
+    "title": "Tu tipo de negocio",
+    "help": "Menús y accesos adaptados a este local. Tus datos se conservan.",
+    "readOnly": "El administrador define el sector de este local.",
+    "showAll": "Mostrar todos los módulos",
+    "showRecommended": "Usar menús del sector",
+    "saving": "Guardando…",
+    "saved": "Sector guardado para este local.",
+    "error": "No se pudo guardar. Comprueba la conexión e inténtalo de nuevo.",
+    "shortcuts": "Accesos para tu negocio",
+    "segments": {
+      "RETAIL": "Tienda y comercio",
+      "CLOTHING": "Tienda de ropa",
+      "MARKET": "Mercado y supermercado",
+      "RESTAURANT": "Restaurante",
+      "SNACK_BAR": "Cafetería",
+      "BAKERY": "Panadería",
+      "SALON": "Salón de belleza",
+      "BARBERSHOP": "Barbería",
+      "TECHNICAL_ASSISTANCE": "Servicio técnico",
+      "SERVICE_PROVIDER": "Prestación de servicios",
+      "OTHER": "Otros negocios"
+    }
+  }
 }

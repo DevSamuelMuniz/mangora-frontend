@@ -3,11 +3,11 @@ version: alpha
 name: Mangora
 description: Gestão de varejo com controles de balcão e identidade verde e laranja.
 colors:
-  primary: "#f97316"
-  foreground: "#173d2b"
-  background: "#e9dfd2"
-  secondary: "#f59e0b"
-  accent: "#16803c"
+  primary: "#c54e13"
+  foreground: "#193c2d"
+  background: "#f4f6f3"
+  secondary: "#e9a42a"
+  accent: "#147a45"
 typography:
   sans:
     fontFamily: "Geist, Arial, sans-serif"
@@ -16,12 +16,18 @@ typography:
   mono:
     fontFamily: "Geist Mono, monospace"
 rounded:
-  control: "0.75rem"
-  panel: "1rem"
+  control: "0.625rem"
+  panel: "0.875rem"
+  dialog: "1.25rem"
 spacing:
   control-height: "2.75rem"
   panel-padding: "1rem"
 components:
+  application-shell:
+    textColor: "{colors.foreground}"
+    backgroundColor: "{colors.background}"
+  status-success:
+    textColor: "{colors.accent}"
   print-settings: {}
   label-preview: {}
 ---
@@ -42,8 +48,10 @@ active catalogue. No Japan-specific workflow is introduced.
 ## Colors
 
 Runtime ownership remains in `app/globals.css`; this document mirrors its tokens.
-`colors.primary` maps to `--brand-primary`, foreground to `--foreground`, background
-to `--background`, secondary to `--brand-secondary`, accent to `--brand-accent`.
+The application uses model B: `app/globals.css` owns runtime tokens.
+`colors.primary` maps to `.mangora-app --app-mango`, foreground to `--app-ink`,
+background to `--app-canvas`, secondary to `--app-gold` and accent to `--app-leaf`.
+Root `--brand-*` and the public-page palette remain independently scoped.
 Tailwind's existing slate/white label panels remain the neutral workspace palette.
 Global scrollbars inherit the slate palette from `--scrollbar-thumb`, `--scrollbar-track`,
 `--scrollbar-hover` and `--scrollbar-active` in `app/globals.css`, with system colors
@@ -62,7 +70,7 @@ font coverage requires a future embedded font; do not claim arbitrary script sup
 ## Layout
 
 The label workspace retains its max-w-7xl two-column desktop layout, stacking at
-narrow widths. Controls are 44px tall; cards use 16px padding and 16px radii.
+narrow widths. Controls are 44px tall; cards use 16px padding and 14px radii.
 Settings use native details/summary, retaining keyboard behavior and normal document
 scroll. Status regions reserve space. Native select popups are intentionally owned
 by the operating system.
@@ -84,7 +92,9 @@ Do not add ornamental gradients, new floating tools or dashboard metrics to prin
 
 ## Shapes
 
-Rounded-xl controls and rounded-2xl panels follow existing label-workspace geometry.
+Rounded-xl controls use 10px, rounded-2xl panels 14px, rounded-3xl and dialogs 20px.
+Utility adapters under `.mangora-app` consume `--app-radius-*`; rounded-full and
+physical print/label geometry retain their own shape.
 Printed paper uses rectangular pages with no decorative frame.
 
 Labels use a single measured vector drawing in LabelPreview, browser printing
@@ -182,3 +192,56 @@ e a superfície branca da Vitrine. `LayoutThumbnail` é o proprietário das mini
 estruturais usadas na biblioteca e na prévia. A galeria usa quatro colunas no
 desktop e duas no celular. A seleção tem contorno laranja e estado pressionado;
 o selo “No ar” indica o layout publicado, independentemente do rascunho selecionado.
+
+## Personalização por segmento
+
+`BusinessProfileSelector` é o seletor nativo canônico do sidebar; o popup e o
+teclado pertencem à plataforma, como nos selects de Configurações. Preserva
+Geist, controles de 44px, painéis slate/brancos, Lucide e foco laranja existentes.
+`lib/business-profiles.ts` centraliza os módulos recomendados e os atalhos do
+dashboard. `BusinessProfileProvider` compartilha a seleção e usa o segmento real
+de `GET/PATCH /companies/current`, sem criar empresas nem alterar dados operacionais.
+Apenas OWNER e ADMIN salvam o segmento, conforme `CompaniesController` e
+`lib/permissions.ts`. A seleção só muda após confirmação da API; falhas preservam
+o valor anterior e oferecem mensagem inline, sem fila offline para dados da empresa.
+Mostrar todos os módulos é uma preferência por usuário e unidade, reversível;
+mantém permissões e limites da API. Módulos fora do perfil continuam acessíveis
+pelas rotas autorizadas. O item da rota atual permanece visível após uma troca.
+Mercado destaca estoque, lotes, compras e inventário; roupas destaca catálogo,
+etiquetas, inventário e clientes; serviços destaca serviços, clientes e pedidos.
+Os perfis apresentam recursos existentes: não prometem balanças, fiscal, grade
+de tamanhos, agenda ou produção ainda não implementados. Textos seguem os quatro
+catálogos de idioma. O segmento é específico da unidade, não global ao grupo.
+
+
+## Refinamento visual do aplicativo — 28/11/2026
+
+Direção: balcão de varejo legível e calmo. O verde floresta continua na navegação;
+o laranja identifica ações. O canvas #f4f6f3 e o papel branco substituem o banho
+amarelo nos painéis administrativos. Bricolage nos títulos e Geist na interface,
+alinhamento à esquerda e números tabulares preservam a identidade do Mangora.
+Não são adicionadas fontes, imagens ou dependências.
+
+Hierarquia: borda #dde5de em painéis; #819788 em campos; tinta #193c2d, texto
+#425c4f e secundário #617368. Ação #c54e13 com hover #a83e0d e branco sobre a
+ação. Estados destrutivos preservam vermelho. Campos inválidos têm borda vermelha,
+foco visível de 2px com offset de 3px e halo suave. Menus têm foco pêssego sobre
+verde. O item ativo usa uma marca interna de 3px, sem deslocar a geometria.
+
+Elevação tem três níveis: `--app-shadow-sm` para painéis, `--app-shadow-md` para
+camadas locais e `--app-shadow-lg` para diálogos. Cartões informativos não sobem
+nem simulam cliques. Cabeçalho e sidebar têm limites simples, sem sombra espessa.
+Sem gradientes decorativos no dashboard ou sombras de base nos botões.
+
+Mapeamento: `.mangora-app` → tokens `--app-*` → adaptadores de utilitários de
+cor/raio/sombra → componentes existentes. Sidebar, header, seletor de segmento,
+MetricCard, tabelas e WorkspaceModal usam o mesmo proprietário CSS. O PDV usa
+`.mangora-pdv` apenas para geometria e foco; mantém as cores por `data-theme`.
+Marketing público e dimensões de impressão permanecem em seus próprios escopos.
+Reduced-motion reduz transições em todo o app; forced-colors usa cores de sistema.
+Native selects continuam com popup de plataforma e color-scheme claro no app.
+
+A geometria `--app-radius-*` tem uma declaração compartilhada entre `.mangora-app`
+e `.mangora-pdv`. Campos brancos têm contorno com contraste superior a 3:1;
+texto secundário e branco sobre laranja superam 4,5:1. Foco em campo inválido
+usa vermelho também no contorno externo.

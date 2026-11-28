@@ -249,7 +249,7 @@ export default function PdvScreen({ session }: { session: AuthSession }) {
     return (
         <div
             data-theme={theme}
-            className="flex min-h-screen flex-col bg-pdv-bg font-[family-name:var(--font-manrope)] text-pdv-fg"
+            className="mangora-pdv flex min-h-screen flex-col bg-pdv-bg font-[family-name:var(--font-manrope)] text-pdv-fg"
             onKeyDown={(event) => {
                 if (event.key === "F4" && !(event.target instanceof HTMLInputElement)) {
                     event.preventDefault();

@@ -210,8 +210,9 @@ html { scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track); scrollbar
   --pdv-warn: #fcd34d;
   --pdv-input-bg: #ffffff;
   --pdv-input-fg: #1d2128;
-  color-scheme: dark;
 }
+
+[data-theme="dark"] { color-scheme: dark; }
 
 /* Tema verde: identidade original da marca */
 [data-theme="verde"] {
@@ -305,228 +306,208 @@ body {
 }
 .input:focus { border-color: #ff6b1a; box-shadow: 0 0 0 4px rgb(255 178 26 / 20%); }
 
-/* Mangora application system ------------------------------------------------ */
+/* Mangora application system — canonical runtime tokens (DESIGN.md, model B). */
+.mangora-app, .mangora-pdv {
+  --app-radius-sm: .5rem;
+  --app-radius-control: .625rem;
+  --app-radius-panel: .875rem;
+  --app-radius-dialog: 1.25rem;
+}
 .mangora-app {
-  --app-ink: #123d2b;
-  --app-copy: #315847;
-  --app-muted: #6a7d73;
-  --app-line: rgba(18, 61, 43, 0.19);
-  --app-canvas: #e9dfd2;
-  --app-paper: #fffdf8;
+  --app-ink: #193c2d;
+  --app-copy: #425c4f;
+  --app-muted: #617368;
+  --app-line: #dde5de;
+  --app-line-strong: #819788;
+  --app-canvas: #f4f6f3;
+  --app-paper: #ffffff;
   --app-field: #ffffff;
-  --app-cream: #fff8ea;
-  --app-mango: #ce4a0a;
-  --app-mango-text: #a93a05;
-  --app-gold: #ffb21a;
+  --app-cream: #f8faf7;
+  --app-mango: #c54e13;
+  --app-mango-hover: #a83e0d;
+  --app-mango-text: #a83e0d;
+  --app-mango-soft: #fff1e8;
+  --app-gold: #e9a42a;
   --app-leaf: #147a45;
-  background:
-    radial-gradient(circle at 94% 3%, rgba(255, 178, 26, 0.2), transparent 22rem),
-    var(--app-canvas);
+  --app-shadow-sm: 0 1px 2px rgb(25 60 45 / 4%);
+  --app-shadow-md: 0 4px 16px -4px rgb(25 60 45 / 9%);
+  --app-shadow-lg: 0 16px 48px -12px rgb(25 60 45 / 18%);
+  --scrollbar-thumb: #aabaae;
+  --scrollbar-track: #f4f6f3;
+  --scrollbar-hover: #7f9686;
+  --scrollbar-active: #425c4f;
+  background: var(--app-canvas);
   color: var(--app-ink);
-  font-family: var(--font-manrope), Arial, Helvetica, sans-serif;
+  color-scheme: light;
+  font-family: var(--font-geist-sans), var(--font-manrope), Arial, sans-serif;
+  -webkit-font-smoothing: antialiased;
 }
 
-.mangora-app .mangora-content {
-  min-height: calc(100vh - 4rem);
-  padding-bottom: 3rem;
-}
+.mangora-app, .mangora-app .mangora-sidebar { scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track); }
 
-.mangora-app h1,
-.mangora-app h2,
-.mangora-app h3 {
-  font-family: var(--font-bricolage), var(--font-manrope), sans-serif;
-  letter-spacing: -0.025em;
+/* Utility adapters keep existing screens on one scale; circles and print dimensions
+   retain their own geometry. These rules are scoped away from public marketing. */
+.mangora-app .rounded-lg { border-radius: var(--app-radius-sm); }
+.mangora-app .rounded-xl { border-radius: var(--app-radius-control); }
+.mangora-app .rounded-2xl { border-radius: var(--app-radius-panel); }
+.mangora-app .rounded-3xl { border-radius: var(--app-radius-dialog); }
+.mangora-app .shadow-sm { box-shadow: var(--app-shadow-sm); }
+.mangora-app .shadow-md { box-shadow: var(--app-shadow-md); }
+.mangora-app :is(.shadow-lg, .shadow-xl, .shadow-2xl) { box-shadow: var(--app-shadow-lg); }
+.mangora-app dialog[class] { border-radius: var(--app-radius-dialog); box-shadow: var(--app-shadow-lg); }
+.mangora-app :where(button, a, input, select, textarea):focus-visible {
+  outline: 2px solid var(--app-mango);
+  outline-offset: 3px;
 }
-
-.mangora-app .bg-slate-50 { background-color: #f4e7d5; }
+.mangora-app :where(button, select, summary, a[href]):not(:disabled):not([aria-disabled="true"]) { cursor: pointer; }
+.mangora-app :where(button, a, input, select, textarea)[aria-disabled="true"],
+.mangora-app :where(button, input, select, textarea):disabled { cursor: not-allowed; }
+.mangora-app :where(button, a)[aria-busy="true"] { cursor: progress; }
+.mangora-app textarea { resize: none; }
+.mangora-app .mangora-content { min-height: calc(100vh - 4.5rem); padding-bottom: 3rem; }
+.mangora-app :where(h1, h2, h3) {
+  font-family: var(--font-bricolage), var(--font-geist-sans), sans-serif;
+  letter-spacing: -.025em;
+  text-wrap: balance;
+}
+.mangora-app .bg-slate-50 { background-color: var(--app-cream); }
 .mangora-app .bg-white { background-color: var(--app-paper); }
-.mangora-app .bg-white\/90 { background-color: rgba(255, 253, 248, 0.94); }
-.mangora-app .bg-slate-100 { background-color: #e8e0d5; }
-.mangora-app .bg-orange-50 { background-color: #ffe4c7; }
-.mangora-app .bg-orange-100 { background-color: #ffd2a4; }
-.mangora-app .bg-yellow-50,
-.mangora-app .bg-amber-50 { background-color: #f9e8b4; }
-.mangora-app .bg-green-50 { background-color: #d4ecdc; }
+.mangora-app .bg-white\/90 { background-color: rgb(255 255 255 / 94%); }
+.mangora-app .bg-slate-100 { background-color: #edf2ed; }
+.mangora-app .bg-orange-50 { background-color: var(--app-mango-soft); }
+.mangora-app .bg-orange-100 { background-color: #ffe3d0; }
+.mangora-app :is(.bg-yellow-50, .bg-amber-50) { background-color: #fff6df; }
+.mangora-app .bg-green-50 { background-color: #e9f5ec; }
+.mangora-app :is(.text-slate-950, .text-slate-900, .text-slate-800) { color: var(--app-ink); }
+.mangora-app :is(.text-slate-700, .text-slate-600) { color: var(--app-copy); }
+.mangora-app :is(.text-slate-500, .text-slate-400) { color: var(--app-muted); }
+.mangora-app :is(.text-orange-800, .text-orange-700, .text-orange-600, .text-orange-500) { color: var(--app-mango-text); }
+.mangora-app :is(.text-green-700, .text-green-600, .text-green-500) { color: var(--app-leaf); }
+.mangora-app :is(.text-amber-500, .text-amber-600, .text-amber-700, .text-yellow-500, .text-yellow-600, .text-yellow-700) { color: #805500; }
+.mangora-app :is(.border-slate-100, .border-slate-200),
+.mangora-app :is(.divide-slate-100, .divide-slate-200) > :not(:last-child) { border-color: var(--app-line); }
+.mangora-app .border-slate-300 { border-color: var(--app-line-strong); }
+.mangora-app :is(.border-orange-100, .border-orange-200, .border-orange-300) { border-color: #f3c7ac; }
 
-.mangora-app .text-slate-950,
-.mangora-app .text-slate-900,
-.mangora-app .text-slate-800 { color: var(--app-ink); }
-.mangora-app .text-slate-700,
-.mangora-app .text-slate-600 { color: var(--app-copy); }
-.mangora-app .text-slate-500 { color: #597064; }
-.mangora-app .text-slate-400 { color: #587064; }
-.mangora-app .text-orange-800,
-.mangora-app .text-orange-700,
-.mangora-app .text-orange-600,
-.mangora-app .text-orange-500 { color: var(--app-mango-text); }
-.mangora-app .text-green-700,
-.mangora-app .text-green-600,
-.mangora-app .text-green-500 { color: var(--app-leaf); }
-.mangora-app .text-amber-500,
-.mangora-app .text-amber-600,
-.mangora-app .text-amber-700,
-.mangora-app .text-yellow-500,
-.mangora-app .text-yellow-600,
-.mangora-app .text-yellow-700 { color: #754400; }
-
-.mangora-app .border-slate-100,
-.mangora-app .border-slate-200,
-.mangora-app .divide-slate-100 > :not(:last-child),
-.mangora-app .divide-slate-200 > :not(:last-child) { border-color: var(--app-line); }
-.mangora-app .border-orange-100,
-.mangora-app .border-orange-200,
-.mangora-app .border-orange-300 { border-color: rgba(255, 107, 26, 0.3); }
-
-.mangora-app .shadow-sm,
-.mangora-app .shadow-md,
-.mangora-app .shadow-lg {
-  box-shadow: 0 9px 24px rgba(18, 61, 43, 0.075);
-}
-
-.mangora-app input:not([type="checkbox"]):not([type="radio"]),
-.mangora-app select,
-.mangora-app textarea {
-  border-color: rgba(18, 61, 43, 0.16);
+.mangora-app :where(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]), select, textarea) {
+  border-color: var(--app-line-strong);
+  border-radius: var(--app-radius-control);
   background-color: var(--app-field);
   color: var(--app-ink);
+  box-shadow: none;
+  transition: border-color 150ms ease, box-shadow 150ms ease;
 }
-
-.mangora-app input::placeholder,
-.mangora-app textarea::placeholder { color: #6b7d73; }
-
-.mangora-app input:disabled,
-.mangora-app select:disabled,
-.mangora-app textarea:disabled {
-  background-color: #e8e0d5;
-  color: #66766e;
-}
-
-.mangora-app input:not([type="checkbox"]):not([type="radio"]):focus,
-.mangora-app select:focus,
-.mangora-app textarea:focus {
+.mangora-app :is(input, textarea)::placeholder { color: var(--app-muted); opacity: 1; }
+.mangora-app :is(input, select, textarea):disabled { background-color: #edf2ed; color: var(--app-muted); }
+.mangora-app :where(input:not([type="checkbox"]):not([type="radio"]), select, textarea):focus {
   border-color: var(--app-mango);
-  background-color: #fff;
-  box-shadow: 0 0 0 4px rgba(255, 178, 26, 0.18);
+  box-shadow: 0 0 0 3px rgb(197 78 19 / 12%);
 }
-
-.mangora-app input[type="checkbox"],
-.mangora-app input[type="radio"] { accent-color: var(--app-leaf); }
-
-.mangora-app table thead {
-  background-color: #f1e3cc;
-  color: var(--app-copy);
-}
-
+.mangora-app :is(input, select, textarea)[aria-invalid="true"] { border-color: #be3434; }
+.mangora-app :is(input, select, textarea)[aria-invalid="true"]:focus-visible { outline-color: #be3434; }
+.mangora-app :is(input, select, textarea)[aria-invalid="true"]:focus { box-shadow: 0 0 0 3px rgb(190 52 52 / 12%); }
+.mangora-app :is(input[type="checkbox"], input[type="radio"]) { accent-color: var(--app-leaf); }
+.mangora-app table thead { background-color: var(--app-cream); color: var(--app-copy); }
+.mangora-app table thead th { font-weight: 600; }
 .mangora-app table tbody tr { border-color: var(--app-line); }
-.mangora-app table tbody tr:hover { background-color: rgba(255, 178, 26, 0.07); }
+.mangora-app table tbody tr:hover { background-color: #f5f9f5; }
+.mangora-app table :is(td, th) { font-variant-numeric: tabular-nums; }
 
 .mangora-app [class*="bg-gradient-to-r"][class*="from-orange"],
-.mangora-app [class*="bg-gradient-to-br"][class*="from-orange"] {
-  background-image: none;
+.mangora-app [class*="bg-gradient-to-br"][class*="from-orange"] { background-image: none; background-color: var(--app-mango); }
+.mangora-app :is(a, button):is([class*="bg-orange-600"], [class*="from-orange-600"]) {
   background-color: var(--app-mango);
-}
-
-.mangora-app a[class*="bg-orange-600"],
-.mangora-app button[class*="bg-orange-600"],
-.mangora-app button[class*="from-orange-600"],
-.mangora-app a[class*="from-orange-600"] {
-  background-color: var(--app-mango);
-  box-shadow: 0 4px 0 #963203;
-}
-
-.mangora-app a[class*="bg-orange-600"]:hover,
-.mangora-app button[class*="bg-orange-600"]:hover,
-.mangora-app button[class*="from-orange-600"]:hover,
-.mangora-app a[class*="from-orange-600"]:hover { transform: translateY(-1px); }
-
-.mangora-sidebar {
-  border-right: 0;
-  background: var(--app-ink) !important;
   color: white;
-  box-shadow: 10px 0 30px rgba(18, 61, 43, 0.12);
+  box-shadow: var(--app-shadow-sm);
+  transition: background-color 150ms ease, box-shadow 150ms ease;
 }
+.mangora-app :is(a, button):is([class*="bg-orange-600"], [class*="from-orange-600"]):not(:disabled):hover { background-color: var(--app-mango-hover); }
+.mangora-app :is(a, button):is([class*="bg-orange-600"], [class*="from-orange-600"]):not(:disabled):active { box-shadow: inset 0 1px 3px rgb(0 0 0 / 14%); }
 
-.mangora-sidebar > div:first-of-type {
-  height: 4.75rem;
-  border-color: rgba(255, 255, 255, 0.09);
-}
-
-.mangora-sidebar > div:first-of-type a {
-  display: inline-flex;
-  align-items: center;
-  padding: 0;
-  border-radius: 0;
-  background: none;
+.mangora-app .mangora-sidebar {
+  --scrollbar-thumb: #527260;
+  --scrollbar-track: #123d2b;
+  --scrollbar-hover: #7f9b8a;
+  --scrollbar-active: #b0c3b7;
+  border-right: 1px solid #264c38;
+  background: #123d2b;
+  color: white;
   box-shadow: none;
 }
-
-.mangora-sidebar .mangora-company-switcher {
-  border-color: rgba(18, 61, 43, 0.12);
-  background: var(--app-cream);
-}
-
-.mangora-sidebar .mangora-company-switcher:hover {
-  border-color: rgba(255, 178, 26, 0.6);
-  background: #fff2d8;
-}
-
-.mangora-sidebar .mangora-company-switcher p:first-child { color: var(--app-ink); }
-.mangora-sidebar .mangora-company-switcher p:last-child,
-.mangora-sidebar .mangora-company-switcher svg { color: #3f5c4e; }
-
-.mangora-sidebar nav > p { color: rgba(255, 255, 255, 0.42); }
-.mangora-sidebar nav > div[class*="space-y"] a { color: rgba(255, 255, 255, 0.7); }
-.mangora-sidebar nav > div[class*="space-y"] a svg { color: rgba(255, 255, 255, 0.45); }
-.mangora-sidebar nav > div[class*="space-y"] a:hover {
-  background: rgba(255, 255, 255, 0.08);
-  color: white;
-}
-.mangora-sidebar nav > div[class*="space-y"] a[class*="bg-orange-50"] {
-  background: var(--app-mango);
-  color: white;
-  box-shadow: 3px 3px 0 var(--app-gold);
-}
-.mangora-sidebar nav > div[class*="space-y"] a[class*="bg-orange-50"] svg { color: white; }
-.mangora-sidebar .mangora-nav-group {
-  color: rgba(255, 255, 255, 0.76);
-}
-.mangora-sidebar .mangora-nav-group svg { color: rgba(255, 255, 255, 0.48); }
-.mangora-sidebar .mangora-nav-group:hover,
-.mangora-sidebar .mangora-nav-group[data-active="true"] {
-  background: rgba(255, 178, 26, 0.14);
-  color: white;
-}
-.mangora-sidebar .mangora-nav-group[data-active="true"] svg { color: var(--app-gold); }
-.mangora-sidebar nav > div[class*="space-y"] .mangora-nav-child {
-  color: rgba(255, 255, 255, 0.68);
-}
+.mangora-sidebar > div:first-of-type { height: 4.5rem; flex-shrink: 0; border-color: rgb(255 255 255 / 10%); }
+.mangora-sidebar > div:first-of-type a { display: inline-flex; align-items: center; padding: 0; border-radius: 0; background: none; box-shadow: none; }
+.mangora-sidebar .mangora-company-switcher { border-color: rgb(255 255 255 / 16%); background: #1b4935; }
+.mangora-sidebar .mangora-company-switcher:hover { border-color: #779784; background: #23543d; }
+.mangora-sidebar .mangora-company-switcher p:first-child { color: white; }
+.mangora-sidebar .mangora-company-switcher :is(p:last-child, svg) { color: #c0d3c6; }
+.mangora-sidebar .mangora-company-switcher > div:first-child { background: #315d45; color: #f7bc76; }
+.mangora-sidebar nav { min-height: 0; }
+.mangora-sidebar nav > p { color: #b5cbbd; font-weight: 500; font-size: .6875rem; letter-spacing: .02em; text-transform: none; }
+.mangora-sidebar nav > div[class*="space-y"] a { color: #d1e1d6; }
+.mangora-sidebar nav > div[class*="space-y"] a svg { color: #a7c1af; }
+.mangora-sidebar nav > div[class*="space-y"] a:hover { background: rgb(255 255 255 / 7%); color: white; }
+.mangora-sidebar nav > div[class*="space-y"] a[class*="bg-orange-50"],
 .mangora-sidebar nav > div[class*="space-y"] .mangora-nav-child[data-active="true"] {
-  background: var(--app-mango);
-  color: white;
-  box-shadow: 2px 2px 0 var(--app-gold);
+  background: #2a573f; color: white; box-shadow: inset 3px 0 0 #f7a548;
 }
-.mangora-sidebar nav > div[class*="space-y"] .mangora-nav-child[data-active="true"] svg { color: white; }
-.mangora-sidebar nav > div[class*="h-px"] { background: rgba(255, 255, 255, 0.1); }
-.mangora-sidebar > div:last-child { border-color: rgba(255, 255, 255, 0.1); }
-.mangora-sidebar > div:last-child > div { background: var(--app-leaf); }
+.mangora-sidebar nav > div[class*="space-y"] a[class*="bg-orange-50"] svg,
+.mangora-sidebar nav > div[class*="space-y"] .mangora-nav-child[data-active="true"] svg { color: #ffc889; }
+.mangora-sidebar .mangora-nav-group { color: #d1e1d6; }
+.mangora-sidebar .mangora-nav-group svg { color: #a7c1af; }
+.mangora-sidebar .mangora-nav-group:hover,
+.mangora-sidebar .mangora-nav-group[data-active="true"] { background: rgb(255 255 255 / 7%); color: white; }
+.mangora-sidebar .mangora-nav-group[data-active="true"] svg { color: #ffc889; }
+.mangora-sidebar nav > div[class*="space-y"] .mangora-nav-child { color: #c3d7ca; }
+.mangora-sidebar nav > div[class*="h-px"] { background: rgb(255 255 255 / 12%); }
+.mangora-sidebar > div:last-child { border-color: rgb(255 255 255 / 12%); flex-shrink: 0; }
+.mangora-sidebar .mangora-sidebar-plan { border: 1px solid rgb(255 255 255 / 12%); background: #1b4935; box-shadow: none; }
+.mangora-sidebar .mangora-sidebar-plan a { min-height: 2.75rem; }
+.mangora-sidebar :is(a, button, select):focus-visible { outline-color: #ffc889; outline-offset: 2px; }
+.mangora-sidebar .mangora-business-profile { flex-shrink: 0; border-color: rgb(255 255 255 / 14%); background: #1b4935; }
+.mangora-sidebar .mangora-business-profile label { color: #f2f7f3; font-weight: 600; }
+.mangora-sidebar .mangora-business-profile p { color: #c3d7ca; }
+.mangora-sidebar .mangora-business-profile p[data-status="error"] { color: #ffb6b6; }
+.mangora-sidebar .mangora-business-profile button { border-color: #74947f; color: #e3eee7; background: transparent; }
+.mangora-sidebar .mangora-business-profile button:hover { background: #315d45; }
+.mangora-sidebar .mangora-business-profile button[aria-pressed="true"] { border-color: #ffc889; background: #315d45; }
 
-.mangora-header {
-  height: 4.75rem;
-  border-color: var(--app-line);
-  background: rgba(255, 253, 248, 0.94) !important;
-  box-shadow: 0 1px 0 rgba(18, 61, 43, 0.08), 0 8px 24px rgba(18, 61, 43, 0.045);
-}
-
+.mangora-app .mangora-header { height: 4.5rem; border-color: var(--app-line); background: var(--app-paper); box-shadow: none; }
+.mangora-header h1 { font-family: var(--font-geist-sans), sans-serif; font-size: .9375rem; font-weight: 600; }
+.mangora-header :is(button, input) { border-color: var(--app-line); }
+.mangora-header button:hover { background-color: var(--app-cream); color: var(--app-ink); }
+.mangora-workspace-dialog { background: var(--app-canvas); border-color: var(--app-line); border-radius: var(--app-radius-dialog); box-shadow: var(--app-shadow-lg); }
+.mangora-workspace-dialog-toolbar { background: var(--app-canvas); }
+.mangora-app dialog::backdrop { background: rgb(15 34 25 / 42%); backdrop-filter: blur(3px); }
+.mangora-dashboard-intro { padding: .25rem 0 .5rem; }
+.mangora-metric-card { position: relative; overflow: hidden; border-color: var(--app-line); }
+.mangora-metric-card p.text-2xl { font-variant-numeric: tabular-nums; font-weight: 700; letter-spacing: -.035em; }
+.mangora-chart-card { background: var(--app-paper); }
+.mangora-chart-bar { background: var(--app-leaf); border: 0; }
+.mangora-chart-bar:hover { background: #23543d; }
+.mangora-quick-actions { border-color: var(--app-line); }
 @media (max-width: 639px) {
-  .mangora-header {
-    height: 4.25rem;
+  .mangora-app .mangora-header { height: 4rem; }
+  .mangora-app .mangora-content { padding-bottom: 5rem; }
+  .mangora-workspace-dialog { border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mangora-app *, .mangora-app *::before, .mangora-app *::after,
+  .mangora-pdv *, .mangora-pdv *::before, .mangora-pdv *::after {
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+    scroll-behavior: auto !important;
   }
 }
-
-.mangora-header h1 { font-family: var(--font-bricolage), sans-serif; font-size: 1rem; }
-.mangora-header button,
-.mangora-header input { border-color: var(--app-line); }
-.mangora-header button:hover { background-color: #fff0dd; color: var(--app-mango); }
+@media (forced-colors: active) {
+  .mangora-app, .mangora-app .mangora-sidebar { scrollbar-color: auto; }
+  .mangora-sidebar a[data-active="true"], .mangora-sidebar a[aria-current="page"] { outline: 2px solid Highlight; }
+}
+/* PDV preserves its independent color themes and adopts the control geometry. */
+.mangora-pdv .rounded-xl { border-radius: var(--app-radius-control); }
+.mangora-pdv .rounded-2xl { border-radius: var(--app-radius-panel); }
+.mangora-pdv :is(button, a, input, select):focus-visible { outline: 2px solid var(--pdv-gold); outline-offset: 3px; }
+.mangora-pdv :is(button, a[href], select):not(:disabled) { cursor: pointer; }
 
 @keyframes customer-drawer-enter {
   from { opacity: 0; transform: translateX(1.5rem); }
@@ -539,55 +520,6 @@ body {
   .customer-drawer-enter { animation: none; }
 }
 
-.mangora-dashboard-intro {
-  position: relative;
-  padding: 0.35rem 0 0.85rem;
-}
-
-.mangora-dashboard-intro::after {
-  content: "";
-  position: absolute;
-  bottom: 0;
-  left: 0;
-  width: 4.5rem;
-  height: 0.32rem;
-  border-radius: 999px;
-  background: linear-gradient(90deg, var(--app-mango) 0 62%, var(--app-gold) 62%);
-}
-
-.mangora-metric-card {
-  position: relative;
-  overflow: hidden;
-  border-color: var(--app-line);
-}
-
-.mangora-metric-card::after {
-  content: "";
-  position: absolute;
-  inset: auto 0 0;
-  height: 0.22rem;
-  background: var(--app-gold);
-  opacity: 0;
-  transition: opacity 180ms ease;
-}
-
-.mangora-metric-card:hover::after { opacity: 1; }
-.mangora-metric-card:hover { transform: translateY(-2px); }
-
-.mangora-chart-card {
-  background:
-    linear-gradient(rgba(255, 253, 248, 0.96), rgba(255, 253, 248, 0.96)),
-    repeating-linear-gradient(0deg, transparent 0 2.7rem, rgba(18, 61, 43, 0.08) 2.7rem calc(2.7rem + 1px));
-}
-
-.mangora-chart-bar {
-  background-image: none !important;
-  background-color: var(--app-gold) !important;
-  border: 1px solid rgba(18, 61, 43, 0.12);
-}
-
-.mangora-chart-bar:hover { background-color: var(--app-mango) !important; }
-.mangora-quick-actions { border-color: rgba(255, 107, 26, 0.25); }
 
 /* Branded public and recovery surfaces ------------------------------------- */
 .mangora-public {

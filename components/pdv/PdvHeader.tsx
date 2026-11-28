@@ -71,13 +71,13 @@ export default function PdvHeader({ session, theme, onThemeChange }: { session: 
                     <BrandLogo className="h-8" />
                 </Link>
                 <div className="min-w-0">
-                    <p className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.14em] text-orange-400">
+                    <p className="hidden items-center gap-2 text-[10px] font-bold uppercase md:flex tracking-[0.14em] text-orange-400">
                         {company?.tradeName ?? session.company.tradeName}
                         {company?.city && company.state && (
                             <span className="text-pdv-fg/70">· {company.city} - {company.state}</span>
                         )}
                     </p>
-                    <h1 className="truncate font-[family-name:var(--font-bricolage)] text-lg font-black tracking-tight text-pdv-fg">
+                    <h1 className="sr-only font-[family-name:var(--font-bricolage)] text-lg md:not-sr-only md:truncate font-black tracking-tight text-pdv-fg">
                         Terminal de vendas
                     </h1>
                 </div>
