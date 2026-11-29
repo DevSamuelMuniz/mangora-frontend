@@ -17,10 +17,12 @@ test("shared hierarchy, navigation and no horizontal overflow",async({page},info
   await expect(page.locator(".mangora-app")).toHaveCSS("background-color","rgb(244, 246, 243)");
   await expect(page.locator(".mangora-sidebar")).toHaveCSS("background-color","rgb(18, 61, 43)");
   if(info.project.name==="mobile") await page.getByRole("button",{name:"Abrir menu",exact:true}).first().click();
-  await expect(page.getByRole("combobox")).toBeVisible();
-  await page.getByRole("combobox").focus();
-  await expect(page.getByRole("combobox")).toHaveCSS("color-scheme","light");
-  await page.keyboard.press("Alt+ArrowDown"); await page.keyboard.press("Escape");
+  await expect(page.getByRole("combobox")).toHaveCount(0);
+  await expect(page.getByRole("button",{name:"Mostrar todos os módulos"})).toHaveCount(0);
+  await page.getByRole("button",{name:"Catálogo",exact:true}).click();
+  await expect(page.locator("aside").getByRole("link",{name:"Serviços",exact:true})).toBeVisible();
+  await page.getByRole("button",{name:"Suprimentos",exact:true}).click();
+  await expect(page.locator("aside").getByRole("link",{name:"Lotes & custo",exact:true})).toBeVisible();
   await page.screenshot({path:info.outputPath("dashboard.png"),fullPage:true});
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
 });

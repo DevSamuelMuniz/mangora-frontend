@@ -7,7 +7,6 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Bot } from "lucide-react";
 import { useT } from "@/i18n/provider";
-import BusinessProfileProvider from "./BusinessProfileProvider";
 import Sidebar from "./Sidebar";
 import DashboardHeader from "./DashboardHeader";
 import type { AuthSession } from "@/lib/auth/types";
@@ -57,7 +56,6 @@ export default function DashboardShell({
   }
 
   return (
-    <BusinessProfileProvider key={session.company.id} session={session}>
     <div className="mangora-app min-h-screen bg-slate-50 text-slate-950">
       <Sidebar
         open={sidebarOpen}
@@ -96,6 +94,5 @@ export default function DashboardShell({
         </Link>
       )}
     </div>
-    </BusinessProfileProvider>
   );
 }

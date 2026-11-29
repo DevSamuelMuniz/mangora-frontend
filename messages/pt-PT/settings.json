@@ -59,8 +59,7 @@
       "BARBERSHOP": "Barbearia",
       "TECHNICAL_ASSISTANCE": "Assistência técnica",
       "SERVICE_PROVIDER": "Prestador de serviços",
-      "OTHER": "Outro segmento",
-      "CLOTHING": "Loja de roupa"
+      "OTHER": "Outro segmento"
     },
     "sales": {
       "requireCustomer": "Exigir cliente identificado",

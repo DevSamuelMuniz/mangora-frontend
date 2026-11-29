@@ -463,13 +463,6 @@ body {
 .mangora-sidebar .mangora-sidebar-plan { border: 1px solid rgb(255 255 255 / 12%); background: #1b4935; box-shadow: none; }
 .mangora-sidebar .mangora-sidebar-plan a { min-height: 2.75rem; }
 .mangora-sidebar :is(a, button, select):focus-visible { outline-color: #ffc889; outline-offset: 2px; }
-.mangora-sidebar .mangora-business-profile { flex-shrink: 0; border-color: rgb(255 255 255 / 14%); background: #1b4935; }
-.mangora-sidebar .mangora-business-profile label { color: #f2f7f3; font-weight: 600; }
-.mangora-sidebar .mangora-business-profile p { color: #c3d7ca; }
-.mangora-sidebar .mangora-business-profile p[data-status="error"] { color: #ffb6b6; }
-.mangora-sidebar .mangora-business-profile button { border-color: #74947f; color: #e3eee7; background: transparent; }
-.mangora-sidebar .mangora-business-profile button:hover { background: #315d45; }
-.mangora-sidebar .mangora-business-profile button[aria-pressed="true"] { border-color: #ffc889; background: #315d45; }
 
 .mangora-app .mangora-header { height: 4.5rem; border-color: var(--app-line); background: var(--app-paper); box-shadow: none; }
 .mangora-header h1 { font-family: var(--font-geist-sans), sans-serif; font-size: .9375rem; font-weight: 600; }

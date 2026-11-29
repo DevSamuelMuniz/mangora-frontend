@@ -35,9 +35,6 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { roleLabels, type AuthSession, type MembershipRole } from "@/lib/auth/types";
-import BusinessProfileSelector from "./BusinessProfileSelector";
-import { useBusinessProfile } from "./BusinessProfileProvider";
-import type { BusinessModule } from "@/lib/business-profiles";
 import BrandLogo from "@/components/brand/BrandLogo";
 import { useT } from "@/i18n/provider";
 import { can } from "@/lib/permissions";
@@ -52,7 +49,7 @@ type SidebarProps = {
 };
 
 type NavigationItem = {
-  key: BusinessModule | "systemAdmin" | "stores" | "employees" | "subscription" | "settings";
+  key: string;
   href: string;
   icon: LucideIcon;
   roles?: MembershipRole[];
@@ -126,7 +123,6 @@ export default function Sidebar({
   session,
   simpleMode,
 }: SidebarProps) {
-  const { profile, showAll, segment } = useBusinessProfile();
   const pathname = usePathname();
   const t = useT();
   const router = useRouter();
@@ -135,14 +131,9 @@ export default function Sidebar({
   const [companyOpen, setCompanyOpen] = useState(false);
   const units = group?.units ?? [];
   const [switching, setSwitching] = useState("");
-  const [groupSegment, setGroupSegment] = useState(segment);
   const [openGroups, setOpenGroups] = useState<Record<string, boolean>>(() => Object.fromEntries(navigationGroups.map((group) => [group.key, group.items.some((item) => pathname === item.href || pathname.startsWith(item.href + "/"))])));
-  if (groupSegment !== segment) {
-    setGroupSegment(segment);
-    setOpenGroups(Object.fromEntries(navigationGroups.map((group) => [group.key, group.items.some((item) => profile.shortcuts.includes(item.key as BusinessModule))])));
-  }
-  const visibleNavigationGroups = navigationGroups.map((group) => ({ ...group, items: group.items.filter((item) => (!item.roles || item.roles.includes(session.membership.role)) && (!simpleMode || showAll || item.simple) && (showAll || profile.modules.includes(item.key as BusinessModule) || pathname === item.href || pathname.startsWith(item.href + "/"))) })).filter((group) => group.items.length > 0);
-  const visibleSecondaryNavigation = secondaryNavigation.filter((item) => (item.key !== "systemAdmin" || isSystemAdminEmail(session.user.email)) && (!item.roles || item.roles.includes(session.membership.role)) && (!simpleMode || showAll || item.simple));
+  const visibleNavigationGroups = navigationGroups.map((group) => ({ ...group, items: group.items.filter((item) => (!item.roles || item.roles.includes(session.membership.role)) && (!simpleMode || item.simple)) })).filter((group) => group.items.length > 0);
+  const visibleSecondaryNavigation = secondaryNavigation.filter((item) => (item.key !== "systemAdmin" || isSystemAdminEmail(session.user.email)) && (!item.roles || item.roles.includes(session.membership.role)) && (!simpleMode || item.simple));
 
   async function switchUnit(membershipId: string) {
     if (membershipId === session.membership.id) return setCompanyOpen(false);
@@ -266,11 +257,9 @@ export default function Sidebar({
           )}
         </div>
 
-        <BusinessProfileSelector />
-
         <nav className="flex-1 overflow-y-auto px-3 pb-4">
           <p className="mb-2 px-3 text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400">
-            {simpleMode && !showAll ? "Essenciais" : "Principal"}
+            {simpleMode ? "Essenciais" : "Principal"}
           </p>
 
           <div className="space-y-1">

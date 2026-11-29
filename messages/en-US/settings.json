@@ -59,8 +59,7 @@
       "BARBERSHOP": "Barbershop",
       "TECHNICAL_ASSISTANCE": "Technical support",
       "SERVICE_PROVIDER": "Service provider",
-      "OTHER": "Other segment",
-      "CLOTHING": "Clothing store"
+      "OTHER": "Other segment"
     },
     "sales": {
       "requireCustomer": "Require identified customer",

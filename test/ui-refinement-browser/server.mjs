@@ -8,7 +8,7 @@ const server = await createServer({
   resolve: { alias: [
     { find: "next/navigation", replacement: resolve(project, "test/billing-browser/navigation.tsx") },
     { find: "next/link", replacement: resolve(project, "test/billing-browser/link.tsx") },
-    { find: "next/image", replacement: resolve(project, "test/profiles-browser/image.tsx") },
+    { find: "next/image", replacement: resolve(project, "test/ui-refinement-browser/image.tsx") },
     { find: "@", replacement: project },
   ] },
   server: { host: "127.0.0.1", port: 4182, strictPort: true, fs: { allow: [project] } },

@@ -34,7 +34,7 @@ const tabs: { id: SettingsTab; labelKey: string; descriptionKey: string; icon: L
 ];
 function segmentOptions(t: (key: string) => string): [string, string][] {
   return [
-  ["RETAIL", t("settings.panel.segments.RETAIL")], ["CLOTHING", t("settings.panel.segments.CLOTHING")], ["RESTAURANT", t("settings.panel.segments.RESTAURANT")], ["SNACK_BAR", t("settings.panel.segments.SNACK_BAR")],
+  ["RETAIL", t("settings.panel.segments.RETAIL")], ["RESTAURANT", t("settings.panel.segments.RESTAURANT")], ["SNACK_BAR", t("settings.panel.segments.SNACK_BAR")],
   ["MARKET", t("settings.panel.segments.MARKET")], ["BAKERY", t("settings.panel.segments.BAKERY")], ["SALON", t("settings.panel.segments.SALON")],
   ["BARBERSHOP", t("settings.panel.segments.BARBERSHOP")], ["TECHNICAL_ASSISTANCE", t("settings.panel.segments.TECHNICAL_ASSISTANCE")],
   ["SERVICE_PROVIDER", t("settings.panel.segments.SERVICE_PROVIDER")], ["OTHER", t("settings.panel.segments.OTHER")],

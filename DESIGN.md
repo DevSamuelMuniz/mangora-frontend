@@ -193,26 +193,6 @@ estruturais usadas na biblioteca e na prévia. A galeria usa quatro colunas no
 desktop e duas no celular. A seleção tem contorno laranja e estado pressionado;
 o selo “No ar” indica o layout publicado, independentemente do rascunho selecionado.
 
-## Personalização por segmento
-
-`BusinessProfileSelector` é o seletor nativo canônico do sidebar; o popup e o
-teclado pertencem à plataforma, como nos selects de Configurações. Preserva
-Geist, controles de 44px, painéis slate/brancos, Lucide e foco laranja existentes.
-`lib/business-profiles.ts` centraliza os módulos recomendados e os atalhos do
-dashboard. `BusinessProfileProvider` compartilha a seleção e usa o segmento real
-de `GET/PATCH /companies/current`, sem criar empresas nem alterar dados operacionais.
-Apenas OWNER e ADMIN salvam o segmento, conforme `CompaniesController` e
-`lib/permissions.ts`. A seleção só muda após confirmação da API; falhas preservam
-o valor anterior e oferecem mensagem inline, sem fila offline para dados da empresa.
-Mostrar todos os módulos é uma preferência por usuário e unidade, reversível;
-mantém permissões e limites da API. Módulos fora do perfil continuam acessíveis
-pelas rotas autorizadas. O item da rota atual permanece visível após uma troca.
-Mercado destaca estoque, lotes, compras e inventário; roupas destaca catálogo,
-etiquetas, inventário e clientes; serviços destaca serviços, clientes e pedidos.
-Os perfis apresentam recursos existentes: não prometem balanças, fiscal, grade
-de tamanhos, agenda ou produção ainda não implementados. Textos seguem os quatro
-catálogos de idioma. O segmento é específico da unidade, não global ao grupo.
-
 
 ## Refinamento visual do aplicativo — 28/11/2026
 
@@ -234,7 +214,7 @@ nem simulam cliques. Cabeçalho e sidebar têm limites simples, sem sombra espes
 Sem gradientes decorativos no dashboard ou sombras de base nos botões.
 
 Mapeamento: `.mangora-app` → tokens `--app-*` → adaptadores de utilitários de
-cor/raio/sombra → componentes existentes. Sidebar, header, seletor de segmento,
+cor/raio/sombra → componentes existentes. Sidebar, header,
 MetricCard, tabelas e WorkspaceModal usam o mesmo proprietário CSS. O PDV usa
 `.mangora-pdv` apenas para geometria e foco; mantém as cores por `data-theme`.
 Marketing público e dimensões de impressão permanecem em seus próprios escopos.

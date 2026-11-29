@@ -19,7 +19,6 @@ import { OperationPasswordProvider } from "@/components/ui/OperationPasswordProv
 import { PrintScopeProvider } from "@/lib/printing/scope";
 import Sidebar from "@/components/dashboard/Sidebar";
 import DashboardHeader from "@/components/dashboard/DashboardHeader";
-import BusinessProfileProvider from "@/components/dashboard/BusinessProfileProvider";
 import MetricCard from "@/components/dashboard/MetricCard";
 import QuickActions from "@/components/dashboard/QuickActions";
 import SalesChart from "@/components/dashboard/SalesChart";
@@ -48,4 +47,4 @@ function App() {
   </div>;
 }
 const queryClient=new QueryClient({ defaultOptions:{queries:{retry:false}} });
-createRoot(document.getElementById("root")!).render(<QueryClientProvider client={queryClient}><I18nProvider locale="pt-BR" messages={{common,dashboard,navigation,settings,products,pdv,forms,labels,workspace,landing}}><ToastProvider><OperationPasswordProvider><PrintScopeProvider companyId="unit-demo"><BusinessProfileProvider session={session}><App /></BusinessProfileProvider></PrintScopeProvider></OperationPasswordProvider></ToastProvider></I18nProvider></QueryClientProvider>);
+createRoot(document.getElementById("root")!).render(<QueryClientProvider client={queryClient}><I18nProvider locale="pt-BR" messages={{common,dashboard,navigation,settings,products,pdv,forms,labels,workspace,landing}}><ToastProvider><OperationPasswordProvider><PrintScopeProvider companyId="unit-demo"><App /></PrintScopeProvider></OperationPasswordProvider></ToastProvider></I18nProvider></QueryClientProvider>);

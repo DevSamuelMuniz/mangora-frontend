@@ -33,29 +33,5 @@
     "labels": "Etiquetas",
     "systemAdmin": "Admin do sistema"
   },
-  "admin": "Administração",
-  "business": {
-    "title": "Seu tipo de negócio",
-    "help": "Menus e atalhos adaptados para esta unidade. Seus dados são preservados.",
-    "readOnly": "O administrador define o segmento desta unidade.",
-    "showAll": "Mostrar todos os módulos",
-    "showRecommended": "Usar menus do segmento",
-    "saving": "Salvando…",
-    "saved": "Segmento salvo para esta unidade.",
-    "error": "Não foi possível salvar. Verifique a conexão e tente novamente.",
-    "shortcuts": "Atalhos para sua operação",
-    "segments": {
-      "RETAIL": "Loja e comércio",
-      "CLOTHING": "Loja de roupas",
-      "MARKET": "Mercado e supermercado",
-      "RESTAURANT": "Restaurante",
-      "SNACK_BAR": "Lanchonete",
-      "BAKERY": "Padaria",
-      "SALON": "Salão de beleza",
-      "BARBERSHOP": "Barbearia",
-      "TECHNICAL_ASSISTANCE": "Assistência técnica",
-      "SERVICE_PROVIDER": "Prestação de serviços",
-      "OTHER": "Outros negócios"
-    }
-  }
+  "admin": "Administração"
 }
