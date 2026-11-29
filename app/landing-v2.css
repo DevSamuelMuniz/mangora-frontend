@@ -1,4 +1,7 @@
 .lp2 { --lp2-paper:#f8f8f4; --lp2-ink:#10110f; --lp2-dark:#1a1c19; --lp2-green:#29463b; --lp2-orange:#f89e09; --lp2-line:#daddd4; --lp2-muted:#585e54; background:var(--lp2-paper); color:var(--lp2-ink); font:400 16px/1.65 var(--font-geist-sans),Arial,sans-serif; overflow:clip; color-scheme:light; }
+@media (prefers-reduced-motion: no-preference) {
+  html:has(.lp2) { scroll-behavior: smooth; }
+}
 .lp2 *, .lp2 *::before, .lp2 *::after { box-sizing:border-box; }
 .lp2 h1,.lp2 h2,.lp2 h3,.lp2 p,.lp2 ul,.lp2 ol,.lp2 figure { margin:0; }
 .lp2 h1,.lp2 h2,.lp2 h3 { font-family:var(--font-bricolage),Arial,sans-serif; font-weight:750; text-wrap:balance; }
