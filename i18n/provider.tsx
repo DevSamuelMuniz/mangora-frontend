@@ -13,7 +13,7 @@ import { isPublicMarketingPath } from "@/lib/seo";
 type I18nValue = {
   locale: Locale;
   t: (key: string, params?: Record<string, string | number>) => string;
-  setLocale: (locale: Locale) => void;
+  setLocale: (locale: Locale, options?: { fullNavigation?: boolean }) => void;
   formatters: ReturnType<typeof createFormatters>;
 };
 
@@ -24,7 +24,7 @@ export default function I18nProvider({ locale, messages, currency = "BRL", timez
   const t = useMemo(() => createTranslator(messages), [messages]);
   const formatters = useMemo(() => createFormatters(locale, currency, timezone), [locale, currency, timezone]);
 
-  const setLocale = useCallback((next: Locale) => {
+  const setLocale = useCallback((next: Locale, options?: { fullNavigation?: boolean }) => {
     // Cookie de 1 ano — usuários não autenticados também mantêm a escolha.
     document.cookie = `${LOCALE_COOKIE}=${next}; path=/; max-age=31536000; samesite=lax${window.location.protocol === "https:" ? "; secure" : ""}`;
     // Preferência do perfil (quando autenticado) — falha em silêncio para convidados.
@@ -32,7 +32,13 @@ export default function I18nProvider({ locale, messages, currency = "BRL", timez
       apiRequest("/auth/preferences", { method: "PATCH", body: JSON.stringify({ locale: next }) }).catch(() => undefined),
     );
     const { pathname } = splitLocalePrefix(window.location.pathname);
-    if (isPublicMarketingPath(pathname)) router.push(`${localePath(pathname, next)}${window.location.search}${window.location.hash}`);
+    if (isPublicMarketingPath(pathname)) {
+      const destination = `${localePath(pathname, next)}${window.location.search}${window.location.hash}`;
+      // Locale rewrites need a document request to refresh the server-rendered root locale.
+      // eslint-disable-next-line @next/next/no-location-assign-relative-destination
+      if (options?.fullNavigation) window.location.assign(destination);
+      else router.push(destination);
+    }
     else window.location.reload();
   }, [router]);
 

@@ -3,12 +3,14 @@ import Image from "next/image";
 type BrandLogoProps = {
   className?: string;
   priority?: boolean;
+  sizes?: string;
   surface?: "plain" | "light";
 };
 
 export default function BrandLogo({
   className = "h-9",
   priority = false,
+  sizes,
   surface = "plain",
 }: BrandLogoProps) {
   return (
@@ -28,6 +30,8 @@ export default function BrandLogo({
           width={1448}
           height={1086}
           priority={priority}
+          sizes={sizes}
+          fetchPriority={priority ? "high" : undefined}
           className="absolute left-1/2 top-1/2 h-auto w-[128.5%] max-w-none"
           style={{ transform: "translate(-53.2%, -51.3%)" }}
         />

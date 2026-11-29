@@ -1,4 +1,4 @@
-export const landingLayouts = ["standard", "showcase", "editorial", "black-friday"] as const;
+export const landingLayouts = ["standard", "showcase", "editorial", "black-friday", "christmas"] as const;
 export type LandingLayout = typeof landingLayouts[number];
 export type LandingLayoutDraft = { theme: LandingLayout; headline: string; description: string; ctaLabel: string };
 
@@ -14,6 +14,10 @@ export type LandingConfig = {
   discountMonths: number;
   startsAt: string | null;
   endsAt: string | null;
+  campaignName?: string;
+  bannerText?: string;
+  commercialRules?: string;
+  eligiblePlans?: string[];
 };
 
 export function layoutDraft(config: LandingConfig): LandingLayoutDraft {
@@ -33,5 +37,18 @@ export const blackFridayPreset: LandingConfig = {
   headline: "Sua loja no próximo nível. Pela metade do preço.",
   description: "PDV, estoque e financeiro juntos. Aproveite a Black Friday Mangora e organize sua loja com mais economia.",
   ctaLabel: "Quero aproveitar", discountPercent: 50, discountMonths: 3,
+  startsAt: null, endsAt: null,
+};
+
+export const christmasPreset: LandingConfig = {
+  theme: "christmas", promotionEnabled: true,
+  campaignName: "Natal Mangora",
+  headline: "Neste Natal, o presente é para o seu negócio.",
+  description: "Mais vendas no balcão. Menos correria na gestão. Reúna PDV, estoque e financeiro no Mangora e aproveite 25% de desconto por 3 meses.",
+  ctaLabel: "Quero meu presente de Natal",
+  bannerText: "25% de desconto em todos os planos pagos por 3 meses",
+  discountPercent: 25, discountMonths: 3,
+  eligiblePlans: ["START", "BUSINESS", "PREMIUM"],
+  commercialRules: "Oferta nos planos Start, Business e Premium. Free continua grátis; Enterprise sob consulta. Após 3 meses, o valor regular do plano volta a ser cobrado.",
   startsAt: null, endsAt: null,
 };

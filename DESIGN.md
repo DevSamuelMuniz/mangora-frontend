@@ -193,6 +193,61 @@ estruturais usadas na biblioteca e na prévia. A galeria usa quatro colunas no
 desktop e duas no celular. A seleção tem contorno laranja e estado pressionado;
 o selo “No ar” indica o layout publicado, independentemente do rascunho selecionado.
 
+## Landing page V2 — vigente a partir de 25/11/2026
+
+O briefing V2 substitui a direção comercial das seções anteriores de LP, preservadas
+como histórico. Não altera a identidade das telas administrativas.
+
+Três composições foram comparadas: dashboard como protagonista; narrativa editorial
+com evidência de produto; demonstração em tela cheia. Foi escolhida a narrativa
+editorial: a transformação da operação conduz a leitura e a interface real comprova
+o produto. O comerciante encontra cadastro e demonstração na primeira dobra.
+
+Paleta de marketing: laranja #F89E09, tinta #10110F, superfície escura #1A1C19,
+papel #F8F8F4 e verde #29463B. Os tokens `--lp2-*` pertencem a
+`app/landing-v2.css` e são escopados a `.lp2`; o aplicativo conserva seus tokens.
+Bricolage Grotesque compõe títulos e Geist compõe texto e controles, usando as
+variáveis Next/font existentes. Não são adicionadas fontes ou bibliotecas.
+
+Container de 1320px; aberturas assimétricas, linhas editoriais e alternância entre
+papel, branco, verde e grafite. O laranja identifica ações e a campanha, sem
+preencher todas as seções. A assinatura é a comparação entre informações soltas
+e uma operação conectada, seguida pela interface real. O mascote aparece uma vez,
+no encerramento. Sem gradientes decorativos, efeitos contínuos ou depoimentos.
+
+Dashboard e catálogo são capturas de componentes reais com fixtures públicas e
+anônimas, regeneradas por Playwright. As legendas identificam dados demonstrativos
+em português. A demonstração de seis módulos é simplificada e assim identificada;
+não simula uma contratação ou uma venda real. Fontes do aplicativo que aparecem
+nas capturas fazem parte da imagem, não da tipografia ativa da LP.
+
+Os layouts salvos continuam selecionáveis: Original em duas colunas, Vitrine com
+abertura centralizada, Editorial com ordem invertida no desktop. Black Friday é
+uma camada comercial do V2: banner, indicação na hero, preços e encerramento.
+Fora da vigência, a apresentação institucional retorna sem textos de desconto.
+A biblioteca do admin conserva os rascunhos e suas regras de publicação explícita.
+
+
+## Natal Mangora — campanha sazonal
+
+O quinto layout da biblioteca, `christmas`, usa a vitrine de presentes como
+referência: uma caixa vermelha com laço dourado e etiqueta de desconto na abertura.
+Verde pinheiro #123e32, verde profundo #0c3027, vermelho #a52d39, dourado #f4c978
+e papel #fffaf0 pertencem a `app/landing-christmas.css`, escopados a `.lp2-christmas`.
+Bricolage e Geist preservam as fontes existentes. Ramos vetoriais são estáticos;
+não há neve animada nem novas dependências. O aplicativo mantém sua identidade.
+
+O preset “Usar Natal” preenche 25% por 3 meses para Start, Business e Premium,
+com textos editáveis e sem inventar uma data de encerramento. Free continua grátis
+e Enterprise permanece sob consulta, conforme o contrato de cobrança existente.
+A seleção simples do layout mantém os parâmetros comerciais; o botão do preset
+aplica a oferta explicitamente. Publicar usa a API existente. Os preços exibidos
+continuam dependendo da oferta confirmada pela API regional. Fora da vigência,
+a LP institucional retorna, sem elementos ou descontos natalinos.
+
+Miniaturas e prévia do admin usam os seletores `--christmas` em `app/globals.css`.
+O formulário, datas nativas, foco e mensagens continuam pertencendo ao
+`LandingConfigPanel`; não se introduz um segundo fluxo de contratação.
 
 ## Refinamento visual do aplicativo — 28/11/2026
 

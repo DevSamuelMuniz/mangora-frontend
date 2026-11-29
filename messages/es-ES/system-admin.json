@@ -344,7 +344,7 @@
     "enabled": "Activar promoción",
     "percent": "Descuento (%)",
     "months": "Duración (meses)",
-    "rules": "Aplicación automática en todos los planes de pago de contratación online, una vez por cuenta. Free sigue gratis; Enterprise se negocia con ventas. No se acumula con cupones. Después vuelve el precio normal. Los cambios no afectan ofertas contratadas.",
+    "rules": "Aplicación automática en los planes de pago seleccionados, una vez por cuenta. Free sigue gratis; Enterprise se negocia con ventas. No se acumula con cupones. Después vuelve el precio normal. Los cambios no afectan ofertas contratadas.",
     "startsAt": "Inicio (opcional)",
     "endsAt": "Fin exclusivo (opcional)",
     "schedule": "Fechas a medianoche de Brasilia. Sin inicio: disponible inmediatamente. Sin fin: activa hasta desactivarla. El fin conserva los descuentos contratados.",
@@ -398,7 +398,23 @@
         "headline": "Tu tienda al siguiente nivel. Tus costos más bajos.",
         "copy": "Punto de venta, inventario y finanzas juntos. Descubre Black Friday Mangora y organiza tu tienda con más ahorro.",
         "cta": "Probar gratis 7 días"
+      },
+      "christmas": {
+        "name": "Navidad",
+        "description": "Un regalo de Navidad con verde pino, rojo y dorado.",
+        "headline": "Esta Navidad, el regalo es para tu negocio.",
+        "copy": "Más ventas en el mostrador. Menos tiempo gestionando. Reúne TPV, inventario y finanzas en Mangora y disfruta de un 25% de descuento por 3 meses.",
+        "cta": "Quiero mi regalo de Navidad",
+        "campaignName": "Navidad Mangora",
+        "bannerText": "25% de descuento en todos los planes de pago por 3 meses",
+        "commercialRules": "Para Start, Business y Premium. Free sigue gratis; Enterprise se acuerda con ventas. Precio regular después de 3 meses."
       }
-    }
+    },
+    "campaignName": "Nombre de la campaña",
+    "bannerText": "Texto del banner (opcional)",
+    "eligiblePlans": "Planes elegibles",
+    "commercialRules": "Condiciones adicionales (opcional)",
+    "eligibleError": "Selecciona al menos un plan elegible.",
+    "christmasPreset": "Usar Navidad: 25% por 3 meses"
   }
 }

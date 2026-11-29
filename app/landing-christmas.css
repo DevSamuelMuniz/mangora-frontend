@@ -1,0 +1,133 @@
+/* Campaign tokens are deliberately scoped: the store's workspace keeps its identity. */
+.lp2-christmas {
+  --xmas-pine: #123e32;
+  --xmas-deep: #0c3027;
+  --xmas-red: #a52d39;
+  --xmas-gold: #f4c978;
+  --xmas-snow: #fffaf0;
+  --lp2-paper: #fffaf0;
+  --lp2-green: #123e32;
+  --lp2-orange: #f4c978;
+  --lp2-line: #dadfd5;
+  background: var(--xmas-snow);
+}
+.lp2-christmas .lp2-header { background: var(--xmas-snow); }
+.lp2-christmas :is(a, button, summary, select):focus-visible { outline-color: #b16a12; }
+.lp2-christmas .lp2-button svg { flex-shrink: 0; }
+.lp2-christmas .lp2-button > .lucide-arrow-right { display: none; }
+.xmas-banner { background: var(--xmas-red); color: var(--xmas-snow); }
+.xmas-banner > div { display: flex; align-items: center; justify-content: center; gap: 14px; min-height: 48px; padding-block: 10px; }
+.xmas-banner p { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 20px; font-size: .875rem; }
+.xmas-banner a { color: inherit; font-size: .875rem; font-weight: 650; text-underline-offset: 4px; margin-left: auto; min-height: 28px; display: flex; align-items: center; }
+.xmas-banner a:hover { text-decoration-thickness: 2px; }
+.xmas-hero { position: relative; isolation: isolate; background: var(--xmas-pine); color: var(--xmas-snow); padding: 90px 0 82px; overflow: hidden; }
+.xmas-hero__grid { display: grid; grid-template-columns: 1.12fr 1fr; gap: 90px; align-items: center; }
+.xmas-hero__copy { position: relative; z-index: 2; }
+.xmas-occasion { display: flex; gap: 10px; align-items: center; font-size: .875rem; color: var(--xmas-gold); }
+.xmas-occasion svg { flex-shrink: 0; }
+.lp2 .xmas-hero h1 { max-width: 680px; font-size: clamp(3rem, 5vw, 4.7rem); line-height: 1.04; letter-spacing: -.055em; margin-top: 27px; }
+.xmas-lead { max-width: 480px; margin-top: 27px !important; color: #d6e3d9; font-size: 1.0625rem; line-height: 1.8; }
+.xmas-hero .lp2-actions { margin-top: 32px; gap: 18px; }
+.xmas-hero .lp2-button { min-height: 52px; padding-inline: 23px; font-size: .875rem; }
+.xmas-hero .lp2-text-link { font-size: .875rem; }
+.xmas-micro { display: flex; align-items: center; gap: 8px; margin-top: 20px !important; font-size: .875rem; color: #d6e3d9; }
+.xmas-micro svg { flex-shrink: 0; color: var(--xmas-gold); }
+.xmas-hero :is(a,button):focus-visible,.xmas-closing :is(a,button):focus-visible { outline-color: var(--xmas-gold); }
+.xmas-pine { position: absolute; pointer-events: none; color: #547b54; width: 300px; }
+.xmas-pine--corner { top: -12px; right: -40px; transform: rotate(90deg); opacity: .6; }
+.xmas-present { position: relative; width: 100%; max-width: 420px; margin: 60px auto 40px; padding: 50px 20px 0; }
+.xmas-present__box { position: relative; height: 300px; background: var(--xmas-red); border-radius: 0 0 9px 9px; box-shadow: 17px 18px 0 #082b22; }
+.xmas-present__box::after { content: ""; position: absolute; inset: 12px; border: 1px solid #d77f7d; border-radius: 0 0 3px 3px; opacity: .55; }
+.xmas-present__lid { position: absolute; z-index: 3; top: 27px; left: 8px; right: 8px; height: 51px; background: #b63d47; border-radius: 5px; box-shadow: 0 7px 0 #71262d66; }
+.xmas-present__lid::after { content: ""; position: absolute; inset: 0 auto 0 43%; width: 17%; background: var(--xmas-gold); }
+.xmas-present__ribbon { position: absolute; inset: 0 auto 0 43%; width: 17%; background: #e6b866; }
+.xmas-present__bow { position: absolute; z-index: 4; top: -41px; left: 28%; width: 48%; height: 80px; }
+.xmas-present__bow i { position: absolute; width: 57%; height: 70px; border: 16px solid var(--xmas-gold); border-radius: 60% 75% 20% 75%; transform: rotate(15deg); left: 0; }
+.xmas-present__bow i + i { left: 43%; transform: scaleX(-1) rotate(15deg); }
+.xmas-present__tag { position: absolute; z-index: 4; left: -18px; top: 44px; width: 87%; padding: 29px 20px 23px; transform: rotate(-8deg); background: var(--xmas-snow); color: var(--xmas-pine); box-shadow: 0 7px 0 #70233055; border-radius: 3px; text-align: center; }
+.xmas-present__hole { position: absolute; width: 8px; height: 8px; background: var(--xmas-pine); border-radius: 50%; top: 13px; left: calc(50% - 4px); }
+.xmas-present__from { font-size: .875rem; font-weight: 700; }
+.xmas-present__tag > strong { display: block; font-family: var(--font-bricolage), Arial, sans-serif; font-size: clamp(5rem, 8vw, 7.8rem); line-height: 1; letter-spacing: -.08em; font-weight: 800; }
+.xmas-present__tag > strong > span { font-size: .49em; vertical-align: 20%; letter-spacing: -.05em; }
+.xmas-present__discount { display: block; font-size: 1.1rem; font-weight: 650; }
+.xmas-present__period { display: inline-block; background: var(--xmas-pine); color: var(--xmas-snow); font-size: .875rem; padding: 4px 16px; margin-top: 14px; border-radius: 3px; }
+.xmas-present__caption { text-align: center; margin: 36px 0 0 !important; font-size: 1rem; font-weight: 650; }
+.xmas-present__caption > span { display: block; margin-top: 5px; font-size: .875rem; color: #d6e3d9; font-weight: 400; }
+.xmas-pine--gift { width: 200px; right: -45px; bottom: 74px; transform: rotate(-42deg); z-index: 5; color: #75945b; }
+.xmas-star { position: absolute; color: var(--xmas-gold); }
+.xmas-star--one { width: 32px; height: 32px; top: -50px; right: 10px; transform: rotate(12deg); }
+.xmas-star--two { width: 28px; height: 28px; bottom: 95px; left: -44px; }
+.xmas-ribbon { background: var(--xmas-gold); color: var(--xmas-pine); padding: 22px 0; }
+.xmas-ribbon > div { display: flex; justify-content: space-between; gap: 24px; }
+.xmas-ribbon span { display: flex; align-items: center; gap: 14px; font-size: .9375rem; font-weight: 650; }
+.xmas-ribbon svg { flex-shrink: 0; }
+.lp2-christmas .lp2-eyebrow { font-size: .875rem; letter-spacing: 0; text-transform: none; }
+.lp2-christmas .lp2-demo,.lp2-christmas .lp2-features { background: var(--xmas-snow); }
+.lp2-christmas .lp2-demo__narrative { background: #edf1e8; }
+.lp2-christmas .lp2-demo__screen { background: #f6f4eb; }
+.lp2-christmas .lp2-features { border-top: 1px solid var(--lp2-line); }
+.xmas-offer-strip { background: var(--xmas-red); color: var(--xmas-snow); padding-block: 36px; }
+.xmas-offer-strip > div { display: flex; align-items: center; gap: 28px; }
+.xmas-offer-strip > div > svg { width: 38px; height: 38px; flex-shrink: 0; color: var(--xmas-gold); }
+.xmas-offer-strip p { flex: 1; }
+.xmas-offer-strip strong { display: block; font-family: var(--font-bricolage),Arial,sans-serif; font-size: 1.75rem; line-height: 1.2; }
+.xmas-offer-strip p span { display: block; font-size: .9375rem; margin-top: 8px; }
+.lp2-christmas .lp2-plan--featured { border-color: var(--xmas-red); }
+.lp2-christmas .lp2-plan__badge { background: var(--xmas-red); color: var(--xmas-snow); }
+.lp2-christmas .lp2-campaign-terms { color: #4c574c; }
+.lp2-christmas .campaign-price > small { font-size: .875rem; }
+.lp2-christmas .lp2-plan__description { font-size: .9375rem; }
+.lp2-christmas .lp2-plan li { font-size: .875rem; }
+.lp2-christmas .lp2-pricing__note { font-size: .875rem; }
+.lp2-christmas .xmas-closing { position: relative; background: var(--xmas-pine); overflow: hidden; }
+.lp2 .xmas-closing h2 { max-width: 740px; }
+.xmas-closing__gift { color: var(--xmas-gold); margin-bottom: 24px; }
+.lp2-christmas .lp2-closing__offer { color: var(--xmas-gold); }
+.xmas-closing__seal { flex-shrink: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; width: 250px; height: 250px; border: 1px solid #749381; outline: 1px solid #749381; outline-offset: -12px; border-radius: 50%; color: var(--xmas-gold); transform: rotate(9deg); }
+.xmas-closing__seal > strong { font: 800 4.7rem/1.2 var(--font-bricolage), Arial, sans-serif; letter-spacing: -.06em; }
+.xmas-closing__seal > span { font-size: .875rem; }
+.xmas-pine--closing { right: -60px; top: -10px; transform: rotate(90deg); opacity: .6; }
+.lp2-christmas .lp2-footer { background: var(--xmas-snow); border-top: 5px solid var(--xmas-red); }
+@media (max-width: 1100px) {
+  .xmas-hero__grid { gap: 48px; grid-template-columns: 1.1fr 1fr; }
+  .lp2 .xmas-hero h1 { font-size: clamp(2.8rem, 5.5vw, 4.2rem); }
+  .xmas-present__box { height: 270px; }
+  .xmas-present__tag > strong { font-size: 6rem; }
+  .xmas-present__tag { left: -5px; width: 94%; }
+  .xmas-pine--gift { right: -20px; width: 160px; }
+}
+@media (max-width: 767px) {
+  .xmas-banner > div { gap: 10px; }
+  .xmas-banner p { justify-content: flex-start; font-size: .875rem; gap: 0 12px; }
+  .xmas-banner > div > svg { flex-shrink: 0; }
+  .xmas-banner a { display: none; }
+  .xmas-hero { padding: 54px 0 42px; }
+  .xmas-pine--corner { width: 160px; top: -40px; right: -50px; opacity: .35; }
+  .xmas-hero__grid { grid-template-columns: 1fr; gap: 0; }
+  .lp2 .xmas-hero h1 { font-size: clamp(2.6rem, 8.8vw, 4rem); max-width: 620px; margin-top: 22px; }
+  .xmas-lead { max-width: 540px; }
+  .xmas-hero .lp2-actions { gap: 10px 20px; }
+  .xmas-hero .lp2-button { padding-inline: 17px; }
+  .xmas-micro { align-items: flex-start; max-width: 34ch; }
+  .xmas-micro svg { margin-top: 3px; }
+  .xmas-present { max-width: 340px; margin: 90px auto 0; padding-inline: 28px; }
+  .xmas-present__box { height: 270px; }
+  .xmas-present__lid { left: 16px; right: 16px; }
+  .xmas-present__tag { width: 96%; top: 32px; padding: 24px 15px 18px; }
+  .xmas-present__caption { margin-top: 48px !important; }
+  .xmas-present__tag > strong { font-size: 6.5rem; }
+  .xmas-pine--gift { bottom: 100px; right: -10px; width: 115px; }
+  .xmas-star--one { right: 12px; top: -25px; }
+  .xmas-star--two { left: 0; bottom: 100px; width: 20px; }
+  .xmas-ribbon { padding-block: 22px; }
+  .xmas-ribbon > div { flex-direction: column; gap: 13px; align-items: flex-start; }
+  .xmas-offer-strip > div { flex-wrap: wrap; gap: 20px; }
+  .xmas-offer-strip p { flex-basis: calc(100% - 66px); }
+  .xmas-offer-strip strong { font-size: 1.5rem; }
+  .xmas-offer-strip .lp2-button { width: 100%; }
+  .xmas-closing__seal { display: none; }
+}
+@media (forced-colors: active) {
+  .xmas-present__tag,.xmas-present__box,.xmas-present__lid { border: 2px solid CanvasText; }
+  .xmas-present__tag,.xmas-present__period { background: Canvas; color: CanvasText; }
+}

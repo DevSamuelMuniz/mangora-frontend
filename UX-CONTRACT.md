@@ -163,6 +163,30 @@ Fonte: pedido do proprietário de 23/11/2026 e MarketingService / SubscriptionsS
 - Verificação: `lib/marketing.test.ts`, testes da API de marketing e
   `test/billing-browser/campaign.spec.ts` / `test/campaign-browser/landing.spec.ts`.
 
+## Landing page V2
+
+- Server Components compõem o conteúdo e os dados estruturados. Header e demonstração
+  são clientes pequenos. Planos usam o catálogo de `lib/plans.ts` e preços da API;
+  não existe fallback de preço pago hardcoded. Enterprise continua por contato.
+- Header usa links nativos e details/summary no mobile, com fechamento por Escape
+  e ao navegar. Região usa MarketSelector; idioma usa o proprietário I18nProvider
+  com a variante `fullNavigation`, para renovar o locale da raiz após rewrite.
+- A demonstração usa seis botões com aria-pressed, aria-controls, foco e dados
+  identificados. Só a troca de módulo emite product_demo_viewed. FAQ usa details
+  nativo e suas respostas coincidem com o JSON-LD da página.
+- ConversionTracking é o único proprietário de cliques em cadastro, escolha de
+  plano, WhatsApp e visualização dos planos. Os eventos signup_started/completed
+  permanecem na tela real de cadastro; a LP não os simula.
+- Campanha vem de MarketingService. Banner e oferta desaparecem se a consulta
+  falhar ou a API indicar campanha inativa. Headline institucional substitui a
+  copy Black Friday quando a oferta não está vigente. Não há countdown inventado.
+- Nome, banner e condições complementares são editados em LP e promoções. A seleção
+  de planos elegíveis é validada na API e aplicada também ao preço e ao checkout.
+  As ofertas já contratadas preservam seus snapshots e ciclos existentes.
+- QA: test/campaign-browser/landing.spec.ts cobre nove larguras, teclado, seis
+  módulos, FAQ, região, idiomas, falha da API, campanhas, links e analytics.
+  test/billing-browser/campaign.spec.ts cobre publicação, rascunhos e elegibilidade.
+
 
 ## Aparência compartilhada — 28/11/2026
 

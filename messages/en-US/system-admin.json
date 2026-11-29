@@ -344,7 +344,7 @@
     "enabled": "Enable promotion",
     "percent": "Discount (%)",
     "months": "Duration (months)",
-    "rules": "Applied automatically to every self-service paid plan, once per billing account. Free stays free; Enterprise is negotiated with sales. Cannot be combined with coupons. Regular prices resume afterward. Changes do not affect existing offers.",
+    "rules": "Applied automatically to selected self-service paid plans, once per billing account. Free stays free; Enterprise is negotiated with sales. Cannot be combined with coupons. Regular prices resume afterward. Changes do not affect existing offers.",
     "startsAt": "Start (optional)",
     "endsAt": "Exclusive end (optional)",
     "schedule": "Dates at midnight in Brasília. No start: available immediately. No end: active until disabled. Ending a campaign preserves contracted discounts.",
@@ -398,7 +398,23 @@
         "headline": "Take your shop further. Bring your costs down.",
         "copy": "Point of sale, stock and finances together. Discover Mangora Black Friday and organize your shop for less.",
         "cta": "Try free for 7 days"
+      },
+      "christmas": {
+        "name": "Christmas",
+        "description": "A Christmas gift with pine green, red and gold details.",
+        "headline": "This Christmas, the gift is for your business.",
+        "copy": "More sales at the counter. Less time managing. Bring POS, stock and finances together with Mangora and enjoy 25% off for 3 months.",
+        "cta": "Get my Christmas gift",
+        "campaignName": "Mangora Christmas",
+        "bannerText": "25% off all paid plans for 3 months",
+        "commercialRules": "For Start, Business and Premium. Free stays free; Enterprise is agreed with sales. Regular plan prices apply after 3 months."
       }
-    }
+    },
+    "campaignName": "Campaign name",
+    "bannerText": "Banner text (optional)",
+    "eligiblePlans": "Eligible plans",
+    "commercialRules": "Additional conditions (optional)",
+    "eligibleError": "Select at least one eligible plan.",
+    "christmasPreset": "Use Christmas: 25% off for 3 months"
   }
 }

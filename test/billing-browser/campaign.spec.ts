@@ -2,6 +2,26 @@ import { test, expect } from "@playwright/test";
 
 const config = { theme: "black-friday", promotionEnabled: true, headline: "Sua loja no próximo nível. Pela metade do preço.", description: "PDV, estoque e financeiro juntos.", ctaLabel: "Quero aproveitar", discountPercent: 50, discountMonths: 3, startsAt: null, endsAt: null };
 
+test("Christmas preset replaces commercial settings and persists all eligible plans", async ({ page }) => {
+  let saved = { ...config, eligiblePlans: ["START"], campaignName: "Black Friday Mangora" };
+  await page.route("**/api/backend/system-admin/landing", route => {
+    if (route.request().method() === "PATCH") saved = route.request().postDataJSON();
+    return route.fulfill({ json: saved });
+  });
+  await page.goto("/campaign-editor");
+  await page.getByRole("button", { name: "Usar Natal: 25% por 3 meses", exact: true }).click();
+  await expect(page.locator(".campaign-preview--christmas")).toContainText("25%");
+  await expect(page.getByLabel("Desconto (%)", { exact: true })).toHaveValue("25");
+  await expect(page.getByLabel("Duração (meses)")).toHaveValue("3");
+  await expect(page.getByLabel("Nome da campanha")).toHaveValue("Natal Mangora");
+  await expect(page.getByLabel("Título principal")).toHaveValue("Neste Natal, o presente é para o seu negócio.");
+  await page.getByRole("button", { name: "Publicar alterações" }).click();
+  await expect(page.getByRole("status")).toContainText("Alterações publicadas");
+  expect(saved).toMatchObject({ theme: "christmas", discountPercent: 25, discountMonths: 3, promotionEnabled: true, eligiblePlans: ["START", "BUSINESS", "PREMIUM"] });
+  await page.reload();
+  await expect(page.locator(".campaign-preview--christmas")).toBeVisible();
+});
+
 test("campaign editor publishes a persisted offer and keeps a failed draft", async ({ page }) => {
   let saved = { ...config };
   let fail = true;
@@ -92,4 +112,25 @@ test("campaign loading failure provides explicit retry", async ({ page }) => {
   await page.getByLabel("Título principal").focus();
   await page.keyboard.press("Tab");
   await expect(page.locator("#campaign-description")).toBeFocused();
+});
+
+test("campaign name, banner, eligible plans and rules are persisted with validation", async ({ page }) => {
+  let saved = { ...config, campaignName: "Campanha Mangora", bannerText: "", commercialRules: "", eligiblePlans: ["START"] };
+  await page.route("**/api/backend/system-admin/landing", route => {
+    if (route.request().method() === "PATCH") saved = route.request().postDataJSON();
+    return route.fulfill({ json: saved });
+  });
+  await page.goto("/campaign-editor");
+  await page.getByLabel("Nome da campanha").fill("Black Friday Mangora");
+  await page.getByLabel("Texto do banner (opcional)").fill("Mais controle por menos");
+  await page.getByLabel("Condições complementares (opcional)").fill("Consulte os planos elegíveis.");
+  await page.locator("#campaign-eligible-START").uncheck();
+  await page.getByRole("button", { name: "Publicar alterações" }).click();
+  await expect(page.getByRole("alert")).toContainText("pelo menos um plano");
+  await expect(page.locator("#campaign-eligible-START")).toBeFocused();
+  await page.locator("#campaign-eligible-PREMIUM").check();
+  await page.getByRole("button", { name: "Publicar alterações" }).click();
+  await expect(page.getByRole("status")).toContainText("Alterações publicadas");
+  expect(saved.eligiblePlans).toEqual(["PREMIUM"]);
+  expect(saved.bannerText).toBe("Mais controle por menos");
 });
