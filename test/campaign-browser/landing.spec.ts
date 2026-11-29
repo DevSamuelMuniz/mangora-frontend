@@ -53,7 +53,7 @@ test("regional prices, locale controls, signup links and provider outage remain 
   await page.locator('#planos select[aria-label="País ou região de preços"]').selectOption("US");
   await expect(page.locator(".lp2-plan__price").nth(1)).toContainText("US$");
   await expect(page.locator(".lp2-language select").first()).toHaveValue("pt-BR");
-  for (const link of await page.locator('.lp2-header__cta,.lp2-hero .lp2-button,.lp2-plan .lp2-button').all()) await expect(link).toHaveAttribute("href", "/cadastro");
+  for (const link of await page.locator('.lp2-header__cta,.lp2-hero .lp2-text-link,.lp2-plan .lp2-button').all()) await expect(link).toHaveAttribute("href", "/cadastro");
   await page.locator(".lp2-language select").first().selectOption("en-US");
   await expect(page.getByRole("heading", { level: 1 })).toContainText("Your spreadsheet didn't.");
   await page.goto("/login"); await expect(page.locator("form")).toBeVisible();
@@ -83,6 +83,8 @@ test("saved layout compositions remain selectable", async ({ page, request }) =>
     await expect(page.locator(`.lp2[data-layout="${theme}"]`)).toBeVisible();
     await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
     await expect(page.locator(".lp2-campaign-banner")).toBeVisible();
+    await expect(page.locator("#inicio .lp2-actions .lp2-button")).toHaveAttribute("href", "#planos");
+    await expect(page.locator("#inicio .lp2-actions .lp2-text-link")).toHaveAttribute("href", "/cadastro");
   }
 });
 
@@ -114,6 +116,8 @@ test("Christmas presents the real 25% offer, stays responsive and expires safely
   await offerQuestion.focus(); await page.keyboard.press("Enter");
   await expect(page.locator("#duvidas details").first()).toContainText("volta o preço regular");
   await expect(page.locator(".xmas-primary")).toHaveAttribute("href", "#planos");
+  await expect(page.locator("#inicio .lp2-text-link")).toHaveAttribute("href", "/cadastro");
+  await expect(page.locator("#inicio .lp2-text-link")).toHaveText("Começar grátis");
   await page.emulateMedia({ reducedMotion: "reduce" });
   expect(await page.locator(".lp2-button").first().evaluate(element => getComputedStyle(element).transitionDuration)).toBe("0s");
   await request.get("http://127.0.0.1:4181/test/state?active=false&theme=christmas");

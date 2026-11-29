@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Check, Gift, Play, Sparkles, Star } from "lucide-react";
+import { Check, Gift, UserRoundPlus, Sparkles, Star } from "lucide-react";
 import type { Locale } from "@/i18n/config";
 import type { LandingConfig } from "@/lib/marketing";
 import type { LandingCopy } from "@/lib/marketing/landing-content";
@@ -38,7 +38,7 @@ export default function ChristmasLanding({ copy, campaign, locale }: { copy: Lan
           <p className="xmas-occasion"><Star size={17} aria-hidden="true" />{christmas.gift}</p>
           <h1>{campaign.headline}</h1>
           <p className="xmas-lead">{campaign.description}</p>
-          <div className="lp2-actions"><a className="lp2-button xmas-primary" href="#planos"><Gift size={19} aria-hidden="true" />{campaign.ctaLabel}</a><a className="lp2-text-link" href="#por-dentro"><Play size={16} aria-hidden="true" />{christmas.demo}</a></div>
+          <div className="lp2-actions"><a className="lp2-button xmas-primary" href="#planos"><Gift size={19} aria-hidden="true" />{campaign.ctaLabel}</a><Link className="lp2-text-link" href="/cadastro"><UserRoundPlus size={16} aria-hidden="true" />{copy.nav.start}</Link></div>
           <p className="xmas-micro"><Check size={17} aria-hidden="true" />{copy.hero.micro}</p>
         </div>
         <div className="xmas-present">
