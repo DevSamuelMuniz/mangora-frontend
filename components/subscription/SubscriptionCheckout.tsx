@@ -57,7 +57,7 @@ export default function SubscriptionCheckout({ planId }: { planId: string }) {
     try {
       const result = await checkout.mutateAsync({
         targetPlan: planId,
-        ...(showFields ? { billingType: method, nextDueDate: due, couponCode: coupon.trim() || undefined } : {}),
+        ...(showFields ? { billingType: method, nextDueDate: due, couponCode: promotion ? undefined : coupon.trim() || undefined } : {}),
       });
       if (result.checkoutUrl) {
         window.location.assign(result.checkoutUrl);
