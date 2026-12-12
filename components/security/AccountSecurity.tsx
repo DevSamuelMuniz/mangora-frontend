@@ -5,8 +5,9 @@ import Link from "next/link";
 import Image from "next/image";
 import { FormEvent, useEffect, useState } from "react";
 import QRCode from "qrcode";
-import { CheckCircle2, Copy, Download, KeyRound, LoaderCircle, MailCheck, ShieldCheck, ShieldOff, Smartphone } from "lucide-react";
+import { CheckCircle2, Copy, Download, KeyRound, LoaderCircle, LogOut, MailCheck, ShieldCheck, ShieldOff, Smartphone } from "lucide-react";
 import BrandLogo from "@/components/brand/BrandLogo";
+import { track, setUserProperties } from "@/lib/analytics";
 import { apiRequest } from "@/lib/api/client";
 
 type SecurityStatus = { email: string; emailVerified: boolean; mfaEnabled: boolean; mfaVerified: boolean; mfaRequired: boolean; nextStep: "email" | "enroll" | "mfa" | null; recoveryCodesRemaining: number; configured: boolean };
@@ -22,6 +23,7 @@ export default function AccountSecurity({ embedded = false }: { embedded?: boole
   const [error, setError] = useState("");
   const [disabling, setDisabling] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [signingOut, setSigningOut] = useState(false);
 
   async function refresh() {
     try { setStatus(await apiRequest<SecurityStatus>("/auth/security")); }
@@ -50,6 +52,18 @@ export default function AccountSecurity({ embedded = false }: { embedded?: boole
     if (await action("/auth/security/mfa/disable", { password: String(data.get("password") ?? ""), code: String(data.get("code") ?? "").trim() })) {
       setDisabling(false); setSetup(null); setRecovery([]);
       setMessage(t("accountSecurity.disabledSuccess"));
+    }
+  }
+  async function signOut() {
+    setSigningOut(true);
+    try {
+      await apiRequest<void>("/auth/logout", { method: "POST" });
+      track("logout");
+      setUserProperties({ logged_in: "false" });
+    } catch {
+      // A sessão local ainda deve ser encerrada quando a API já a invalidou.
+    } finally {
+      window.location.replace("/login");
     }
   }
   function downloadRecoveryCodes() {
@@ -88,6 +102,13 @@ export default function AccountSecurity({ embedded = false }: { embedded?: boole
     <div className="mt-4 grid max-w-2xl gap-4 sm:grid-cols-2"><label className="text-xs font-semibold text-slate-700">{t("accountSecurity.currentPasswordPlaceholder")}<input name="password" type="password" required minLength={8} maxLength={128} autoComplete="current-password" autoFocus disabled={busy} className="input mt-2" /></label><label className="text-xs font-semibold text-slate-700">{t("accountSecurity.codeTitle")}<input name="code" required minLength={6} maxLength={32} autoComplete="one-time-code" disabled={busy} placeholder={t("accountSecurity.disableCodeHint")} className="input mt-2" /></label></div>
     <div className="mt-5 flex flex-wrap justify-end gap-2"><button type="button" disabled={busy} onClick={() => { setDisabling(false); setError(""); }} className="min-h-10 rounded-lg border border-slate-200 bg-white px-4 text-xs font-semibold text-slate-600 disabled:opacity-50">{t("accountSecurity.cancel")}</button><button disabled={busy} className="inline-flex min-h-10 items-center justify-center gap-2 rounded-lg bg-red-600 px-4 text-xs font-bold text-white hover:bg-red-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-500 disabled:opacity-50">{busy && <LoaderCircle className="size-4 animate-spin" />}{t("accountSecurity.disableConfirm")}</button></div>
   </form>}
+  {!embedded && !recovery.length && <div className="mt-8 border-t border-slate-100 pt-5">
+    <p className="text-center text-xs leading-5 text-slate-500">{t("accountSecurity.wrongAccountHint")}</p>
+    <div className="mt-3 flex flex-wrap items-center justify-center gap-2">
+      <button type="button" disabled={busy || signingOut} onClick={() => void signOut()} className="inline-flex min-h-10 items-center justify-center gap-2 rounded-lg border border-slate-200 bg-white px-4 text-xs font-semibold text-slate-600 transition-colors hover:border-red-200 hover:bg-red-50 hover:text-red-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-500 disabled:cursor-wait disabled:opacity-50">{signingOut ? <LoaderCircle className="size-4 animate-spin" /> : <LogOut className="size-4" />}{t(signingOut ? "accountSecurity.signingOut" : "accountSecurity.signOut")}</button>
+      <button type="button" disabled={busy || signingOut} onClick={() => void signOut()} className="inline-flex min-h-10 items-center justify-center rounded-lg px-4 text-xs font-bold text-[#597064] transition-colors hover:text-[#123d2b] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-500 disabled:cursor-wait disabled:opacity-50">{t("accountSecurity.useAnotherAccount")}</button>
+    </div>
+  </div>}
   </section>;
   if (embedded) return content;
   return <main className="min-h-screen bg-[#fff8ea] px-4 py-8 text-[#123d2b] sm:py-14"><div className="mx-auto max-w-xl"><Link href="/"><BrandLogo className="mx-auto h-10" /></Link>{content}</div></main>;
