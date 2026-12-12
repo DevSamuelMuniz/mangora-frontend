@@ -3,7 +3,7 @@
  * e-mail, nome ou telefone; apenas categorias, papel e valores).
  */
 
-export const GA_ID = "G-D2T56HSMLK";
+export const GA_ID = process.env.NEXT_PUBLIC_GA_ID ?? "";
 
 declare global {
   interface Window {
@@ -13,7 +13,7 @@ declare global {
 
 /** Dispara um evento GA4 (no-op seguro fora do navegador/sem gtag). */
 export function track(event: string, params: Record<string, unknown> = {}) {
-  if (typeof window === "undefined") return;
+  if (typeof window === "undefined" || !GA_ID) return;
   window.gtag?.("event", event, { ...params, send_to: GA_ID });
 }
 
