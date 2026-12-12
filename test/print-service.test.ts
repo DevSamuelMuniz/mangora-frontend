@@ -140,10 +140,10 @@ describe("typed printing queue", () => {
 
   it("allows same-origin frames without granting WebSocket access to local printers", async () => {
     const headers = await nextConfig.headers!();
-    const csp = headers[0].headers.find(header => header.key === "Content-Security-Policy")!.value;
+    const csp = headers[0].headers.find((header: { key: string; value: string }) => header.key === "Content-Security-Policy")!.value;
     const directives = csp.split("; ");
-    const connect = directives.find(directive => directive.startsWith("connect-src "))!;
+    const connect = directives.find((directive: string) => directive.startsWith("connect-src "))!;
     expect(connect).not.toMatch(/\bwss?:\/\/localhost\S*/);
-    expect(directives.find(directive => directive.startsWith("frame-src "))).toContain("'self'");
+    expect(directives.find((directive: string) => directive.startsWith("frame-src "))).toContain("'self'");
   });
 });
