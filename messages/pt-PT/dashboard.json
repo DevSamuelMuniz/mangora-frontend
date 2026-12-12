@@ -4,6 +4,19 @@
     "greeting": "Olá, {name} 👋",
     "subtitle": "Veja como está o desempenho da sua empresa hoje."
   },
+  "onboarding": {
+    "title": "Primeiros passos na Mangora",
+    "subtitle": "Complete o essencial para começar a vender com tudo organizado.",
+    "dismiss": "Ocultar primeiros passos",
+    "progress": "{done} de {total} concluídos",
+    "go": "Fazer agora",
+    "steps": {
+      "product": "Registar o primeiro produto",
+      "sale": "Registar a primeira venda",
+      "customer": "Registar um cliente",
+      "employee": "Convidar um funcionário"
+    }
+  },
   "metrics": {
     "revenue": "Faturação de hoje",
     "revenueHint": "Comparado com ontem",

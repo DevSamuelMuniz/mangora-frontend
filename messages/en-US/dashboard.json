@@ -4,6 +4,19 @@
     "greeting": "Hi, {name} 👋",
     "subtitle": "See how your business is performing today."
   },
+  "onboarding": {
+    "title": "Getting started with Mangora",
+    "subtitle": "Finish the essentials to start selling with everything organized.",
+    "dismiss": "Hide getting started",
+    "progress": "{done} of {total} done",
+    "go": "Do it now",
+    "steps": {
+      "product": "Add your first product",
+      "sale": "Record your first sale",
+      "customer": "Add a customer",
+      "employee": "Invite an employee"
+    }
+  },
   "metrics": {
     "revenue": "Revenue today",
     "revenueHint": "Compared to yesterday",

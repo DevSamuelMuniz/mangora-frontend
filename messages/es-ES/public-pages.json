@@ -78,7 +78,19 @@
       "TECHNICAL_ASSISTANCE": "Asistencia técnica",
       "SERVICE_PROVIDER": "Prestador de servicios",
       "OTHER": "Otro segmento"
-    }
+    },
+    "stepAccount": "Tu cuenta",
+    "stepCompany": "Tu empresa",
+    "stepOf": "Paso {current} de {total}",
+    "continueStep": "Continuar",
+    "backStep": "Volver",
+    "nameRequired": "Indica tu nombre para continuar.",
+    "emailInvalid": "Indica un correo válido para continuar.",
+    "couponToggle": "Tengo un cupón de descuento",
+    "passwordCheckLength": "8 a 128 caracteres",
+    "passwordCheckLower": "Letra minúscula",
+    "passwordCheckUpper": "Letra mayúscula",
+    "passwordCheckNumber": "Un número"
   },
   "resetPassword": {
     "metaTitle": "Restablecer contraseña",
