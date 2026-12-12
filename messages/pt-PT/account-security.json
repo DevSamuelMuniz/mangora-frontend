@@ -41,8 +41,8 @@
   "downloadCodes": "Descarregar códigos em TXT",
   "savedCodes": "Já guardei os códigos",
   "codePlaceholder": "Código de segurança",
-  "trustDevice": "Confiar neste dispositivo durante 30 dias",
-  "trustDeviceHint": "Use apenas em computador ou telemóvel pessoal. Não precisará de indicar o código em cada início de sessão.",
+  "trustDevice": "Confiar neste navegador durante 30 dias",
+  "trustDeviceHint": "Use apenas em computador ou telemóvel pessoal. Não precisará de indicar o código nos próximos inícios de sessão neste navegador.",
   "recoveryFileTitle": "Códigos de recuperação — Mangora",
   "recoveryFileHint": "Cada código funciona uma única vez. Guarde este ficheiro num local seguro.",
   "recoveryFileGenerated": "Gerado em {date}",
@@ -53,5 +53,7 @@
     "copy": "A autenticação em duas etapas é opcional, mas ajuda a impedir acessos indevidos.",
     "modalTitle": "Proteja a sua conta com 2FA",
     "modalCopy": "A autenticação em duas etapas é opcional, mas ajuda a impedir acessos indevidos mesmo que a sua palavra-passe seja descoberta."
-  }
+  },
+  "revokeTrusted": "Remover navegadores de confiança ({count})",
+  "trustedRevoked": "Navegadores de confiança removidos. O código será pedido no próximo início de sessão."
 }
