@@ -23,7 +23,7 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 export default async function Home() {
   const { locale } = await getTranslator(); const copy = landingContent(locale);
-  const campaign: LandingConfig | null = await fetch(`${API_BASE_URL}/marketing/landing`, { cache: "no-store", signal: AbortSignal.timeout(5000) }).then(response => response.ok ? response.json() as Promise<LandingConfig> : null).catch(() => null);
+  const campaign: LandingConfig | null = await fetch(`${API_BASE_URL}/marketing/landing`, { next: { revalidate: 60 }, signal: AbortSignal.timeout(5000) }).then(response => response.ok ? response.json() as Promise<LandingConfig> : null).catch(() => null);
   const active = !!campaign?.promotionActive;
   const christmas = active && campaign?.theme === "christmas";
   const institutional = !campaign || campaign.theme === "black-friday" || campaign.theme === "christmas";
