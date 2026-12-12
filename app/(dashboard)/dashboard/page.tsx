@@ -12,6 +12,7 @@ import SalesChart from "@/components/dashboard/SalesChart";
 import RecentSales from "@/components/dashboard/RecentSales";
 import LowStock from "@/components/dashboard/LowStock";
 import QuickActions from "@/components/dashboard/QuickActions";
+import OnboardingChecklist from "@/components/dashboard/OnboardingChecklist";
 import { getCurrentSession } from "@/lib/auth/server";
 import { getTranslator, getFormatters } from "@/i18n/server";
 import { serverApiRequest } from "@/lib/api/server-client";
@@ -48,6 +49,13 @@ export default async function DashboardPage() {
                         {currentDate.charAt(0).toUpperCase() + currentDate.slice(1)}
                     </div>
                 </div>
+
+                <OnboardingChecklist
+                    companyId={session.company.id}
+                    eligible={session.company.subscriptionStatus === "TRIAL"}
+                    hasSale={dashboard.recentSales.length > 0}
+                    hasCustomer={dashboard.metrics.activeCustomers > 0}
+                />
 
                 <div className="mt-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
                     <MetricCard

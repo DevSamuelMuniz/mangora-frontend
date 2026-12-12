@@ -78,7 +78,19 @@
       "TECHNICAL_ASSISTANCE": "Technical support shop",
       "SERVICE_PROVIDER": "Service provider",
       "OTHER": "Other segment"
-    }
+    },
+    "stepAccount": "Your account",
+    "stepCompany": "Your business",
+    "stepOf": "Step {current} of {total}",
+    "continueStep": "Continue",
+    "backStep": "Back",
+    "nameRequired": "Enter your name to continue.",
+    "emailInvalid": "Enter a valid email to continue.",
+    "couponToggle": "I have a discount coupon",
+    "passwordCheckLength": "8 to 128 characters",
+    "passwordCheckLower": "Lowercase letter",
+    "passwordCheckUpper": "Uppercase letter",
+    "passwordCheckNumber": "A number"
   },
   "resetPassword": {
     "metaTitle": "Reset password",

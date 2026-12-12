@@ -3,7 +3,7 @@
 import { usePreferredCountry } from "@/lib/regional/use-preferred-country";
 import Link from "next/link";
 import { FormEvent, useRef, useState } from "react";
-import { ArrowLeft, ArrowRight, Building2, CheckCircle2, Eye, EyeOff, Globe2, LoaderCircle, LockKeyhole, Mail, Phone, ShieldCheck, Store, TicketPercent, User, type LucideIcon } from "lucide-react";
+import { ArrowLeft, ArrowRight, Building2, Check, CheckCircle2, Eye, EyeOff, Globe2, LoaderCircle, LockKeyhole, Mail, Phone, ShieldCheck, Store, TicketPercent, User, type LucideIcon } from "lucide-react";
 import AuthVisualPanel from "@/components/auth/AuthVisualPanel";
 import { useT } from "@/i18n/provider";
 import BrandLogo from "@/components/brand/BrandLogo";
@@ -28,6 +28,10 @@ const segmentCodes = [
 export default function CadastroPage() {
   const t = useT();
   const started = useRef(false);
+  const [step, setStep] = useState<1 | 2>(1);
+  const [fields, setFields] = useState({ name: "", companyName: "", segment: "", phone: "", email: "", password: "", passwordConfirmation: "", couponCode: "" });
+  const [acceptedTerms, setAcceptedTerms] = useState(false);
+  const [couponOpen, setCouponOpen] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [showPasswordConfirmation, setShowPasswordConfirmation] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -35,27 +39,41 @@ export default function CadastroPage() {
   const [success, setSuccess] = useState(false);
   const [country, setCountry] = usePreferredCountry();
 
+  const setField = (name: keyof typeof fields) => (event: { target: { value: string } }) =>
+    setFields((current) => ({ ...current, [name]: event.target.value }));
+
+  const passwordChecks = [
+    { key: "passwordCheckLength", ok: fields.password.length >= 8 && fields.password.length <= 128 },
+    { key: "passwordCheckLower", ok: /[a-z]/.test(fields.password) },
+    { key: "passwordCheckUpper", ok: /[A-Z]/.test(fields.password) },
+    { key: "passwordCheckNumber", ok: /\d/.test(fields.password) },
+  ];
+  const passwordValid = passwordChecks.every((check) => check.ok);
+
+  function goToCompanyStep() {
+    setError("");
+    if (!fields.name.trim()) return setError(t("publicPages.register.nameRequired"));
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(fields.email.trim())) return setError(t("publicPages.register.emailInvalid"));
+    if (!passwordValid) return setError(t("publicPages.register.passwordRule"));
+    if (fields.password !== fields.passwordConfirmation) return setError(t("publicPages.register.passwordMismatch"));
+    setStep(2);
+  }
+
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (step === 1) return goToCompanyStep();
     setError("");
     setSuccess(false);
-    const formData = new FormData(event.currentTarget);
-    const password = String(formData.get("password") ?? "");
-    const passwordConfirmation = String(formData.get("passwordConfirmation") ?? "");
-    const acceptedTerms = formData.get("acceptedTerms") === "on";
-
-    if (!/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).{8,128}$/.test(password)) return setError(t("publicPages.register.passwordRule"));
-    if (password !== passwordConfirmation) return setError(t("publicPages.register.passwordMismatch"));
     if (!acceptedTerms) return setError(t("publicPages.register.acceptTermsRequired"));
 
     const registerData = {
-      name: String(formData.get("name") ?? "").trim(),
-      companyName: String(formData.get("companyName") ?? "").trim(),
-      segment: String(formData.get("segment") ?? ""),
-      phone: String(formData.get("phone") ?? "").trim(),
-      email: String(formData.get("email") ?? "").trim().toLowerCase(),
-      password,
-      couponCode: String(formData.get("couponCode") ?? "").trim().toUpperCase() || undefined,
+      name: fields.name.trim(),
+      companyName: fields.companyName.trim(),
+      segment: fields.segment,
+      phone: fields.phone.trim(),
+      email: fields.email.trim().toLowerCase(),
+      password: fields.password,
+      couponCode: fields.couponCode.trim().toUpperCase() || undefined,
       acceptedTerms,
       country,
     };
@@ -105,24 +123,64 @@ export default function CadastroPage() {
               </div>
 
               <form onSubmit={handleSubmit} className="mt-5">
-                <div className="grid gap-x-4 gap-y-3.5 sm:grid-cols-2">
-                  <InputField id="name" name="name" label={t("publicPages.register.nameLabel")} type="text" placeholder={t("publicPages.register.namePlaceholder")} autoComplete="name" icon={User} />
-                  <InputField id="companyName" name="companyName" label={t("publicPages.register.companyLabel")} type="text" placeholder={t("publicPages.register.companyPlaceholder")} autoComplete="organization" icon={Building2} />
-                  <SelectField />
-                  <div><FieldLabel htmlFor="country">{t("publicPages.register.countryLabel")}</FieldLabel><div className="relative"><Globe2 className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-[#6a7d73]" /><select id="country" name="country" value={country} onChange={(event) => { setCountry(event.target.value); }} className="h-11 w-full appearance-none rounded-xl border-2 border-[#123d2b]/15 bg-[#fffdf7] pl-10 pr-8 text-sm font-semibold text-[#123d2b] outline-none transition focus:border-[#ff6b1a] focus:bg-white focus:ring-4 focus:ring-[#ffb21a]/20">{marketCountries.map((item) => <option key={item.country} value={item.country}>{item.label} — {item.currency}</option>)}</select></div><p className="mt-1 text-[10px] font-medium text-[#6a7d73]">{t("publicPages.register.countryHint")}</p></div>
-                  <InputField id="phone" name="phone" label={t("publicPages.register.phoneLabel")} type="tel" placeholder={t("publicPages.register.phonePlaceholder")} autoComplete="tel" icon={Phone} />
-                  <div className="sm:col-span-2"><InputField id="email" name="email" label={t("publicPages.register.emailLabel")} type="email" placeholder={t("publicPages.register.emailPlaceholder")} autoComplete="email" icon={Mail} /></div>
-                  <div className="sm:col-span-2"><FieldLabel htmlFor="couponCode">{t("publicPages.register.couponLabel")}</FieldLabel><div className="relative"><TicketPercent className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-[#6a7d73]" /><input id="couponCode" name="couponCode" maxLength={32} pattern="[A-Za-z0-9_-]{3,32}" placeholder={t("publicPages.register.couponPlaceholder")} autoComplete="off" className="h-11 w-full rounded-xl border-2 border-[#123d2b]/15 bg-[#fffdf7] pl-10 pr-3 text-sm font-semibold uppercase text-[#123d2b] outline-none transition placeholder:normal-case placeholder:text-[#789083] focus:border-[#ff6b1a] focus:bg-white focus:ring-4 focus:ring-[#ffb21a]/20" /></div><p className="mt-1 text-[10px] font-medium text-[#6a7d73]">{t("publicPages.register.couponHint")}</p></div>
-                  <PasswordField id="password" name="password" label={t("publicPages.register.passwordLabel")} placeholder={t("publicPages.register.passwordPlaceholder")} visible={showPassword} onToggle={() => setShowPassword((current) => !current)} />
-                  <PasswordField id="passwordConfirmation" name="passwordConfirmation" label={t("publicPages.register.passwordConfirmationLabel")} placeholder={t("publicPages.register.passwordConfirmationPlaceholder")} visible={showPasswordConfirmation} onToggle={() => setShowPasswordConfirmation((current) => !current)} />
-                </div>
+                <ol className="mb-4 flex items-center gap-2" aria-label={t("publicPages.register.stepOf", { current: step, total: 2 })}>
+                  {[t("publicPages.register.stepAccount"), t("publicPages.register.stepCompany")].map((label, index) => {
+                    const stepNumber = index + 1;
+                    const active = step === stepNumber;
+                    const done = step > stepNumber;
+                    return (
+                      <li key={label} aria-current={active ? "step" : undefined} className={`flex flex-1 items-center gap-2 rounded-xl border-2 px-3 py-2 text-xs font-extrabold ${active ? "border-[#ff6b1a] bg-[#fff0dd] text-[#a93a05]" : done ? "border-[#147a45]/40 bg-[#dff4e7] text-[#147a45]" : "border-[#123d2b]/10 bg-[#fffdf7] text-[#789083]"}`}>
+                        <span className="flex size-5 shrink-0 items-center justify-center rounded-full bg-current/10">{done ? <Check className="size-3.5" /> : stepNumber}</span>
+                        {label}
+                      </li>
+                    );
+                  })}
+                </ol>
+
+                {step === 1 ? (
+                  <div className="grid gap-x-4 gap-y-3.5 sm:grid-cols-2">
+                    <div className="sm:col-span-2"><InputField id="name" name="name" label={t("publicPages.register.nameLabel")} type="text" placeholder={t("publicPages.register.namePlaceholder")} autoComplete="name" icon={User} value={fields.name} onChange={setField("name")} /></div>
+                    <div className="sm:col-span-2"><InputField id="email" name="email" label={t("publicPages.register.emailLabel")} type="email" placeholder={t("publicPages.register.emailPlaceholder")} autoComplete="email" icon={Mail} value={fields.email} onChange={setField("email")} /></div>
+                    <PasswordField id="password" name="password" label={t("publicPages.register.passwordLabel")} placeholder={t("publicPages.register.passwordPlaceholder")} visible={showPassword} onToggle={() => setShowPassword((current) => !current)} value={fields.password} onChange={setField("password")} />
+                    <PasswordField id="passwordConfirmation" name="passwordConfirmation" label={t("publicPages.register.passwordConfirmationLabel")} placeholder={t("publicPages.register.passwordConfirmationPlaceholder")} visible={showPasswordConfirmation} onToggle={() => setShowPasswordConfirmation((current) => !current)} value={fields.passwordConfirmation} onChange={setField("passwordConfirmation")} />
+                    <ul className="grid grid-cols-2 gap-x-3 gap-y-1 sm:col-span-2" aria-label={t("publicPages.register.passwordRule")}>
+                      {passwordChecks.map((check) => (
+                        <li key={check.key} className={`flex items-center gap-1.5 text-[11px] font-bold ${check.ok ? "text-[#147a45]" : "text-[#789083]"}`}>
+                          <Check className={`size-3.5 shrink-0 ${check.ok ? "" : "opacity-30"}`} aria-hidden="true" />
+                          {t(`publicPages.register.${check.key}`)}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                ) : (
+                  <div className="grid gap-x-4 gap-y-3.5 sm:grid-cols-2">
+                    <InputField id="companyName" name="companyName" label={t("publicPages.register.companyLabel")} type="text" placeholder={t("publicPages.register.companyPlaceholder")} autoComplete="organization" icon={Building2} value={fields.companyName} onChange={setField("companyName")} />
+                    <SelectField value={fields.segment} onChange={setField("segment")} />
+                    <div><FieldLabel htmlFor="country">{t("publicPages.register.countryLabel")}</FieldLabel><div className="relative"><Globe2 className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-[#6a7d73]" /><select id="country" name="country" value={country} onChange={(event) => { setCountry(event.target.value); }} className="h-11 w-full appearance-none rounded-xl border-2 border-[#123d2b]/15 bg-[#fffdf7] pl-10 pr-8 text-sm font-semibold text-[#123d2b] outline-none transition focus:border-[#ff6b1a] focus:bg-white focus:ring-4 focus:ring-[#ffb21a]/20">{marketCountries.map((item) => <option key={item.country} value={item.country}>{item.label} — {item.currency}</option>)}</select></div><p className="mt-1 text-[10px] font-medium text-[#6a7d73]">{t("publicPages.register.countryHint")}</p></div>
+                    <InputField id="phone" name="phone" label={t("publicPages.register.phoneLabel")} type="tel" placeholder={t("publicPages.register.phonePlaceholder")} autoComplete="tel" icon={Phone} value={fields.phone} onChange={setField("phone")} />
+                    <div className="sm:col-span-2">
+                      {couponOpen ? (
+                        <><FieldLabel htmlFor="couponCode">{t("publicPages.register.couponLabel")}</FieldLabel><div className="relative"><TicketPercent className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-[#6a7d73]" /><input id="couponCode" name="couponCode" maxLength={32} pattern="[A-Za-z0-9_-]{3,32}" placeholder={t("publicPages.register.couponPlaceholder")} autoComplete="off" value={fields.couponCode} onChange={setField("couponCode")} className="h-11 w-full rounded-xl border-2 border-[#123d2b]/15 bg-[#fffdf7] pl-10 pr-3 text-sm font-semibold uppercase text-[#123d2b] outline-none transition placeholder:normal-case placeholder:text-[#789083] focus:border-[#ff6b1a] focus:bg-white focus:ring-4 focus:ring-[#ffb21a]/20" /></div><p className="mt-1 text-[10px] font-medium text-[#6a7d73]">{t("publicPages.register.couponHint")}</p></>
+                      ) : (
+                        <button type="button" onClick={() => setCouponOpen(true)} className="flex items-center gap-1.5 text-xs font-extrabold text-[#147a45] transition hover:text-[#ff6b1a]"><TicketPercent className="size-4" />{t("publicPages.register.couponToggle")}</button>
+                      )}
+                    </div>
+                  </div>
+                )}
 
                 {error && <div role="alert" className="mt-3 rounded-xl border-2 border-red-200 bg-red-50 px-4 py-2.5 text-xs font-bold text-red-700">{error}</div>}
                 {success && <div role="status" className="mt-3 flex items-center gap-2 rounded-xl border-2 border-green-200 bg-green-50 px-4 py-2.5 text-xs font-bold text-green-700"><CheckCircle2 className="size-4 shrink-0" />{t("publicPages.register.success")}</div>}
 
-                <label className="mt-4 flex cursor-pointer items-start gap-2.5 text-xs font-semibold leading-5 text-[#597064]"><input type="checkbox" name="acceptedTerms" required className="mt-0.5 size-4 shrink-0 rounded border-[#123d2b]/30 accent-[#147a45]" /><span>{t("publicPages.register.acceptPrefix")} <Link href="/termos" className="font-extrabold text-[#147a45] hover:text-[#ff6b1a]">{t("publicPages.register.terms")}</Link> e <Link href="/privacidade" className="font-extrabold text-[#147a45] hover:text-[#ff6b1a]">{t("publicPages.register.privacy")}</Link>.</span></label>
+                {step === 2 && (
+                  <label className="mt-4 flex cursor-pointer items-start gap-2.5 text-xs font-semibold leading-5 text-[#597064]"><input type="checkbox" name="acceptedTerms" required checked={acceptedTerms} onChange={(event) => setAcceptedTerms(event.target.checked)} className="mt-0.5 size-4 shrink-0 rounded border-[#123d2b]/30 accent-[#147a45]" /><span>{t("publicPages.register.acceptPrefix")} <Link href="/termos" className="font-extrabold text-[#147a45] hover:text-[#ff6b1a]">{t("publicPages.register.terms")}</Link> e <Link href="/privacidade" className="font-extrabold text-[#147a45] hover:text-[#ff6b1a]">{t("publicPages.register.privacy")}</Link>.</span></label>
+                )}
 
-                <button type="submit" disabled={loading} className="group mt-4 flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#ff6b1a] px-5 text-sm font-extrabold text-white shadow-[0_5px_0_#c9460b] transition hover:-translate-y-0.5 hover:shadow-[0_7px_0_#c9460b] focus-visible:outline-4 focus-visible:outline-offset-4 focus-visible:outline-[#ffb21a] disabled:cursor-not-allowed disabled:opacity-65 disabled:hover:translate-y-0">{loading ? <><LoaderCircle className="size-4 animate-spin" />{t("publicPages.register.submitting")}</> : <>{t("publicPages.register.submit")}<ArrowRight className="size-4 transition group-hover:translate-x-1" /></>}</button>
+                <div className="mt-4 flex gap-3">
+                  {step === 2 && (
+                    <button type="button" onClick={() => { setError(""); setStep(1); }} className="flex h-12 items-center justify-center gap-2 rounded-xl border-2 border-[#123d2b]/15 px-4 text-sm font-extrabold text-[#315847] transition hover:bg-[#fff8ea]"><ArrowLeft className="size-4" />{t("publicPages.register.backStep")}</button>
+                  )}
+                  <button type="submit" disabled={loading} className="group flex h-12 flex-1 items-center justify-center gap-2 rounded-xl bg-[#ff6b1a] px-5 text-sm font-extrabold text-white shadow-[0_5px_0_#c9460b] transition hover:-translate-y-0.5 hover:shadow-[0_7px_0_#c9460b] focus-visible:outline-4 focus-visible:outline-offset-4 focus-visible:outline-[#ffb21a] disabled:cursor-not-allowed disabled:opacity-65 disabled:hover:translate-y-0">{loading ? <><LoaderCircle className="size-4 animate-spin" />{t("publicPages.register.submitting")}</> : step === 1 ? <>{t("publicPages.register.continueStep")}<ArrowRight className="size-4 transition group-hover:translate-x-1" /></> : <>{t("publicPages.register.submit")}<ArrowRight className="size-4 transition group-hover:translate-x-1" /></>}</button>
+                </div>
                 <p className="mt-3 text-center text-[11px] font-semibold leading-5 text-[#6a7d73]">{t("publicPages.register.noCardNote")}</p>
               </form>
 
@@ -135,22 +193,22 @@ export default function CadastroPage() {
   );
 }
 
-type InputFieldProps = { id: string; name: string; label: string; type: "text" | "email" | "tel"; placeholder: string; autoComplete: string; icon: LucideIcon };
+type InputFieldProps = { id: string; name: string; label: string; type: "text" | "email" | "tel"; placeholder: string; autoComplete: string; icon: LucideIcon; value: string; onChange: (event: { target: { value: string } }) => void };
 
-function InputField({ id, name, label, type, placeholder, autoComplete, icon: Icon }: InputFieldProps) {
-  return <div><FieldLabel htmlFor={id}>{label}</FieldLabel><div className="relative"><Icon className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-[#6a7d73]" /><input id={id} name={name} type={type} required autoComplete={autoComplete} placeholder={placeholder} className="h-11 w-full rounded-xl border-2 border-[#123d2b]/15 bg-[#fffdf7] pl-10 pr-3 text-sm font-semibold text-[#123d2b] outline-none transition placeholder:font-medium placeholder:text-[#789083] focus:border-[#ff6b1a] focus:bg-white focus:ring-4 focus:ring-[#ffb21a]/20" /></div></div>;
+function InputField({ id, name, label, type, placeholder, autoComplete, icon: Icon, value, onChange }: InputFieldProps) {
+  return <div><FieldLabel htmlFor={id}>{label}</FieldLabel><div className="relative"><Icon className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-[#6a7d73]" /><input id={id} name={name} type={type} required autoComplete={autoComplete} placeholder={placeholder} value={value} onChange={onChange} className="h-11 w-full rounded-xl border-2 border-[#123d2b]/15 bg-[#fffdf7] pl-10 pr-3 text-sm font-semibold text-[#123d2b] outline-none transition placeholder:font-medium placeholder:text-[#789083] focus:border-[#ff6b1a] focus:bg-white focus:ring-4 focus:ring-[#ffb21a]/20" /></div></div>;
 }
 
-function SelectField() {
+function SelectField({ value, onChange }: { value: string; onChange: (event: { target: { value: string } }) => void }) {
   const t = useT();
-  return <div><FieldLabel htmlFor="segment">{t("publicPages.register.segmentLabel")}</FieldLabel><div className="relative"><Store className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-[#6a7d73]" /><select id="segment" name="segment" required defaultValue="" className="h-11 w-full appearance-none rounded-xl border-2 border-[#123d2b]/15 bg-[#fffdf7] pl-10 pr-9 text-sm font-semibold text-[#123d2b] outline-none transition focus:border-[#ff6b1a] focus:bg-white focus:ring-4 focus:ring-[#ffb21a]/20"><option value="" disabled>{t("publicPages.register.segmentPlaceholder")}</option>{segmentCodes.map((code) => <option key={code} value={code}>{t(`publicPages.register.segments.${code}`)}</option>)}</select><span className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-[10px] text-[#6a7d73]">▼</span></div></div>;
+  return <div><FieldLabel htmlFor="segment">{t("publicPages.register.segmentLabel")}</FieldLabel><div className="relative"><Store className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-[#6a7d73]" /><select id="segment" name="segment" required value={value} onChange={onChange} className="h-11 w-full appearance-none rounded-xl border-2 border-[#123d2b]/15 bg-[#fffdf7] pl-10 pr-9 text-sm font-semibold text-[#123d2b] outline-none transition focus:border-[#ff6b1a] focus:bg-white focus:ring-4 focus:ring-[#ffb21a]/20"><option value="" disabled>{t("publicPages.register.segmentPlaceholder")}</option>{segmentCodes.map((code) => <option key={code} value={code}>{t(`publicPages.register.segments.${code}`)}</option>)}</select><span className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-[10px] text-[#6a7d73]">▼</span></div></div>;
 }
 
-type PasswordFieldProps = { id: string; name: string; label: string; placeholder: string; visible: boolean; onToggle: () => void };
+type PasswordFieldProps = { id: string; name: string; label: string; placeholder: string; visible: boolean; onToggle: () => void; value: string; onChange: (event: { target: { value: string } }) => void };
 
-function PasswordField({ id, name, label, placeholder, visible, onToggle }: PasswordFieldProps) {
+function PasswordField({ id, name, label, placeholder, visible, onToggle, value, onChange }: PasswordFieldProps) {
   const t = useT();
-  return <div><FieldLabel htmlFor={id}>{label}</FieldLabel><div className="relative"><LockKeyhole className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-[#6a7d73]" /><input id={id} name={name} type={visible ? "text" : "password"} required minLength={8} maxLength={128} pattern="(?=.*[a-z])(?=.*[A-Z])(?=.*\d).{8,128}" title={t("publicPages.register.passwordRule")} autoComplete="new-password" placeholder={placeholder} className="h-11 w-full rounded-xl border-2 border-[#123d2b]/15 bg-[#fffdf7] pl-10 pr-11 text-sm font-semibold text-[#123d2b] outline-none transition placeholder:font-medium placeholder:text-[#789083] focus:border-[#ff6b1a] focus:bg-white focus:ring-4 focus:ring-[#ffb21a]/20" /><button type="button" onClick={onToggle} aria-label={visible ? t("publicPages.login.hidePassword") : t("publicPages.login.showPassword")} className="absolute right-2 top-1/2 flex size-8 -translate-y-1/2 items-center justify-center rounded-lg text-[#6a7d73] transition hover:bg-[#fff0dd] hover:text-[#ff6b1a]">{visible ? <EyeOff className="size-4" /> : <Eye className="size-4" />}</button></div></div>;
+  return <div><FieldLabel htmlFor={id}>{label}</FieldLabel><div className="relative"><LockKeyhole className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-[#6a7d73]" /><input id={id} name={name} type={visible ? "text" : "password"} required minLength={8} maxLength={128} pattern="(?=.*[a-z])(?=.*[A-Z])(?=.*\d).{8,128}" title={t("publicPages.register.passwordRule")} autoComplete="new-password" placeholder={placeholder} value={value} onChange={onChange} className="h-11 w-full rounded-xl border-2 border-[#123d2b]/15 bg-[#fffdf7] pl-10 pr-11 text-sm font-semibold text-[#123d2b] outline-none transition placeholder:font-medium placeholder:text-[#789083] focus:border-[#ff6b1a] focus:bg-white focus:ring-4 focus:ring-[#ffb21a]/20" /><button type="button" onClick={onToggle} aria-label={visible ? t("publicPages.login.hidePassword") : t("publicPages.login.showPassword")} className="absolute right-2 top-1/2 flex size-8 -translate-y-1/2 items-center justify-center rounded-lg text-[#6a7d73] transition hover:bg-[#fff0dd] hover:text-[#ff6b1a]">{visible ? <EyeOff className="size-4" /> : <Eye className="size-4" />}</button></div></div>;
 }
 
 function FieldLabel({ htmlFor, children }: { htmlFor: string; children: React.ReactNode }) {
