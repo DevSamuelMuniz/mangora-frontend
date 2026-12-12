@@ -27,6 +27,20 @@ describe("account security page exit", () => {
     await waitFor(() => expect(replace).toHaveBeenCalledWith("/login"));
   });
 });
+describe("trusted browser", () => {
+  it("checkbox starts unchecked on the MFA challenge", async () => {
+    vi.mocked(apiRequest).mockResolvedValue({ ...enabled, email: "a@b.com", emailVerified: true, mfaVerified: false, mfaRequired: true, nextStep: "mfa" });
+    render(<AccountSecurity />);
+    const checkbox = await screen.findByRole("checkbox") as HTMLInputElement;
+    expect(checkbox.checked).toBe(false);
+  });
+  it("revokes trusted browsers from settings", async () => {
+    vi.mocked(apiRequest).mockResolvedValue({ ...enabled, trustedDevices: 2 });
+    render(<AccountSecurity embedded />);
+    fireEvent.click(await screen.findByRole("button", { name: "accountSecurity.revokeTrusted" }));
+    await waitFor(() => expect(apiRequest).toHaveBeenCalledWith("/auth/security/trusted-devices/revoke-all", { method: "POST", body: JSON.stringify({}) }));
+  });
+});
 describe("MFA settings", () => {
   it("allows cancelling without changing security", async () => {
     await openForm();

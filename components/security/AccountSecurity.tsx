@@ -10,7 +10,7 @@ import BrandLogo from "@/components/brand/BrandLogo";
 import { track, setUserProperties } from "@/lib/analytics";
 import { apiRequest } from "@/lib/api/client";
 
-type SecurityStatus = { email: string; emailVerified: boolean; mfaEnabled: boolean; mfaVerified: boolean; mfaRequired: boolean; nextStep: "email" | "enroll" | "mfa" | null; recoveryCodesRemaining: number; configured: boolean };
+type SecurityStatus = { email: string; emailVerified: boolean; mfaEnabled: boolean; mfaVerified: boolean; mfaRequired: boolean; nextStep: "email" | "enroll" | "mfa" | null; recoveryCodesRemaining: number; trustedDevices?: number; configured: boolean };
 type Setup = { secret: string; uri: string };
 
 export default function AccountSecurity({ embedded = false }: { embedded?: boolean }) {
@@ -54,6 +54,7 @@ export default function AccountSecurity({ embedded = false }: { embedded?: boole
       setMessage(t("accountSecurity.disabledSuccess"));
     }
   }
+  async function revokeTrusted() { if (await action("/auth/security/trusted-devices/revoke-all")) setMessage(t("accountSecurity.trustedRevoked")); }
   async function signOut() {
     setSigningOut(true);
     try {
@@ -95,6 +96,7 @@ export default function AccountSecurity({ embedded = false }: { embedded?: boole
   {recovery.length > 0 && <div className="mt-7"><Step icon={CheckCircle2} title={t("accountSecurity.enabledTitle")} text={t("accountSecurity.enabledText")} /><pre className="mt-4 grid grid-cols-1 gap-2 rounded-xl bg-[#123d2b] p-4 text-center text-xs text-white sm:grid-cols-2">{recovery.join("\n")}</pre><button type="button" onClick={downloadRecoveryCodes} className="button-secondary mt-4 flex w-full items-center justify-center gap-2"><Download className="size-4" />{t("accountSecurity.downloadCodes")}</button><button onClick={() => embedded ? (setRecovery([]), setSetup(null)) : window.location.replace("/dashboard")} className="button mt-4">{t("accountSecurity.savedCodes")}</button></div>}
   {status.nextStep === null && status.mfaEnabled && !recovery.length && <div className="mt-5 flex flex-col gap-4 rounded-xl border border-emerald-100 bg-emerald-50/50 p-4 sm:flex-row sm:items-center sm:justify-between">
     <div className="flex items-center gap-3"><span className="grid size-10 shrink-0 place-items-center rounded-lg bg-white text-emerald-700 ring-1 ring-emerald-100"><Smartphone className="size-5" /></span><div><p className="text-sm font-bold text-slate-800">{t("accountSecurity.authenticatorConnected")}</p><p className="mt-1 text-xs leading-5 text-slate-500">{t("accountSecurity.recoveryRemaining", { count: status.recoveryCodesRemaining })}</p></div></div>
+    {embedded && (status.trustedDevices ?? 0) > 0 && <button type="button" disabled={busy} onClick={() => void revokeTrusted()} className="inline-flex min-h-10 shrink-0 items-center justify-center gap-2 rounded-lg border border-slate-200 bg-white px-4 text-xs font-semibold text-slate-600 transition-colors hover:border-red-200 hover:bg-red-50 hover:text-red-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-500 disabled:opacity-50">{t("accountSecurity.revokeTrusted", { count: status.trustedDevices ?? 0 })}</button>}
     {embedded ? <button type="button" disabled={busy || disabling} onClick={() => { setDisabling(true); setError(""); setMessage(""); }} aria-expanded={disabling} aria-controls="disable-mfa-form" className="inline-flex min-h-10 shrink-0 items-center justify-center gap-2 rounded-lg border border-slate-200 bg-white px-4 text-xs font-semibold text-slate-600 transition-colors hover:border-red-200 hover:bg-red-50 hover:text-red-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-500 disabled:opacity-50"><ShieldOff className="size-4" />{t("accountSecurity.disableAction")}</button> : <Link href="/dashboard" className="button inline-flex items-center justify-center">Ir ao painel</Link>}
   </div>}
   {embedded && disabling && status.mfaEnabled && <form id="disable-mfa-form" onSubmit={disable} className="mt-4 rounded-xl border border-red-200 bg-red-50/40 p-4 sm:p-5">
@@ -117,7 +119,7 @@ export default function AccountSecurity({ embedded = false }: { embedded?: boole
 function Step({ icon: Icon, title, text }: { icon: typeof KeyRound; title: string; text: string }) { return <div><div className="flex items-center gap-2 font-black"><Icon className="size-5 text-[#ff6b1a]" />{title}</div><p className="mt-2 text-sm leading-6 text-[#597064]">{text}</p></div>; }
 function CodeInput({ length }: { length?: number }) { const t = useT(); return <input name="code" required minLength={length ?? 6} maxLength={32} autoComplete="one-time-code" inputMode={length ? "numeric" : "text"} placeholder={t("accountSecurity.codePlaceholder")} className="input mt-3" />; }
 function Alert({ children, error = false }: { children: React.ReactNode; error?: boolean }) { return <div role={error ? "alert" : "status"} className={`mt-5 rounded-xl border-2 px-4 py-3 text-xs font-bold ${error ? "border-red-200 bg-red-50 text-red-700" : "border-green-200 bg-green-50 text-green-700"}`}>{children}</div>; }
-function TrustDeviceOption() { const t = useT(); return <label className="mt-4 flex cursor-pointer items-start gap-2.5 rounded-xl border border-[#123d2b]/10 bg-[#fff8ea] p-3 text-xs font-bold text-[#315847]"><input type="checkbox" name="trustDevice" defaultChecked className="mt-0.5 size-4 shrink-0 accent-[#147a45]" /><span>{t("accountSecurity.trustDevice")}<span className="mt-1 block text-[10px] font-medium leading-4 text-[#597064]">{t("accountSecurity.trustDeviceHint")}</span></span></label>; }
+function TrustDeviceOption() { const t = useT(); return <label className="mt-4 flex cursor-pointer items-start gap-2.5 rounded-xl border border-[#123d2b]/10 bg-[#fff8ea] p-3 text-xs font-bold text-[#315847]"><input type="checkbox" name="trustDevice" className="mt-0.5 size-4 shrink-0 accent-[#147a45]" /><span>{t("accountSecurity.trustDevice")}<span className="mt-1 block text-[10px] font-medium leading-4 text-[#597064]">{t("accountSecurity.trustDeviceHint")}</span></span></label>; }
 
 function MfaQrCode({ uri }: { uri: string }) {
   const [source, setSource] = useState("");
