@@ -18,6 +18,11 @@ describe("serverApiRequest", () => {
     await expect(serverApiRequest("/analytics/dashboard")).rejects.toThrow("REDIRECT:/assinatura");
     expect(redirect).toHaveBeenCalledWith("/assinatura");
   });
+  it("redirects sessions above the plan limit to billing instead of crashing", async () => {
+    respond(403, { code: "PLAN_LIMIT_EXCEEDED", message: "Limite do plano excedido." });
+    await expect(serverApiRequest("/analytics/dashboard")).rejects.toThrow("REDIRECT:/assinatura?motivo=limite-do-plano");
+    expect(redirect).toHaveBeenCalledWith("/assinatura?motivo=limite-do-plano");
+  });
   it("redirects expired sessions to login", async () => {
     respond(401, {});
     await expect(serverApiRequest("/analytics/dashboard")).rejects.toThrow("REDIRECT:/login");

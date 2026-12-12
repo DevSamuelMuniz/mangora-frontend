@@ -15,6 +15,7 @@ import { setUserProperties } from "@/lib/analytics";
 import OfflineBanner from "@/components/pwa/OfflineBanner";
 import TrialAccessGate from "@/components/subscription/TrialAccessGate";
 import PendingSubscriptionPaymentModal from "@/components/subscription/PendingSubscriptionPaymentModal";
+import PlanLimitExceededModal from "@/components/subscription/PlanLimitExceededModal";
 
 type DashboardShellProps = {
   children: ReactNode;
@@ -66,6 +67,7 @@ export default function DashboardShell({
 
       <div className="mangora-workspace lg:pl-64">
         <PendingSubscriptionPaymentModal session={session} />
+        <PlanLimitExceededModal session={session} />
         <RouteToast />
         <OfflineBanner />
         <DashboardHeader

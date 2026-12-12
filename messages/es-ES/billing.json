@@ -234,5 +234,12 @@
   },
   "campaign": {
     "offer": "Oferta automática: {percent}% OFF por {months} meses. Después: {price}/mes. No se acumula con cupones."
+  },
+  "planLimit": {
+    "title": "Límite del plan alcanzado",
+    "description": "Este acceso está por encima del límite de tu plan actual — por ejemplo, cuando termina la prueba y la cuenta sigue en Free. No se eliminó ningún dato: solo tienes que mejorar el plan para volver a usarlo.",
+    "upgrade": "Ver planes y mejorar",
+    "ownerRequired": "Pide al propietario de la empresa que mejore el plan para desbloquear este acceso.",
+    "close": "Entendido"
   }
 }
