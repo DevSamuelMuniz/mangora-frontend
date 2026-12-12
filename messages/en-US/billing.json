@@ -234,5 +234,12 @@
   },
   "campaign": {
     "offer": "Automatic offer: {percent}% OFF for {months} months. Then: {price}/month. Cannot be combined with coupons."
+  },
+  "planLimit": {
+    "title": "Plan limit reached",
+    "description": "This access is above your current plan limit — for example, after the trial ends and the account stays on Free. No data was deleted: just upgrade to use it again.",
+    "upgrade": "See plans and upgrade",
+    "ownerRequired": "Ask the company owner to upgrade the plan to unlock this access.",
+    "close": "Got it"
   }
 }
