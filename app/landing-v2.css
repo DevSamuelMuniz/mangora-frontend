@@ -216,3 +216,54 @@
 @media(max-width:430px) { .lp2-plans { grid-template-columns:1fr; gap:36px; }.lp2-plan__description { min-height:0; }.lp2-plan__price { min-height:130px; }.lp2-plan .lp2-button { font-size:.8rem; }.lp2-plan ul { display:grid; grid-template-columns:1fr 1fr; gap:2px 18px; }.lp2-plan li { font-size:.72rem; }.lp2-header__inner > a .h-8 { height:26px; }.lp2-header__inner { gap:7px; }.lp2-header__actions { gap:9px; }.lp2-mobile-menu summary { width:36px; }.lp2-hero .lp2-actions .lp2-button { width:100%; }.lp2-hero .lp2-actions .lp2-text-link { justify-content:center; width:100%; }.lp2-trust .lp2-container > div:last-child { grid-template-columns:1fr; }.lp2-trust article { display:grid; grid-template-columns:30px 1fr; column-gap:16px; }.lp2-trust article > svg { grid-row:span 2; margin-bottom:0; }.lp2-trust article p { margin-top:8px; }.lp2-comparison > div { grid-template-columns:1fr; } }
 @media(prefers-reduced-motion:reduce) { .lp2 *, .lp2 *::before, .lp2 *::after { animation:none!important; transition:none!important; scroll-behavior:auto!important; } }
 @media(forced-colors:active) { .lp2-button,.lp2-demo__tabs button,.lp2-product { border:1px solid ButtonText; }.lp2 :is(a,button,summary,select):focus-visible { outline-color:Highlight; } }
+
+/* ===== Camada viva v3 (2026-12-12): herdada por todos os temas/campanhas ===== */
+.lp2 { background:linear-gradient(180deg,#fff7e8 0,#f8f8f4 520px,#f8f8f4 100%); }
+.lp2-hero { position:relative; padding:92px 0 78px; overflow:visible; }
+.lp2-hero::before,.lp2-hero::after { content:""; position:absolute; border-radius:50%; filter:blur(70px); pointer-events:none; }
+.lp2-hero::before { width:520px; height:520px; right:-120px; top:-180px; background:#f89e0955; animation:lp2-float 9s ease-in-out infinite alternate; }
+.lp2-hero::after { width:420px; height:420px; left:-160px; bottom:-220px; background:#29463b33; animation:lp2-float 11s ease-in-out infinite alternate-reverse; }
+.lp2-hero__grid { position:relative; z-index:1; }
+.lp2-hero__copy { animation:lp2-rise .8s ease both; }
+.lp2-hero__product { position:relative; animation:lp2-rise .9s .12s ease both; }
+.lp2-hero h1 { font-size:clamp(2.7rem,5.2vw,4.6rem); }
+.lp2-hero h1 span { background:linear-gradient(92deg,#f89e09,#e4572e 55%,#29463b); -webkit-background-clip:text; background-clip:text; color:transparent; }
+.lp2-eyebrow { display:inline-flex; align-items:center; gap:8px; padding:7px 14px; border:1px solid #f89e0966; border-radius:999px; background:#fff3dd; }
+.lp2-button { border-radius:12px; box-shadow:0 10px 26px #f89e094d; transition:transform .18s,box-shadow .18s,background .18s; }
+.lp2-button:hover { transform:translateY(-2px); box-shadow:0 16px 34px #f89e0966; }
+.lp2-product { border-radius:18px; box-shadow:0 30px 70px #10110f26,0 4px 14px #10110f14; transform:perspective(1400px) rotateY(-2deg) rotateX(1deg); transition:transform .4s ease; }
+.lp2-product:hover { transform:perspective(1400px) rotateY(0) rotateX(0) translateY(-4px); }
+.lp2-hero__chip { position:absolute; z-index:2; padding:10px 16px; border-radius:999px; background:#10110f; color:#f8f8f4; font-size:.72rem; font-weight:750; letter-spacing:.02em; box-shadow:0 14px 30px #10110f33; animation:lp2-float 5s ease-in-out infinite alternate; }
+.lp2-hero__chip--trial { top:-18px; left:-14px; background:linear-gradient(92deg,#f89e09,#e4572e); color:#fff; }
+.lp2-hero__chip--modules { bottom:44px; right:-14px; animation-delay:1.2s; }
+.lp2-marquee { overflow:hidden; border-block:1px solid #10110f14; background:#10110f; padding:14px 0; transform:rotate(-.6deg) scale(1.02); }
+.lp2-marquee__track { display:flex; gap:0; width:max-content; animation:lp2-marquee 30s linear infinite; }
+.lp2-marquee span { display:inline-flex; align-items:center; gap:22px; padding-right:22px; color:#f8f8f4; font-family:var(--font-bricolage),sans-serif; font-size:.95rem; font-weight:700; white-space:nowrap; }
+.lp2-marquee i { color:#f89e09; font-style:normal; }
+.lp2-section-heading h2 { letter-spacing:-.05em; }
+.lp2-demo__panel,.lp2-plan,.lp2-transformation__after { border-radius:18px; }
+.lp2-plan { transition:transform .22s,box-shadow .22s; }
+.lp2-plan:hover { transform:translateY(-6px); box-shadow:0 24px 48px #10110f1a; }
+.lp2-plan--featured { background:linear-gradient(180deg,#fff3dd,#f4f6ee); box-shadow:0 20px 44px #29463b26; }
+.lp2-segments li,.lp2-steps li,.lp2-trust article { transition:transform .2s; }
+.lp2-segments li:hover,.lp2-steps li:hover { transform:translateX(6px); }
+.lp2-flow { background:linear-gradient(135deg,#1d352b,#29463b 55%,#3a5c4a); }
+.lp2-closing { background:radial-gradient(700px 380px at 85% 10%,#f89e0940,transparent 60%),linear-gradient(135deg,#141613,#1a1c19); }
+.lp2-campaign-banner { background:linear-gradient(92deg,#10110f,#3a2403 55%,#10110f); }
+.lp2-header { background:#f8f8f4e6; backdrop-filter:blur(12px); }
+/* Black Friday: identidade escura e dramática de verdade */
+.lp2-layout-black-friday { background:linear-gradient(180deg,#0c0c0c 0,#141414 640px,#f8f8f4 641px); }
+.lp2-layout-black-friday .lp2-hero { color:#f8f8f4; }
+.lp2-layout-black-friday .lp2-lead,.lp2-layout-black-friday .lp2-hero__micro,.lp2-layout-black-friday .lp2-hero__note { color:#d8d8d0; }
+.lp2-layout-black-friday .lp2-hero h1 span { background:linear-gradient(92deg,#ffd23f,#f89e09,#e4572e); -webkit-background-clip:text; background-clip:text; }
+.lp2-layout-black-friday .lp2-eyebrow { background:#f89e0922; color:#ffd23f; border-color:#f89e0988; }
+@keyframes lp2-rise { from { opacity:0; transform:translateY(26px); } to { opacity:1; transform:none; } }
+@keyframes lp2-float { from { transform:translateY(0); } to { transform:translateY(-14px); } }
+@keyframes lp2-marquee { to { transform:translateX(-50%); } }
+@media(max-width:767px) {
+  .lp2-hero { padding:52px 0 56px; }
+  .lp2-hero__chip--trial { left:2px; top:-14px; }
+  .lp2-hero__chip--modules { right:2px; bottom:52px; }
+  .lp2-header__cta { position:fixed; left:16px; right:16px; bottom:14px; z-index:60; min-height:54px; font-size:.9rem; border-radius:14px; box-shadow:0 18px 40px #10110f40; }
+  .lp2 { padding-bottom:84px; }
+}

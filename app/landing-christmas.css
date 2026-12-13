@@ -131,3 +131,9 @@
   .xmas-present__tag,.xmas-present__box,.xmas-present__lid { border: 2px solid CanvasText; }
   .xmas-present__tag,.xmas-present__period { background: Canvas; color: CanvasText; }
 }
+
+/* Natal herda a camada viva: brilho e movimento suaves */
+.xmas-hero { position:relative; }
+.xmas-star { animation:lp2-float 4s ease-in-out infinite alternate; }
+.xmas-present { animation:lp2-rise .9s .1s ease both; }
+.xmas-ribbon { overflow:hidden; }
