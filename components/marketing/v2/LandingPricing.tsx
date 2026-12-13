@@ -2,7 +2,7 @@ import Link from "next/link";
 import { ArrowRight, Check } from "lucide-react";
 import RegionalPlanPrice from "@/components/marketing/RegionalPlanPrice";
 import MarketSelector from "@/components/marketing/MarketSelector";
-import { marketingPlans, subscriptionPlans } from "@/lib/plans";
+import { formatCatalogPrice, marketingPlans, subscriptionPlans } from "@/lib/plans";
 import { WHATSAPP_URL, type LandingCopy } from "@/lib/marketing/landing-content";
 import type { LandingConfig } from "@/lib/marketing";
 import { planPresentation } from "@/lib/marketing/plan-presentation";
@@ -16,7 +16,7 @@ export default function LandingPricing({ copy, campaign, locale }: { copy: Landi
     <div className="lp2-pricing__heading"><div className="lp2-section-heading"><p className="lp2-eyebrow">{copy.tag}</p><h2>{copy.title}</h2><p>{copy.copy}</p></div><MarketSelector /></div>
     <div className="lp2-plans">{plans.map(plan => <article key={plan.id} className={`lp2-plan ${plan.featured ? "lp2-plan--featured" : ""}`}>
       {plan.featured && <span className="lp2-plan__badge">{copy.recommended}</span>}<h3>{plan.name}</h3><p className="lp2-plan__description">{plan.description}</p>
-      <div className="lp2-plan__price"><RegionalPlanPrice planCode={plan.id.toUpperCase()} fallback={copy.pending} promotion={active && eligible.includes(plan.id.toUpperCase()) && campaign ? { percent: campaign.discountPercent, months: campaign.discountMonths } : null} />{plan.id !== "free" && <span>{copy.month}</span>}</div>
+      <div className="lp2-plan__price"><RegionalPlanPrice planCode={plan.id.toUpperCase()} fallback={formatCatalogPrice(Number(plan.price) * 100)} fallbackAmountCents={Number(plan.price) * 100} promotion={active && eligible.includes(plan.id.toUpperCase()) && campaign ? { percent: campaign.discountPercent, months: campaign.discountMonths } : null} />{plan.id !== "free" && <span>{copy.month}</span>}</div>
       <Link href="/cadastro" data-plan={plan.id} className={`lp2-button ${plan.featured ? "" : "lp2-button--outline"}`}>{plan.id === "free" ? copy.free : copy.start}<ArrowRight aria-hidden="true" className="size-4" /></Link>
       <ul>{plan.features.filter(feature => !/R\$/.test(feature)).slice(0, 5).map(feature => <li key={feature}><Check aria-hidden="true" className="size-4" />{feature}</li>)}</ul>
     </article>)}</div>

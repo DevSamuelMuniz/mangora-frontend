@@ -4,8 +4,9 @@ import { useEffect, useState } from "react";
 import { apiRequest } from "@/lib/api/client";
 import type { RegionalPrice } from "@/lib/international";
 import { useT } from "@/i18n/provider";
+import { formatCatalogPrice } from "@/lib/plans";
 
-export default function RegionalPlanPrice({ planCode, fallback, promotion }: { planCode: string; fallback: string; promotion?: { percent: number; months: number } | null }) {
+export default function RegionalPlanPrice({ planCode, fallback, fallbackAmountCents, promotion }: { planCode: string; fallback: string; fallbackAmountCents?: number; promotion?: { percent: number; months: number } | null }) {
   const t = useT();
   const [price, setPrice] = useState<RegionalPrice | null>(null);
   useEffect(() => {
@@ -14,7 +15,12 @@ export default function RegionalPlanPrice({ planCode, fallback, promotion }: { p
     return () => { active = false; };
   }, [planCode]);
   if (!promotion || planCode === "FREE") return <>{price?.formatted ?? fallback}</>;
-  if (!price) return <span className="block text-base leading-6">{t("landing.campaign.unavailable")}</span>;
+  // Campanha ativa sem resposta da API: desconto calculado sobre o preço do catálogo.
+  if (!price) {
+    if (fallbackAmountCents == null) return <span className="block text-base leading-6">{t("landing.campaign.unavailable")}</span>;
+    const discounted = formatCatalogPrice(Math.round(fallbackAmountCents * (100 - promotion.percent) / 100));
+    return <span className="campaign-price"><del>{fallback}</del><span>{discounted}</span><small>{promotion.percent}% OFF · {t("landing.campaign.pricePeriod", { months: promotion.months })}</small><small>{t("landing.campaign.regular", { price: fallback })}</small></span>;
+  }
   const activeOffer = price.promotion;
   if (!activeOffer) return <>{price.formatted}</>;
   const discounted = new Intl.NumberFormat(price.locale, { style: "currency", currency: price.currency }).format(Math.round(price.amount * (100 - activeOffer.percent) / 100) / 100);

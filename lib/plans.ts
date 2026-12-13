@@ -102,3 +102,8 @@ export const marketingPlans: MarketingPlan[] = subscriptionPlans
         features: plan.features,
         featured: plan.highlighted,
     }));
+
+/** Preço do catálogo (BRL) exibido de imediato na landing, até a API regional responder. */
+export function formatCatalogPrice(amountCents: number) {
+    return new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL", maximumFractionDigits: amountCents % 100 === 0 ? 0 : 2 }).format(amountCents / 100);
+}

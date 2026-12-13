@@ -137,3 +137,72 @@
 .xmas-star { animation:lp2-float 4s ease-in-out infinite alternate; }
 .xmas-present { animation:lp2-rise .9s .1s ease both; }
 .xmas-ribbon { overflow:hidden; }
+
+/* ===== Natal v4 (2026-12-13): noite de Natal viva, sem perder o padrão ===== */
+.lp2-christmas { background:linear-gradient(180deg,#fffaf0,#fdf3e2 1400px,#fffaf0); }
+.lp2-christmas .lp2-header { background:#fffaf0e8; backdrop-filter:blur(12px); }
+.xmas-banner { background:linear-gradient(92deg,#8e2431,#a52d39 45%,#8e2431); box-shadow:0 10px 26px #a52d3933; }
+.xmas-hero { background:
+  radial-gradient(880px 520px at 92% -12%,#f4c97840,transparent 62%),
+  radial-gradient(720px 520px at -14% 112%,#a52d3940,transparent 60%),
+  radial-gradient(2px 2px at 12% 22%,#fffaf0cc 50%,transparent 51%),
+  radial-gradient(2px 2px at 32% 68%,#fffaf099 50%,transparent 51%),
+  radial-gradient(3px 3px at 58% 16%,#f4c978cc 50%,transparent 51%),
+  radial-gradient(2px 2px at 74% 54%,#fffaf0b3 50%,transparent 51%),
+  radial-gradient(2px 2px at 88% 34%,#fffaf099 50%,transparent 51%),
+  radial-gradient(3px 3px at 44% 86%,#f4c97899 50%,transparent 51%),
+  linear-gradient(160deg,#16493a,#123e32 55%,#0c3027);
+  padding:104px 0 118px; }
+.xmas-hero::before { content:""; position:absolute; inset:0 0 auto; height:14px; pointer-events:none;
+  background:
+   radial-gradient(7px 7px at 4% 7px,#f4c978 60%,transparent 61%),
+   radial-gradient(7px 7px at 12% 7px,#e4572e 60%,transparent 61%),
+   radial-gradient(7px 7px at 20% 7px,#fffaf0 60%,transparent 61%),
+   radial-gradient(7px 7px at 28% 7px,#f4c978 60%,transparent 61%),
+   radial-gradient(7px 7px at 36% 7px,#7fb069 60%,transparent 61%),
+   radial-gradient(7px 7px at 44% 7px,#e4572e 60%,transparent 61%),
+   radial-gradient(7px 7px at 52% 7px,#f4c978 60%,transparent 61%),
+   radial-gradient(7px 7px at 60% 7px,#fffaf0 60%,transparent 61%),
+   radial-gradient(7px 7px at 68% 7px,#e4572e 60%,transparent 61%),
+   radial-gradient(7px 7px at 76% 7px,#f4c978 60%,transparent 61%),
+   radial-gradient(7px 7px at 84% 7px,#7fb069 60%,transparent 61%),
+   radial-gradient(7px 7px at 92% 7px,#f4c978 60%,transparent 61%);
+  filter:drop-shadow(0 4px 10px #f4c97888); }
+.xmas-occasion { display:inline-flex; padding:8px 16px; border:1px solid #f4c97866; border-radius:999px; background:#f4c9781a; font-weight:700; }
+.lp2 .xmas-hero h1 { font-size:clamp(3.1rem,5.4vw,5rem); line-height:1; }
+.xmas-lead { font-size:1.14rem; }
+.xmas-hero .lp2-button { background:linear-gradient(120deg,#f4c978,#eda83a); border-color:transparent; color:#2a1a02; box-shadow:0 18px 38px #f4c97845; }
+.xmas-hero .lp2-text-link { color:#fffaf0; }
+.xmas-present { animation:lp2-float 6s ease-in-out infinite alternate; }
+.xmas-present__box { background:linear-gradient(160deg,#b63d47,#8e2431); border-radius:0 0 18px 18px; box-shadow:22px 26px 0 #082b22,0 40px 70px #00000055; }
+.xmas-present__tag { border-radius:14px; box-shadow:0 24px 44px #00000040; }
+.xmas-present__tag > strong { background:linear-gradient(120deg,#123e32,#2e6b52); -webkit-background-clip:text; background-clip:text; color:transparent; }
+.xmas-product { position:relative; z-index:3; width:min(1040px,calc(100% - 40px)); margin:-64px auto 0; }
+.xmas-product .lp2-product { transform:none; box-shadow:0 44px 96px #0c302755,0 6px 18px #0c302733; }
+.xmas-ribbon { background:linear-gradient(92deg,#eda83a,#f4c978 50%,#eda83a); margin-top:64px; box-shadow:0 16px 36px #eda83a33; }
+.xmas-ribbon span { font-family:var(--font-bricolage),sans-serif; font-size:1.02rem; }
+.lp2-christmas .lp2-demo { background:linear-gradient(180deg,#fffaf0,#fdf3e2); }
+.lp2-christmas .lp2-demo__narrative { background:radial-gradient(420px 300px at 0 0,#f4c97840,transparent 60%),linear-gradient(165deg,#16493a,#0c3027); }
+.lp2-christmas .lp2-demo__index { color:#f4c978; }
+.lp2-christmas .lp2-eyebrow { background:#fdf0d8; border-color:#f4c97888; color:#7a4d05; }
+.lp2-christmas .lp2-eyebrow::before { background:linear-gradient(135deg,#a52d39,#e4572e); box-shadow:0 0 0 4px #a52d3926; }
+.lp2-christmas .lp2-segments { background:linear-gradient(180deg,#f6efdd,#f1ead6); }
+.lp2-christmas .lp2-segments li svg { background:linear-gradient(140deg,#a52d39,#e4572e); }
+.lp2-christmas .lp2-steps li > span { -webkit-text-stroke-color:#a52d39; }
+.xmas-offer-strip { background:radial-gradient(640px 320px at 90% 0,#f4c97845,transparent 60%),linear-gradient(120deg,#8e2431,#a52d39 60%,#8e2431); padding-block:48px; }
+.xmas-offer-strip strong { font-size:2.1rem; }
+.xmas-offer-strip .lp2-button { background:linear-gradient(120deg,#f4c978,#eda83a); border-color:transparent; color:#2a1a02; }
+.lp2-christmas .lp2-plan--featured { background:linear-gradient(175deg,#16493a,#0c3027); box-shadow:0 34px 70px #0c302755; }
+.lp2-christmas .lp2-plan__badge { background:linear-gradient(120deg,#a52d39,#e4572e); box-shadow:0 12px 26px #a52d3955; }
+.lp2-christmas .lp2-campaign-terms { background:#fdf0d8; border-color:#f4c97888; border-left-color:#a52d39; }
+.lp2-christmas .xmas-closing { background:radial-gradient(760px 440px at 88% 0,#f4c97845,transparent 60%),radial-gradient(620px 420px at 0 110%,#a52d3940,transparent 60%),linear-gradient(150deg,#16493a,#0c3027); }
+.xmas-closing__seal { box-shadow:0 0 0 10px #f4c97814,0 30px 60px #00000045; animation:lp2-seal 9s ease-in-out infinite alternate; }
+@keyframes lp2-seal { from { transform:rotate(6deg); } to { transform:rotate(12deg) translateY(-8px); } }
+.lp2-christmas .lp2-footer { border-top:0; background:linear-gradient(180deg,#fffaf0,#f6efdd); box-shadow:inset 0 5px 0 #a52d39; }
+@media(max-width:767px) {
+  .xmas-hero { padding:60px 0 96px; }
+  .lp2 .xmas-hero h1 { font-size:clamp(2.6rem,11.5vw,3.6rem); }
+  .xmas-product { margin-top:-48px; }
+  .xmas-ribbon { margin-top:48px; }
+  .xmas-offer-strip strong { font-size:1.65rem; }
+}
