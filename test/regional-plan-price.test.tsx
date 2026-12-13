@@ -1,0 +1,38 @@
+import React from "react";
+import { cleanup, render, screen } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import I18nProvider from "@/i18n/provider";
+import RegionalPlanPrice from "@/components/marketing/RegionalPlanPrice";
+import { formatCatalogPrice } from "@/lib/plans";
+
+vi.mock("@/lib/api/client", () => ({ apiRequest: () => new Promise(() => undefined) }));
+vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: () => undefined }), usePathname: () => "/" }));
+
+afterEach(cleanup);
+
+function renderPrice(props: React.ComponentProps<typeof RegionalPlanPrice>) {
+  return render(<I18nProvider locale="pt-BR" messages={{ "landing.campaign.pricePeriod": "por {months} meses", "landing.campaign.regular": "Depois, {price}/mês", "landing.campaign.unavailable": "indisponível" }}><RegionalPlanPrice {...props} /></I18nProvider>);
+}
+
+describe("preço visível do catálogo na landing", () => {
+  it("formata os preços confirmados em BRL", () => {
+    expect(formatCatalogPrice(0)).toMatch(/R\$\s?0/);
+    expect(formatCatalogPrice(6000)).toMatch(/R\$\s?60/);
+    expect(formatCatalogPrice(12900)).toMatch(/R\$\s?129/);
+    expect(formatCatalogPrice(24900)).toMatch(/R\$\s?249/);
+  });
+
+  it("mostra o preço do catálogo enquanto a API regional não responde", () => {
+    renderPrice({ planCode: "START", fallback: formatCatalogPrice(6000), fallbackAmountCents: 6000 });
+    expect(screen.getByText(/R\$\s?60/)).toBeTruthy();
+    expect(screen.queryByText(/consulte/i)).toBeNull();
+  });
+
+  it("em campanha sem resposta da API, risca o original e mostra o desconto do catálogo", () => {
+    const { container } = renderPrice({ planCode: "BUSINESS", fallback: formatCatalogPrice(12900), fallbackAmountCents: 12900, promotion: { percent: 25, months: 3 } });
+    expect(container.querySelector("del")?.textContent).toMatch(/R\$\s?129/);
+    expect(screen.getByText(/R\$\s?96,75/)).toBeTruthy();
+    expect(container.textContent).toMatch(/25% OFF/);
+    expect(screen.queryByText("indisponível")).toBeNull();
+  });
+});

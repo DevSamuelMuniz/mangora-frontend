@@ -7,7 +7,7 @@ import { christmasContent } from "@/lib/marketing/christmas-content";
 import { WHATSAPP_URL } from "@/lib/marketing/landing-content";
 import ProductDemo from "./ProductDemo";
 import LandingPricing from "./LandingPricing";
-import { FaqSection, FeatureSections, SegmentsSection, StepsSection, TrustSection } from "./LandingSections";
+import { FaqSection, FeatureSections, ProductImage, SegmentsSection, StepsSection, TrustSection } from "./LandingSections";
 
 /** Static, code-native evergreen illustration; no external media or animation. */
 function PineBranch({ className = "" }: { className?: string }) {
@@ -54,6 +54,7 @@ export default function ChristmasLanding({ copy, campaign, locale }: { copy: Lan
         </div>
       </div>
     </section>
+    <div className="xmas-product"><ProductImage caption={copy.hero.caption} /></div>
     <div className="xmas-ribbon"><div className="lp2-container">{christmas.ribbon.map(item => <span key={item}><Star size={16} aria-hidden="true" />{item}</span>)}</div></div>
     <ProductDemo copy={{ ...copy.demo, title: christmas.demoTitle }} />
     <FeatureSections copy={{ ...copy.features, title: christmas.features }} caption={copy.hero.caption} labels={copy.demo.modules} />
