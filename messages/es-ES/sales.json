@@ -13,6 +13,8 @@
     "printReceipt": "Imprimir recibo"
   },
   "summary": {
+    "averageTicketToday": "Ticket medio de hoy",
+    "cancelledToday": "Canceladas hoy",
     "revenueToday": "Facturación de hoy",
     "totalRevenue": "Facturación total",
     "averageTicket": "Ticket medio",

@@ -18,6 +18,7 @@
     }
   },
   "metrics": {
+    "todayOnly": "Today only",
     "revenue": "Revenue today",
     "revenueHint": "Compared to yesterday",
     "sales": "Completed sales",

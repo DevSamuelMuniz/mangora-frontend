@@ -13,6 +13,8 @@
     "printReceipt": "Print receipt"
   },
   "summary": {
+    "averageTicketToday": "Average ticket today",
+    "cancelledToday": "Cancelled today",
     "revenueToday": "Revenue today",
     "totalRevenue": "Total revenue",
     "averageTicket": "Average ticket",

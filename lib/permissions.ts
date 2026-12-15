@@ -7,9 +7,10 @@ import type { MembershipRole } from "@/lib/auth/types";
  * O backend continua sendo a autoridade real — o frontend usa `can()` apenas
  * para exibir/ocultar ações (UX).
  */
-export type Permission = "company:configure" | "subscription:manage" | "employees:manage";
+export type Permission = "company:configure" | "subscription:manage" | "employees:manage" | "financial:history";
 
 const PERMISSIONS: Record<Permission, MembershipRole[]> = {
+    "financial:history": ["OWNER", "ADMIN", "MANAGER"],
     "company:configure": ["OWNER", "ADMIN"],
     "subscription:manage": ["OWNER"],
     "employees:manage": ["OWNER", "ADMIN"],

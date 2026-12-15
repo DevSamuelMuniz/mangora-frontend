@@ -18,7 +18,7 @@ export type Customer = {
   state: string | null;
   notes: string | null;
   lastPurchaseAt: string | null;
-  totalSpent: number;
+  totalSpent: number | null;
   createdAt: string;
   updatedAt: string;
 };

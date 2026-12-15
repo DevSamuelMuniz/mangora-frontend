@@ -12,17 +12,17 @@ export type DashboardChart = {
 export type DashboardData = {
   metrics: {
     revenue: number;
-    revenueVariation: number;
+    revenueVariation: number | null;
     sales: number;
-    salesVariation: number;
+    salesVariation: number | null;
     averageTicket: number;
-    ticketVariation: number;
-    receivable: number;
+    ticketVariation: number | null;
+    receivable: number | null;
     receivableCount: number;
     activeCustomers: number;
     newCustomersThisMonth: number;
   };
-  charts: Record<ReportPeriod, DashboardChart>;
+  charts: Record<ReportPeriod, DashboardChart> | null;
   recentSales: Array<{ id: string; number: number; code: string; customerName: string; total: number; status: SaleStatus; createdAt: string }>;
   lowStock: Array<{ id: string; name: string; sku: string; stock: number; reservedStock: number; availableStock: number; minimumStock: number }>;
 };

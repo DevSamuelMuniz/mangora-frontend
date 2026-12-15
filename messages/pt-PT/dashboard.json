@@ -18,6 +18,7 @@
     }
   },
   "metrics": {
+    "todayOnly": "Apenas hoje",
     "revenue": "Faturação de hoje",
     "revenueHint": "Comparado com ontem",
     "sales": "Vendas realizadas",

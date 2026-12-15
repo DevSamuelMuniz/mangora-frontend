@@ -11,7 +11,7 @@ import type { ReportPeriod } from "@/types/report";
 
 const periodKeys: Record<ReportPeriod, string> = { "7d": "days7", "30d": "days30", "90d": "days90" };
 
-export default function SalesChart({ charts }: { charts: DashboardData["charts"] }) {
+export default function SalesChart({ charts }: { charts: NonNullable<DashboardData["charts"]> }) {
   const { formatCurrency } = useFormatters();
   const [period, setPeriod] = useState<ReportPeriod>("7d");
   const [periodOpen, setPeriodOpen] = useState(false);

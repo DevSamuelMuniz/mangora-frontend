@@ -61,8 +61,8 @@ export default async function DashboardPage() {
                     <MetricCard
                         title={t("dashboard.metrics.revenue")}
                         value={formatCurrency(dashboard.metrics.revenue, locale)}
-                        description={t("dashboard.metrics.revenueHint")}
-                        variation={`${formatNumber(Math.abs(dashboard.metrics.revenueVariation), locale)}%`}
+                        description={t(dashboard.metrics.revenueVariation === null ? "dashboard.metrics.todayOnly" : "dashboard.metrics.revenueHint")}
+                        variation={dashboard.metrics.revenueVariation === null ? undefined : `${formatNumber(Math.abs(dashboard.metrics.revenueVariation), locale)}%`}
                         trend={getTrend(dashboard.metrics.revenueVariation)}
                         icon={CircleDollarSign}
                         iconClassName="bg-green-50 text-green-600"
@@ -71,8 +71,8 @@ export default async function DashboardPage() {
                     <MetricCard
                         title={t("dashboard.metrics.sales")}
                         value={formatNumber(dashboard.metrics.sales, locale)}
-                        description="Comparado com ontem"
-                        variation={`${formatNumber(Math.abs(dashboard.metrics.salesVariation), locale)}%`}
+                        description={t(dashboard.metrics.salesVariation === null ? "dashboard.metrics.todayOnly" : "dashboard.metrics.salesHint")}
+                        variation={dashboard.metrics.salesVariation === null ? undefined : `${formatNumber(Math.abs(dashboard.metrics.salesVariation), locale)}%`}
                         trend={getTrend(dashboard.metrics.salesVariation)}
                         icon={ShoppingBag}
                         iconClassName="bg-orange-50 text-orange-600"
@@ -82,13 +82,13 @@ export default async function DashboardPage() {
                         title={t("dashboard.metrics.ticket")}
                         value={formatCurrency(dashboard.metrics.averageTicket, locale)}
                         description={t("dashboard.metrics.ticketHint")}
-                        variation={`${formatNumber(Math.abs(dashboard.metrics.ticketVariation), locale)}%`}
+                        variation={dashboard.metrics.ticketVariation === null ? undefined : `${formatNumber(Math.abs(dashboard.metrics.ticketVariation), locale)}%`}
                         trend={getTrend(dashboard.metrics.ticketVariation)}
                         icon={TrendingUp}
                         iconClassName="bg-yellow-50 text-yellow-600"
                     />
 
-                    <MetricCard
+                    {dashboard.metrics.receivable !== null && <MetricCard
                         title={t("dashboard.metrics.receivable")}
                         value={formatCurrency(dashboard.metrics.receivable, locale)}
                         description={t("dashboard.metrics.receivableHint", { count: dashboard.metrics.receivableCount })}
@@ -96,11 +96,11 @@ export default async function DashboardPage() {
                         trend="neutral"
                         icon={CreditCard}
                         iconClassName="bg-amber-50 text-amber-600"
-                    />
+                    />}
                 </div>
 
-                <div className="mt-4 grid gap-4 xl:grid-cols-[1.55fr_0.75fr]">
-                    <SalesChart charts={dashboard.charts} />
+                <div className={`mt-4 grid gap-4 ${dashboard.charts ? "xl:grid-cols-[1.55fr_0.75fr]" : ""}`}>
+                    {dashboard.charts && <SalesChart charts={dashboard.charts} />}
 
                     <div className="grid gap-4">
                         <QuickActions />
@@ -125,4 +125,4 @@ export default async function DashboardPage() {
     );
 }
 
-function getTrend(value: number): "up" | "down" | "neutral" { return value > 0 ? "up" : value < 0 ? "down" : "neutral"; }
+function getTrend(value: number | null): "up" | "down" | "neutral" { return value === null ? "neutral" : value > 0 ? "up" : value < 0 ? "down" : "neutral"; }

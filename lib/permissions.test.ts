@@ -5,6 +5,11 @@ import { can, type Permission } from "./permissions";
 const roles = ["OWNER", "ADMIN", "MANAGER", "CASHIER", "SELLER", "EMPLOYEE"] as const;
 
 describe("can", () => {
+    it("reserva os totais históricos para os perfis de gestão", () => {
+        for (const role of roles) {
+            expect(can(role, "financial:history")).toBe(["OWNER", "ADMIN", "MANAGER"].includes(role));
+        }
+    });
     it("concede company:configure apenas a OWNER e ADMIN", () => {
         for (const role of roles) {
             const expected = role === "OWNER" || role === "ADMIN";
@@ -26,7 +31,7 @@ describe("can", () => {
     });
 
     it("a matriz cobre todas as permissões definidas", () => {
-        const permissions: Permission[] = ["company:configure", "subscription:manage", "employees:manage"];
+        const permissions: Permission[] = ["company:configure", "subscription:manage", "employees:manage", "financial:history"];
         for (const permission of permissions) {
             expect(typeof can("OWNER", permission)).toBe("boolean");
         }

@@ -13,6 +13,8 @@
     "printReceipt": "Imprimir talão"
   },
   "summary": {
+    "averageTicketToday": "Ticket médio de hoje",
+    "cancelledToday": "Canceladas hoje",
     "revenueToday": "Faturação de hoje",
     "totalRevenue": "Faturação total",
     "averageTicket": "Ticket médio",

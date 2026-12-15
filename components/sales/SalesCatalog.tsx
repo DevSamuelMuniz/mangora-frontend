@@ -46,7 +46,7 @@ import type { CompanySettings } from "@/types/settings";
 const PAGE_SIZE = 6;
 const paymentMethods: PaymentMethod[] = ["PIX", "CREDIT_CARD", "DEBIT_CARD", "CASH", "BOLETO", "CHECK", "STORE_CREDIT"];
 
-export default function SalesCatalog() {
+export default function SalesCatalog({ financialHistory = false }: { financialHistory?: boolean }) {
   const { formatCurrency, formatDate, formatTime } = useFormatters();
   const t = useT();
   const scope = usePrintScope();
@@ -118,9 +118,10 @@ export default function SalesCatalog() {
   const todayKey = brazilDateKey();
   const todaySales = completedSales.filter((sale) => brazilDateKey(sale.createdAt) === todayKey);
   const todayRevenue = todaySales.reduce((total, sale) => total + sale.total, 0);
-  const totalRevenue = completedSales.reduce((total, sale) => total + sale.total, 0);
-  const averageTicket = completedSales.length ? totalRevenue / completedSales.length : 0;
-  const cancelledCount = sales.filter((sale) => sale.status === "CANCELLED").length;
+  const summarySales = financialHistory ? completedSales : todaySales;
+  const totalRevenue = summarySales.reduce((total, sale) => total + sale.total, 0);
+  const averageTicket = summarySales.length ? totalRevenue / summarySales.length : 0;
+  const cancelledCount = sales.filter((sale) => sale.status === "CANCELLED" && (financialHistory || brazilDateKey(sale.createdAt) === todayKey)).length;
   const totalPages = Math.max(1, Math.ceil(filteredSales.length / PAGE_SIZE));
   const currentPage = Math.min(page, totalPages);
   const visibleSales = filteredSales.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE);
@@ -168,9 +169,9 @@ export default function SalesCatalog() {
 
         <div className="mt-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
           <SummaryCard icon={Banknote} label={t("sales.summary.revenueToday")} value={formatCurrency(todayRevenue, locale)} iconClassName="bg-green-50 text-green-600" />
-          <SummaryCard icon={Banknote} label={t("sales.summary.totalRevenue")} value={formatCurrency(totalRevenue, locale)} iconClassName="bg-orange-50 text-orange-600" />
-          <SummaryCard icon={ReceiptText} label={t("sales.summary.averageTicket")} value={formatCurrency(averageTicket, locale)} iconClassName="bg-yellow-50 text-yellow-600" />
-          <SummaryCard icon={XCircle} label={t("sales.summary.cancelled")} value={String(cancelledCount)} iconClassName="bg-red-50 text-red-600" />
+          {financialHistory && <SummaryCard icon={Banknote} label={t("sales.summary.totalRevenue")} value={formatCurrency(totalRevenue, locale)} iconClassName="bg-orange-50 text-orange-600" />}
+          <SummaryCard icon={ReceiptText} label={t(financialHistory ? "sales.summary.averageTicket" : "sales.summary.averageTicketToday")} value={formatCurrency(averageTicket, locale)} iconClassName="bg-yellow-50 text-yellow-600" />
+          <SummaryCard icon={XCircle} label={t(financialHistory ? "sales.summary.cancelled" : "sales.summary.cancelledToday")} value={String(cancelledCount)} iconClassName="bg-red-50 text-red-600" />
         </div>
 
         <div className="mt-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">

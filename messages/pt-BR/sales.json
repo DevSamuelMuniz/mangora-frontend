@@ -13,6 +13,8 @@
     "printReceipt": "Imprimir notinha"
   },
   "summary": {
+    "averageTicketToday": "Ticket médio de hoje",
+    "cancelledToday": "Canceladas hoje",
     "revenueToday": "Faturamento hoje",
     "totalRevenue": "Faturamento total",
     "averageTicket": "Ticket médio",

@@ -5,7 +5,7 @@ import { useApiQuery } from "@/lib/hooks/useApiQuery";
 import type { Customer } from "@/types/customer";
 
 export type CustomerMonthlyPurchases = {
-    month: string; total: number; count: number;
+    month: string; total: number | null; count: number;
     sales: Array<{ id: string; number: number; code: string; createdAt: string; total: number; paymentMethod: string; items: Array<{ productName: string; quantity: number; unitPrice: number; subtotal: number }>; payments: Array<{ method: string; amount: number }> }>;
 };
 
