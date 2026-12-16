@@ -31,7 +31,8 @@
     "subscription": "Suscripción",
     "settings": "Configuración",
     "labels": "Etiquetas",
-    "systemAdmin": "Admin del sistema"
+    "systemAdmin": "Admin del sistema",
+    "kitchen": "Cocina"
   },
   "admin": "Administración"
 }
