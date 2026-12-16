@@ -8,6 +8,7 @@ import { useT } from "@/i18n/provider";
 
 import { paymentMethodLabels, type PaymentMethod } from "@/types/sale";
 import type { CartItem } from "./CartPanel";
+import { compositionLines } from "@/lib/pizza-builder";
 
 type SalePreviewProps = {
     cart: CartItem[];
@@ -36,12 +37,17 @@ export default function SalePreview({ cart, subtotal, discount, total, customerN
 
             <div className="max-h-56 space-y-1.5 overflow-y-auto px-4 py-3">
                 {cart.length ? (
-                    cart.map(({ product, quantity }) => (
-                        <div key={product.id} className="flex items-center justify-between gap-2 text-xs">
-                            <p className="min-w-0 truncate font-bold">
-                                {product.name} <span className="font-mono text-ink/50">× {quantity}</span>
-                            </p>
-                            <strong className="shrink-0 font-mono">{formatCurrency(product.price * quantity)}</strong>
+                    cart.map((item) => (
+                        <div key={item.key} className="flex items-start justify-between gap-2 text-xs">
+                            <div className="min-w-0">
+                                <p className="truncate font-bold">
+                                    {item.displayName ?? item.product.name} <span className="font-mono text-ink/50">× {item.quantity}</span>
+                                </p>
+                                {item.composition && compositionLines(item.composition).map((line) => (
+                                    <p key={line} className="truncate text-[11px] text-ink/60">{line}</p>
+                                ))}
+                            </div>
+                            <strong className="shrink-0 font-mono">{formatCurrency(item.unitPrice * item.quantity)}</strong>
                         </div>
                     ))
                 ) : (

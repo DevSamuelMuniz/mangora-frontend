@@ -1,3 +1,5 @@
+import type { PizzaCompositionSnapshot } from "@/types/pizza-builder";
+
 export type OrderStatus = "NEW" | "PREPARING" | "READY" | "COMPLETED" | "CANCELLED";
 export type OrderChannel = "COUNTER" | "ONLINE" | "WHATSAPP" | "PHONE";
 export type FulfillmentMethod = "PICKUP" | "DELIVERY" | "ON_SITE";
@@ -5,6 +7,7 @@ export type FulfillmentMethod = "PICKUP" | "DELIVERY" | "ON_SITE";
 export type OrderItem = {
   id: string; orderId: string; productId: string | null; productName: string; sku: string;
   quantity: number; unitPrice: number; subtotal: number; trackStock: boolean;
+  composition?: PizzaCompositionSnapshot | null;
 };
 
 export type Order = {

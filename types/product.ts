@@ -18,6 +18,8 @@ export type Product = {
   active: boolean;
   /** Ausente = vendável (contrato defensivo com o backend). */
   sellableInPos?: boolean;
+  /** "PIZZA" abre o montador no PDV (só restaurante); null/ausente = comum. */
+  builderKind?: "PIZZA" | null;
   /** Quando a API entregar: base da seção Mais vendidos do PDV. */
   salesCount?: number;
   imageUrl: string | null;
@@ -38,6 +40,7 @@ export type ProductInput = {
   trackStock: boolean;
   active: boolean;
   sellableInPos?: boolean;
+  builderKind?: "PIZZA" | null;
   imageUrl: string | null;
 };
 

@@ -1,3 +1,5 @@
+import type { PizzaCompositionSnapshot } from "@/types/pizza-builder";
+
 export type SaleStatus = "COMPLETED" | "CANCELLED";
 export type PaymentMethod = "PIX" | "CREDIT_CARD" | "DEBIT_CARD" | "CASH" | "BOLETO" | "CHECK" | "STORE_CREDIT";
 
@@ -12,6 +14,8 @@ export type SaleItem = {
   unitPrice: number;
   subtotal: number;
   trackStock: boolean;
+  /** Snapshot da composição quando o item é montado (pizza). */
+  composition?: PizzaCompositionSnapshot | null;
 };
 
 export type SalePayment = {

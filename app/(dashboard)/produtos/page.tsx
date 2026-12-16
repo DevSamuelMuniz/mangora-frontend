@@ -2,6 +2,7 @@ import { getTranslator } from "@/i18n/server";
 import type { Metadata } from "next";
 
 import ProductCatalog from "@/components/products/ProductCatalog";
+import PizzaCatalogSettings from "@/components/pizza-builder/PizzaCatalogSettings";
 import ProductForm from "@/components/products/ProductForm";
 import WorkspaceModal from "@/components/ui/WorkspaceModal";
 
@@ -17,5 +18,5 @@ export default async function ProductsPage({ searchParams }: { searchParams: Pro
   const { t } = await getTranslator();
   const { acao, id } = await searchParams;
   const editing = acao === "editar" && Boolean(id);
-  return <><ProductCatalog />{(acao === "novo" || editing) && <WorkspaceModal closeHref="/produtos" label={editing ? t("workspace.modal.editProduct") : t("workspace.modal.newProduct")}><ProductForm productId={editing ? id : undefined} /></WorkspaceModal>}</>;
+  return <><ProductCatalog /><PizzaCatalogSettings />{(acao === "novo" || editing) && <WorkspaceModal closeHref="/produtos" label={editing ? t("workspace.modal.editProduct") : t("workspace.modal.newProduct")}><ProductForm productId={editing ? id : undefined} /></WorkspaceModal>}</>;
 }

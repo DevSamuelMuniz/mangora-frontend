@@ -28,7 +28,8 @@ export type ModuleKey =
   | "lots"
   | "labels"
   | "employees"
-  | "reports";
+  | "reports"
+  | "pizzaBuilder";
 
 export const MODULE_KEYS: ModuleKey[] = [
   "pos",
@@ -41,6 +42,7 @@ export const MODULE_KEYS: ModuleKey[] = [
   "labels",
   "employees",
   "reports",
+  "pizzaBuilder",
 ];
 
 export const MODULE_LABELS: Record<ModuleKey, { label: string; hint: string }> = {
@@ -54,6 +56,7 @@ export const MODULE_LABELS: Record<ModuleKey, { label: string; hint: string }> =
   labels: { label: "Etiquetas e código de barras", hint: "Impressão de etiquetas" },
   employees: { label: "Funcionários", hint: "Equipe e permissões de acesso" },
   reports: { label: "Relatórios", hint: "Relatórios de vendas e operação" },
+  pizzaBuilder: { label: "Montador de pizza", hint: "Tamanho, meio a meio, borda e adicionais no PDV" },
 };
 
 const SEGMENT_ALIASES: Record<string, SegmentKey> = {
@@ -108,7 +111,8 @@ export type SegmentPreset = {
   previewMenu: string[];
 };
 
-const ALL_MODULES = [...MODULE_KEYS];
+// Base de mercado: tudo que já existia, sem o montador (só restaurante).
+const ALL_MODULES: ModuleKey[] = MODULE_KEYS.filter((key) => key !== "pizzaBuilder");
 
 export const SEGMENT_PRESETS: Record<SegmentKey, SegmentPreset> = {
   RESTAURANT: {
@@ -120,7 +124,7 @@ export const SEGMENT_PRESETS: Record<SegmentKey, SegmentPreset> = {
     primaryAction: { label: "Novo pedido", href: "/pdv" },
     homeTitle: "Sua operação de pedidos",
     homeSubtitle: "Pedidos, cardápio e caixa no mesmo lugar, na língua do seu restaurante.",
-    modules: ["pos", "orders", "inventory", "purchases", "employees", "reports"],
+    modules: ["pos", "orders", "inventory", "purchases", "employees", "reports", "pizzaBuilder"],
     groupOrder: ["operation", "catalog", "supplies", "management"],
     itemOrder: ["orders", "pos", "sales", "cash", "products", "categories", "stock", "purchases", "suppliers", "customers", "finance", "reports"],
     labels: {

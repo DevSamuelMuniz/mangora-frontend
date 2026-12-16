@@ -28,6 +28,19 @@ import PaymentStep from "./PaymentPanel";
 import DoneStep from "./DoneStep";
 import SalePreview from "./SalePreview";
 import NewCustomerModal from "./NewCustomerModal";
+import PizzaBuilderModal from "./PizzaBuilderModal";
+import { normalizeSegment, resolveModules } from "@/lib/segments";
+import {
+    emptyPizzaSelection,
+    isPizzaBuilderProduct,
+    localSnapshot,
+    pizzaDisplayName,
+    selectionFromInput,
+    selectionToInput,
+    type PizzaSelection,
+} from "@/lib/pizza-builder";
+import { usePizzaCatalog } from "@/features/pizza-builder/hooks/usePizzaBuilder";
+import type { Product } from "@/types/product";
 
 /**
  * Terminal de vendas em duas telas: montar o pedido (cliente no início,
@@ -47,6 +60,20 @@ export default function PdvScreen({ session }: { session: AuthSession }) {
     const createSale = useCreateSale();
     const toast = useToast();
     const { data: company } = useCompanySettings();
+    // Montador só no preset restaurante com o módulo ligado; mercado e os
+    // demais segmentos nem buscam o catálogo nem veem a tela.
+    const segment = normalizeSegment(session.company.presetSegment ?? session.company.segment);
+    const modules = useMemo(
+        () => resolveModules(segment, session.company.modules),
+        [segment, session.company.modules],
+    );
+    const pizzaBuilderEnabled = segment === "RESTAURANT" && modules.has("pizzaBuilder");
+    const { data: pizzaCatalog } = usePizzaCatalog(pizzaBuilderEnabled);
+    const [builder, setBuilder] = useState<{
+        product: Product;
+        initial: PizzaSelection;
+        editKey?: string;
+    } | null>(null);
 
     const products = useMemo(() => options?.products ?? [], [options]);
     const customers = useMemo(() => options?.customers ?? [], [options]);
@@ -122,7 +149,7 @@ export default function PdvScreen({ session }: { session: AuthSession }) {
             if ((event.key === "+" || event.key === "-") && !isTyping(event.target) && cart.length) {
                 event.preventDefault();
                 const last = cart[cart.length - 1];
-                changeQuantity(last.product.id, event.key === "+" ? 1 : -1);
+                changeQuantity(last.key, event.key === "+" ? 1 : -1);
             }
         };
         window.addEventListener("keydown", onKey);
@@ -152,12 +179,22 @@ export default function PdvScreen({ session }: { session: AuthSession }) {
         [products, scanInput, category, allLabel],
     );
     const categories = useMemo(() => [allLabel, ...posCategories(products)], [products, allLabel]);
-    const cartCounts = useMemo(
-        () => Object.fromEntries(cart.map((item) => [item.product.id, item.quantity])) as Record<string, number>,
-        [cart],
+    const cartCounts = useMemo(() => {
+        const counts: Record<string, number> = {};
+        for (const item of cart) counts[item.product.id] = (counts[item.product.id] ?? 0) + item.quantity;
+        return counts;
+    }, [cart]);
+    const builderProductIds = useMemo(
+        () =>
+            new Set(
+                products
+                    .filter((product) => isPizzaBuilderProduct(product, segment, modules))
+                    .map((product) => product.id),
+            ),
+        [products, segment, modules],
     );
 
-    const subtotal = cart.reduce((sum, item) => sum + item.product.price * item.quantity, 0);
+    const subtotal = cart.reduce((sum, item) => sum + item.unitPrice * item.quantity, 0);
     // Desconto claro em % ou R$, sempre limitado ao máximo da loja.
     // Enquanto as configurações carregam, nenhum teto é exibido (sem piscar).
     const maxDiscountPercent = company ? company.maximumDiscount : null;
@@ -187,21 +224,62 @@ export default function PdvScreen({ session }: { session: AuthSession }) {
     const selectedCustomer = dropdownCustomers.find((customer) => customer.id === customerId);
     const selectedCustomerName = selectedCustomer ? selectedCustomer.tradeName || selectedCustomer.name : t("pdv.payment.consumer");
 
-    function addProduct(product: import("@/types/product").Product) {
+    function addProduct(product: Product) {
+        // Pizza abre o montador; bebida/produto comum entra direto, como sempre.
+        if (isPizzaBuilderProduct(product, segment, modules)) {
+            if (!pizzaCatalog) {
+                toast.error("Carregando o cardápio do montador… tente de novo em instantes.");
+                return;
+            }
+            setBuilder({ product, initial: emptyPizzaSelection(pizzaCatalog) });
+            return;
+        }
         setCart((current) => {
-            const existing = current.find((item) => item.product.id === product.id);
-            if (!existing) return [...current, { product, quantity: 1 }];
+            const existing = current.find((item) => item.key === product.id);
+            if (!existing) return [...current, { key: product.id, product, quantity: 1, unitPrice: product.price }];
             const available = product.stock - product.reservedStock;
             if (product.trackStock && existing.quantity >= available) return current;
-            return current.map((item) => (item.product.id === product.id ? { ...item, quantity: item.quantity + 1 } : item));
+            return current.map((item) => (item.key === product.id ? { ...item, quantity: item.quantity + 1 } : item));
         });
         keepScanFocus();
     }
 
-    function changeQuantity(productId: string, delta: number) {
+    function confirmBuilder(selection: PizzaSelection) {
+        if (!builder || !pizzaCatalog) return;
+        const snapshot = localSnapshot(pizzaCatalog, selection);
+        if (!snapshot) return toast.error("Escolha tamanho e sabor(es) para montar a pizza.");
+        const line: CartItem = {
+            key: builder.editKey ?? `pizza-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+            product: builder.product,
+            quantity: selection.quantity,
+            unitPrice: snapshot.pricing.unitPrice,
+            displayName: pizzaDisplayName(snapshot),
+            composition: snapshot,
+            compositionInput: selectionToInput(selection),
+        };
+        setCart((current) =>
+            builder.editKey
+                ? current.map((item) => (item.key === builder.editKey ? line : item))
+                : [...current, line],
+        );
+        setBuilder(null);
+        keepScanFocus();
+    }
+
+    function editCartItem(key: string) {
+        const item = cart.find((entry) => entry.key === key);
+        if (!item?.compositionInput || !pizzaCatalog) return;
+        setBuilder({
+            product: item.product,
+            initial: selectionFromInput(item.compositionInput, item.quantity),
+            editKey: key,
+        });
+    }
+
+    function changeQuantity(key: string, delta: number) {
         setCart((current) =>
             current.flatMap((item) => {
-                if (item.product.id !== productId) return [item];
+                if (item.key !== key) return [item];
                 const next = item.quantity + delta;
                 if (next <= 0) return [];
                 if (item.product.trackStock && next > item.product.stock - item.product.reservedStock) return [item];
@@ -251,7 +329,11 @@ export default function PdvScreen({ session }: { session: AuthSession }) {
                 payments: paymentParts.length ? paymentParts : [{ method: primaryMethod, amount: Math.round(total * 100) / 100 }],
                 dueDate: deferred ? brazilDateTimeToIso(dueDate) : undefined,
                 discount: Math.round(discountValue * 100) / 100,
-                items: cart.map((item) => ({ productId: item.product.id, quantity: item.quantity })),
+                items: cart.map((item) => ({
+                    productId: item.product.id,
+                    quantity: item.quantity,
+                    ...(item.compositionInput ? { composition: item.compositionInput } : {}),
+                })),
             })
             .then((sale) => {
                 track("sale_completed", { value: sale.total, currency: "BRL", payment_method: sale.paymentMethod, items: sale.items.length, code: sale.code });
@@ -300,6 +382,7 @@ export default function PdvScreen({ session }: { session: AuthSession }) {
             discountInput={discountInput}
             onDiscountMode={setDiscountMode}
             onQuantity={changeQuantity}
+            onEdit={editCartItem}
             onDiscount={setDiscountInput}
         />
     );
@@ -357,7 +440,7 @@ export default function PdvScreen({ session }: { session: AuthSession }) {
                                     </button>
                                 ))}
                             </div>
-                            <ProductGrid products={availableProducts} favorites={favorites} loading={loadingOptions} cartCounts={cartCounts} onAdd={addProduct} onChangeQuantity={changeQuantity} />
+                            <ProductGrid products={availableProducts} favorites={favorites} loading={loadingOptions} cartCounts={cartCounts} builderProductIds={builderProductIds} onAdd={addProduct} onChangeQuantity={changeQuantity} />
                         </section>
                         <aside className="flex flex-col gap-4">
                             {customerPicker}
@@ -408,6 +491,15 @@ export default function PdvScreen({ session }: { session: AuthSession }) {
                 {step === "done" && "Venda finalizada"}
             </footer>
 
+            {builder && pizzaCatalog && (
+                <PizzaBuilderModal
+                    productName={builder.product.name}
+                    catalog={pizzaCatalog}
+                    initial={builder.initial}
+                    onConfirm={confirmBuilder}
+                    onClose={() => setBuilder(null)}
+                />
+            )}
             {newCustomerOpen && (
                 <NewCustomerModal onCreated={(customer) => { setQuickCustomers((prev) => [...prev, customer]); setCustomerId(customer.id); setNewCustomerOpen(false); }} onClose={() => setNewCustomerOpen(false)} />
             )}
