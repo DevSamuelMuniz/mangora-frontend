@@ -13,13 +13,23 @@ describe("subscriptionPlans (catálogo canônico)", () => {
         }
     });
 
+    it("todo plano lista o núcleo geral e exemplos de todos os segmentos", () => {
+        for (const plan of subscriptionPlans) {
+            expect(plan.features).toContain("PDV e vendas no balcão, com caixa do dia");
+            expect(plan.features).toContain("Financeiro e relatórios do negócio");
+            expect(plan.features.some((f) => f.startsWith("Restaurante:"))).toBe(true);
+            expect(plan.features.some((f) => f.startsWith("Salão:"))).toBe(true);
+            expect(plan.features.some((f) => f.startsWith("Loja:"))).toBe(true);
+        }
+    });
+
     it("marca apenas Business como destacado", () => {
         expect(subscriptionPlans.filter((plan) => plan.highlighted).map((plan) => plan.id)).toEqual(["business"]);
     });
 
     it("mantém os limites comerciais dos planos", () => {
         const business = subscriptionPlans.find((plan) => plan.id === "business");
-        expect(business?.features).toContain("Até 3 lojas");
+        expect(business?.features).toContain("Até 3 lojas, R$ 129/mês por loja");
     });
 });
 
