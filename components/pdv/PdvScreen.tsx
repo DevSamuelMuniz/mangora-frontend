@@ -62,10 +62,12 @@ export default function PdvScreen({ session }: { session: AuthSession }) {
     const { data: company } = useCompanySettings();
     // Montador só no preset restaurante com o módulo ligado; mercado e os
     // demais segmentos nem buscam o catálogo nem veem a tela.
-    const segment = normalizeSegment(session.company.presetSegment ?? session.company.segment);
+    // Segmento/módulos vêm das configurações atuais da loja; a sessão pode
+    // estar velha após conversão de segmento e esconder o montador.
+    const segment = normalizeSegment(company?.presetSegment ?? company?.segment ?? session.company.presetSegment ?? session.company.segment);
     const modules = useMemo(
-        () => resolveModules(segment, session.company.modules),
-        [segment, session.company.modules],
+        () => resolveModules(segment, company?.modules ?? session.company.modules),
+        [segment, company?.modules, session.company.modules],
     );
     const pizzaBuilderEnabled = segment === "RESTAURANT" && modules.has("pizzaBuilder");
     const { data: pizzaCatalog } = usePizzaCatalog(pizzaBuilderEnabled);
