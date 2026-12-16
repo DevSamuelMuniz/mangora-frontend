@@ -153,7 +153,7 @@
     "copy": "Valores y límites vigentes en el backend. La distribución actual se calcula con las empresas registradas.",
     "companiesCount": "{count} empresa(s)",
     "underConsultation": "Bajo consulta",
-    "free": "Gratis",
+    "free": "7 días gratis sin tarjeta",
     "perMonth": "{price}/mes",
     "owners": "Propietarios",
     "employees": "Empleados",
@@ -161,7 +161,7 @@
     "byArrangement": "A convenir",
     "warning": "Para evitar divergencias de cobro, la edición del catálogo debe permanecer versionada en el backend. En esta central puedes asignar cualquier plan y valor directamente a una empresa.",
     "codes": {
-      "FREE": "Free",
+      "FREE": "Start (legado/prueba)",
       "START": "Start",
       "BUSINESS": "Business",
       "PREMIUM": "Premium",
@@ -344,7 +344,7 @@
     "enabled": "Activar promoción",
     "percent": "Descuento (%)",
     "months": "Duración (meses)",
-    "rules": "Aplicación automática en los planes de pago seleccionados, una vez por cuenta. Free sigue gratis; Enterprise se negocia con ventas. No se acumula con cupones. Después vuelve el precio normal. Los cambios no afectan ofertas contratadas.",
+    "rules": "Aplicación automática en los planes de pago seleccionados, una vez por cuenta. Todos los planes tienen 7 días gratis sin tarjeta; Enterprise se negocia con ventas. No se acumula con cupones. Después vuelve el precio normal. Los cambios no afectan ofertas contratadas.",
     "startsAt": "Inicio (opcional)",
     "endsAt": "Fin exclusivo (opcional)",
     "schedule": "Fechas a medianoche de Brasilia. Sin inicio: disponible inmediatamente. Sin fin: activa hasta desactivarla. El fin conserva los descuentos contratados.",
@@ -407,7 +407,7 @@
         "cta": "Quiero mi regalo de Navidad",
         "campaignName": "Navidad Mangora",
         "bannerText": "25% de descuento en todos los planes de pago por 3 meses",
-        "commercialRules": "Para Start, Business y Premium. Free sigue gratis; Enterprise se acuerda con ventas. Precio regular después de 3 meses."
+        "commercialRules": "Para Start, Business y Premium. Todos los planes tienen 7 días gratis sin tarjeta; Enterprise se acuerda con ventas. Precio regular después de 3 meses."
       }
     },
     "campaignName": "Nombre de la campaña",

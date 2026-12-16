@@ -92,7 +92,7 @@
     "copy": "Valores e limites em vigor no backend. A distribuição atual é calculada pelas empresas registadas.",
     "companiesCount": "{count} empresa(s)",
     "underConsultation": "Sob consulta",
-    "free": "Grátis",
+    "free": "7 dias grátis sem cartão",
     "perMonth": "{price}/mês",
     "owners": "Proprietários",
     "employees": "Funcionários",
@@ -100,7 +100,7 @@
     "byArrangement": "A combinar",
     "warning": "Para evitar divergências de cobrança, a edição do catálogo deve permanecer versionada no backend. Nesta central pode atribuir qualquer plano e valor diretamente a uma empresa.",
     "codes": {
-      "FREE": "Free",
+      "FREE": "Start (legado/teste)",
       "START": "Start",
       "BUSINESS": "Business",
       "PREMIUM": "Premium",
@@ -280,7 +280,7 @@
     "enabled": "Ativar promoção",
     "percent": "Desconto (%)",
     "months": "Duração (meses)",
-    "rules": "Aplicação automática em planos pagos selecionados, uma vez por conta de cobrança. Free permanece grátis; Enterprise é negociado com o comercial. Não acumula com cupons. Depois do período, volta o preço normal. Alterações não afetam ofertas já contratadas.",
+    "rules": "Aplicação automática em planos pagos selecionados, uma vez por conta de cobrança. Todos os planos têm 7 dias grátis sem cartão; Enterprise é negociado com o comercial. Não acumula com cupons. Depois do período, volta o preço normal. Alterações não afetam ofertas já contratadas.",
     "startsAt": "Início (opcional)",
     "endsAt": "Término exclusivo (opcional)",
     "schedule": "Datas à meia-noite de Brasília. Sem início: disponível imediatamente. Sem término: ativa até ser desativada. O término encerra novas adesões, preservando os meses já contratados.",
@@ -343,7 +343,7 @@
         "cta": "Quero meu presente de Natal",
         "campaignName": "Natal Mangora",
         "bannerText": "25% de desconto em todos os planos pagos durante 3 meses",
-        "commercialRules": "Oferta nos planos Start, Business e Premium. Free continua grátis; Enterprise sob consulta. Após 3 meses, o valor regular do plano volta a ser cobrado."
+        "commercialRules": "Oferta nos planos Start, Business e Premium. Todos os planos têm 7 dias grátis sem cartão; Enterprise sob consulta. Após 3 meses, o valor regular do plano volta a ser cobrado."
       }
     },
     "campaignName": "Nome da campanha",

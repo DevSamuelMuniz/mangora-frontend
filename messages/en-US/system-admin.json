@@ -153,7 +153,7 @@
     "copy": "Prices and limits currently in the backend. The current distribution is calculated from the registered companies.",
     "companiesCount": "{count} company(ies)",
     "underConsultation": "On request",
-    "free": "Free",
+    "free": "7 days free, no card",
     "perMonth": "{price}/month",
     "owners": "Owners",
     "employees": "Employees",
@@ -161,7 +161,7 @@
     "byArrangement": "To be agreed",
     "warning": "To avoid billing divergence, catalogue edits must stay versioned in the backend. In this console you can assign any plan and price directly to a company.",
     "codes": {
-      "FREE": "Free",
+      "FREE": "Start (legacy/trial)",
       "START": "Start",
       "BUSINESS": "Business",
       "PREMIUM": "Premium",
@@ -344,7 +344,7 @@
     "enabled": "Enable promotion",
     "percent": "Discount (%)",
     "months": "Duration (months)",
-    "rules": "Applied automatically to selected self-service paid plans, once per billing account. Free stays free; Enterprise is negotiated with sales. Cannot be combined with coupons. Regular prices resume afterward. Changes do not affect existing offers.",
+    "rules": "Applied automatically to selected self-service paid plans, once per billing account. Every plan includes 7 days free, no card; Enterprise is negotiated with sales. Cannot be combined with coupons. Regular prices resume afterward. Changes do not affect existing offers.",
     "startsAt": "Start (optional)",
     "endsAt": "Exclusive end (optional)",
     "schedule": "Dates at midnight in Brasília. No start: available immediately. No end: active until disabled. Ending a campaign preserves contracted discounts.",
@@ -407,7 +407,7 @@
         "cta": "Get my Christmas gift",
         "campaignName": "Mangora Christmas",
         "bannerText": "25% off all paid plans for 3 months",
-        "commercialRules": "For Start, Business and Premium. Free stays free; Enterprise is agreed with sales. Regular plan prices apply after 3 months."
+        "commercialRules": "For Start, Business and Premium. Every plan includes 7 days free, no card; Enterprise is agreed with sales. Regular plan prices apply after 3 months."
       }
     },
     "campaignName": "Campaign name",

@@ -2,10 +2,10 @@
   "auth": {
     "welcome": "Good to see you back.",
     "welcomeReady": "Everything ready for another business day.",
-    "trialBadge": "Start for 7 days · no card",
+    "trialBadge": "7 days free · no card",
     "trialNote": "Seven days to change your routine.",
-    "trialContinuation": "You start today. Free continues after the trial.",
-    "freeBadge": "Free with no end date",
+    "trialContinuation": "You start today: 7 days free, no card.",
+    "freeBadge": "7 days free, no card",
     "visualLabel": "Mangora mascot welcoming to sign up",
     "visualLabelReady": "Mangora mascot ready to start",
     "features": {
