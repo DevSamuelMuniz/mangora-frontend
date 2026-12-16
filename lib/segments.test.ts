@@ -50,6 +50,13 @@ describe("resolveModules", () => {
     expect(market.has("orders")).toBe(true);
     expect(market.has("lots")).toBe(true);
     expect(market.has("transfers")).toBe(true);
+    expect(market.has("pizzaBuilder")).toBe(false);
+  });
+
+  it("montador de pizza só liga no preset restaurante", () => {
+    expect(resolveModules("RESTAURANT").has("pizzaBuilder")).toBe(true);
+    expect(resolveModules("BEAUTY").has("pizzaBuilder")).toBe(false);
+    expect(resolveModules("FASHION").has("pizzaBuilder")).toBe(false);
   });
 
   it("lista de chaves da API é a lista efetiva", () => {
