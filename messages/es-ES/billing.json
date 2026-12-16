@@ -31,7 +31,10 @@
     "priceUpdated": "Precio actualizado",
     "priceCurrent": "Calculado en la empresa actual",
     "noCharge": "Sin cobro",
-    "toDefine": "Por definir"
+    "toDefine": "Por definir",
+    "trialTerms": "7 días gratis sin tarjeta, con los límites de este plan. Después, la mensualidad solo se cobra con tu confirmación.",
+    "promotion": "Promoción de {percent}% OFF durante {months} meses sobre la mensualidad, separada de los 7 días gratis.",
+    "startFree": "Gratis durante 7 días"
   },
   "provider": {
     "title": "Suscripción y planes",
@@ -96,7 +99,8 @@
     "cancelledReverted": "Cancelación revertida — acceso garantizado hasta el final del ciclo. Para continuar después, haz un nuevo checkout.",
     "availablePlans": "Planes disponibles · {market}",
     "choosePlan": "Elige el plan ideal",
-    "couponAppliedLong": "Cupón aplicado: primera mensualidad por {first}. Las siguientes serán de {recurring}."
+    "couponAppliedLong": "Cupón aplicado: primera mensualidad por {first}. Las siguientes serán de {recurring}.",
+    "plansIntro": "Todos los planes incluyen el sistema completo para tu tipo de negocio. Lo que cambia es cuántas personas y tiendas caben. Start, Business y Premium empiezan con 7 días gratis sin tarjeta, con los límites del plan elegido; el cobro solo empieza después, con tu confirmación."
   },
   "pendingPayment": {
     "eyebrow": "PAGO VENCIDO",
@@ -210,7 +214,7 @@
     "owners": "propietarios",
     "employees": "empleados",
     "units": "tiendas",
-    "perUnit": "Por tienda, por mes. Activación después del pago.",
+    "perUnit": "Por tienda, por mes, después de los 7 días gratis. Sin cobro automático en la prueba.",
     "choose": "Elegir plan",
     "firstDue": "Primer vencimiento",
     "coupon": "Cupón (opcional)",
