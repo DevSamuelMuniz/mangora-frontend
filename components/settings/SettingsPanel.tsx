@@ -1,6 +1,8 @@
 "use client";
 
 import OperationPinSettings from "@/components/settings/OperationPinSettings";
+import SegmentPicker from "@/components/segments/SegmentPicker";
+import { MODULE_KEYS, MODULE_LABELS, normalizeSegment, resolveModules, type ModuleKey, type SegmentKey } from "@/lib/segments";
 import AccountSecurity from "@/components/security/AccountSecurity";
 
 import { useFormatters } from "@/i18n/provider";
@@ -32,14 +34,6 @@ const tabs: { id: SettingsTab; labelKey: string; descriptionKey: string; icon: L
   { id: "notifications", labelKey: "notifications", descriptionKey: "notificationsDescription", icon: Bell },
   { id: "security", labelKey: "security", descriptionKey: "securityDescription", icon: ShieldCheck },
 ];
-function segmentOptions(t: (key: string) => string): [string, string][] {
-  return [
-  ["RETAIL", t("settings.panel.segments.RETAIL")], ["RESTAURANT", t("settings.panel.segments.RESTAURANT")], ["SNACK_BAR", t("settings.panel.segments.SNACK_BAR")],
-  ["MARKET", t("settings.panel.segments.MARKET")], ["BAKERY", t("settings.panel.segments.BAKERY")], ["SALON", t("settings.panel.segments.SALON")],
-  ["BARBERSHOP", t("settings.panel.segments.BARBERSHOP")], ["TECHNICAL_ASSISTANCE", t("settings.panel.segments.TECHNICAL_ASSISTANCE")],
-  ["SERVICE_PROVIDER", t("settings.panel.segments.SERVICE_PROVIDER")], ["OTHER", t("settings.panel.segments.OTHER")],
-  ];
-}
 
 export default function SettingsPanel({ initialTab = "company" }: { initialTab?: SettingsTab }) {
   const t = useT();
@@ -58,12 +52,21 @@ export default function SettingsPanel({ initialTab = "company" }: { initialTab?:
     event.preventDefault();
     const data = new FormData(event.currentTarget);
     let payload: Record<string, unknown>;
-    if (activeTab === "company") payload = {
-      legalName: data.get("legalName"), tradeName: data.get("tradeName"), document: data.get("document"),
-      segment: data.get("segment"), email: data.get("email"), phone: data.get("phone"),
-      postalCode: data.get("postalCode"), street: data.get("street"), number: data.get("number"),
-      city: data.get("city"), state: data.get("state"),
-    };
+    if (activeTab === "company") {
+      payload = {
+        legalName: data.get("legalName"), tradeName: data.get("tradeName"), document: data.get("document"),
+        email: data.get("email"), phone: data.get("phone"),
+        postalCode: data.get("postalCode"), street: data.get("street"), number: data.get("number"),
+        city: data.get("city"), state: data.get("state"),
+      };
+      // segment/modules no PATCH são só do OWNER: só entram no payload
+      // quando o dono realmente alterou, como mapa parcial de módulos.
+      if (data.get("segmentTouched") === "1") payload.segment = data.get("segment");
+      const modulesPayload = String(data.get("modulesPayload") ?? "");
+      if (modulesPayload) {
+        try { payload.modules = JSON.parse(modulesPayload) as Record<string, boolean>; } catch { /* payload inválido não é enviado */ }
+      }
+    }
     else if (activeTab === "preferences") {
       try {
         setActionError(""); setSuccess("");
@@ -121,7 +124,93 @@ export default function SettingsPanel({ initialTab = "company" }: { initialTab?:
   </section>;
 }
 
-function CompanyForm({ company }: { company: CompanySettings }) { const t = useT(); return <div className="space-y-5"><div className="grid gap-4 sm:grid-cols-2"><Field label={t("settings.panel.company.legalName")} id="legalName"><input id="legalName" name="legalName" required minLength={2} defaultValue={company.legalName ?? ""} className={inputClass} /></Field><Field label={t("settings.panel.company.tradeName")} id="tradeName"><input id="tradeName" name="tradeName" required minLength={2} defaultValue={company.tradeName} className={inputClass} /></Field><Field label={t("settings.panel.company.document")} id="document"><input id="document" name="document" defaultValue={company.document ?? ""} inputMode="numeric" placeholder={t("settings.panel.company.documentPlaceholder")} className={inputClass} /></Field><Field label={t("settings.panel.company.segment")} id="segment"><select id="segment" name="segment" defaultValue={company.segment} className={inputClass}>{segmentOptions(t).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></Field><Field label={t("settings.panel.company.email")} id="email"><input id="email" name="email" type="email" required defaultValue={company.email ?? ""} className={inputClass} /></Field><Field label={t("settings.panel.company.phone")} id="phone"><input id="phone" name="phone" required defaultValue={company.phone ?? ""} className={inputClass} /></Field></div><h3 className="border-t border-slate-100 pt-5 text-xs font-bold text-slate-800">{t("settings.panel.company.address")}</h3><div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4"><Field label={t("settings.panel.company.zip")} id="postalCode"><input id="postalCode" name="postalCode" required defaultValue={company.postalCode ?? ""} className={inputClass} /></Field><Field label={t("settings.panel.company.street")} id="street" className="lg:col-span-2"><input id="street" name="street" required defaultValue={company.street ?? ""} className={inputClass} /></Field><Field label={t("settings.panel.company.number")} id="number"><input id="number" name="number" required defaultValue={company.number ?? ""} className={inputClass} /></Field><Field label={t("settings.panel.company.city")} id="city" className="lg:col-span-2"><input id="city" name="city" required defaultValue={company.city ?? ""} className={inputClass} /></Field><Field label={t("settings.panel.company.state")} id="state"><input id="state" name="state" required maxLength={2} defaultValue={company.state ?? ""} className={inputClass} /></Field></div></div>; }
+function CompanyForm({ company }: { company: CompanySettings }) {
+  const t = useT();
+  const [segment, setSegment] = useState<SegmentKey>(() => normalizeSegment(company.presetSegment ?? company.segment));
+  const [segmentTouched, setSegmentTouched] = useState(false);
+  const [initialModules] = useState<Set<ModuleKey>>(() => resolveModules(normalizeSegment(company.presetSegment ?? company.segment), company.modules));
+  const [modules, setModules] = useState<Set<ModuleKey>>(() => new Set(initialModules));
+  const [modulesTouched, setModulesTouched] = useState(false);
+
+  function changeSegment(next: SegmentKey) {
+    setSegment(next);
+    setSegmentTouched(true);
+    // Trocar de área aplica o preset do novo segmento; o dono ajusta depois.
+    setModules(resolveModules(next));
+    setModulesTouched(true);
+  }
+
+  function toggleModule(key: ModuleKey, enabled: boolean) {
+    setModules((current) => {
+      const next = new Set(current);
+      if (enabled) next.add(key);
+      else next.delete(key);
+      return next;
+    });
+    setModulesTouched(true);
+  }
+
+  return (
+    <div className="space-y-5">
+      {/* segment/modules só são enviados quando alterados (PATCH só OWNER).
+          modules vai como mapa parcial: só as chaves que mudaram; ao trocar
+          de segmento, o mapa completo do novo preset é enviado. */}
+      <input type="hidden" name="segment" value={segment} />
+      <input type="hidden" name="segmentTouched" value={segmentTouched ? "1" : "0"} />
+      <input
+        type="hidden"
+        name="modulesPayload"
+        value={modulesTouched ? JSON.stringify(Object.fromEntries(MODULE_KEYS.filter((key) => segmentTouched || modules.has(key) !== initialModules.has(key)).map((key) => [key, modules.has(key)]))) : ""}
+      />
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Field label={t("settings.panel.company.legalName")} id="legalName"><input id="legalName" name="legalName" required minLength={2} defaultValue={company.legalName ?? ""} className={inputClass} /></Field>
+        <Field label={t("settings.panel.company.tradeName")} id="tradeName"><input id="tradeName" name="tradeName" required minLength={2} defaultValue={company.tradeName} className={inputClass} /></Field>
+        <Field label={t("settings.panel.company.document")} id="document"><input id="document" name="document" defaultValue={company.document ?? ""} inputMode="numeric" placeholder={t("settings.panel.company.documentPlaceholder")} className={inputClass} /></Field>
+        <Field label={t("settings.panel.company.email")} id="email"><input id="email" name="email" type="email" required defaultValue={company.email ?? ""} className={inputClass} /></Field>
+        <Field label={t("settings.panel.company.phone")} id="phone"><input id="phone" name="phone" required defaultValue={company.phone ?? ""} className={inputClass} /></Field>
+      </div>
+
+      <div>
+        <h3 className="border-t border-slate-100 pt-5 text-xs font-bold text-slate-800">Área do negócio</h3>
+        <p className="mb-3 mt-1 text-[11px] leading-4 text-slate-500">
+          O segmento muda menu, tela inicial e vocabulário desta loja. Trocar de área não apaga nenhum dado: produtos, clientes, vendas, caixa e financeiro continuam intactos.
+        </p>
+        <SegmentPicker value={segment} onChange={changeSegment} />
+      </div>
+
+      <div>
+        <h3 className="text-xs font-bold text-slate-800">Módulos desta loja</h3>
+        <p className="mb-3 mt-1 text-[11px] leading-4 text-slate-500">
+          Desligar um módulo só esconde a tela do menu. O histórico continua no financeiro e nos relatórios, e você pode religar quando quiser.
+        </p>
+        <div className="grid gap-2 sm:grid-cols-2">
+          {MODULE_KEYS.map((key) => (
+            <label key={key} className="flex cursor-pointer items-center justify-between gap-3 rounded-xl border border-slate-200 px-3.5 py-3">
+              <span>
+                <span className="block text-xs font-bold text-slate-700">{MODULE_LABELS[key].label}</span>
+                <span className="text-[10px] text-slate-400">{MODULE_LABELS[key].hint}</span>
+              </span>
+              <span className="relative shrink-0">
+                <input type="checkbox" name={`module:${key}`} checked={modules.has(key)} onChange={(event) => toggleModule(key, event.target.checked)} className="peer sr-only" />
+                <span className="block h-6 w-11 rounded-full bg-slate-200 peer-checked:bg-orange-600" />
+                <span className="absolute left-1 top-1 size-4 rounded-full bg-white shadow-sm transition peer-checked:translate-x-5" />
+              </span>
+            </label>
+          ))}
+        </div>
+      </div>
+
+      <h3 className="border-t border-slate-100 pt-5 text-xs font-bold text-slate-800">{t("settings.panel.company.address")}</h3>
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <Field label={t("settings.panel.company.zip")} id="postalCode"><input id="postalCode" name="postalCode" required defaultValue={company.postalCode ?? ""} className={inputClass} /></Field>
+        <Field label={t("settings.panel.company.street")} id="street" className="lg:col-span-2"><input id="street" name="street" required defaultValue={company.street ?? ""} className={inputClass} /></Field>
+        <Field label={t("settings.panel.company.number")} id="number"><input id="number" name="number" required defaultValue={company.number ?? ""} className={inputClass} /></Field>
+        <Field label={t("settings.panel.company.city")} id="city" className="lg:col-span-2"><input id="city" name="city" required defaultValue={company.city ?? ""} className={inputClass} /></Field>
+        <Field label={t("settings.panel.company.state")} id="state"><input id="state" name="state" required maxLength={2} defaultValue={company.state ?? ""} className={inputClass} /></Field>
+      </div>
+    </div>
+  );
+}
 function PreferencesForm() {
   const t = useT();
   const { data: preferences } = useAccountPreferences();

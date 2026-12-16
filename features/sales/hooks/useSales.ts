@@ -26,6 +26,20 @@ export function useSales() {
 }
 
 /** Opções do formulário de venda: catálogo de produtos e clientes. */
+/** Opções do PDV: só produtos vendáveis no caixa (insumo nem vem da API). */
+export function usePosOptions() {
+    return useQuery<{ products: Product[]; customers: Customer[] }, Error>({
+        queryKey: [...saleOptionsQueryKey, "pos"],
+        queryFn: async () => {
+            const [products, customers] = await Promise.all([
+                apiRequest<Product[]>("/products?sellableInPos=true"),
+                apiRequest<Customer[]>("/customers"),
+            ]);
+            return { products, customers };
+        },
+    });
+}
+
 export function useSaleOptions() {
     return useQuery<{ products: Product[]; customers: Customer[] }, Error>({
         queryKey: saleOptionsQueryKey,

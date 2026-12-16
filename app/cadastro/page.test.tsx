@@ -52,7 +52,8 @@ describe("cadastro em duas etapas", () => {
     fireEvent.click(screen.getByRole("button", { name: /publicPages\.register\.couponToggle/ }));
     fireEvent.change(screen.getByLabelText("publicPages.register.couponLabel"), { target: { value: "bemvindo" } });
     fireEvent.change(screen.getByLabelText("publicPages.register.companyLabel"), { target: { value: "Loja da Esquina" } });
-    fireEvent.change(screen.getByLabelText("publicPages.register.segmentLabel"), { target: { value: "RETAIL" } });
+    fireEvent.click(screen.getByRole("radio", { name: /Mercado e varejo/ }));
+    expect(screen.getByText(/Prévia/)).toBeTruthy();
     fireEvent.change(screen.getByLabelText("publicPages.register.phoneLabel"), { target: { value: "(81) 99999-9999" } });
     fireEvent.click(screen.getByRole("checkbox"));
     fireEvent.click(screen.getByRole("button", { name: /publicPages\.register\.submit/ }));
@@ -62,7 +63,7 @@ describe("cadastro em duas etapas", () => {
     expect(JSON.parse(options.body)).toEqual({
       name: "Samuel Muniz",
       companyName: "Loja da Esquina",
-      segment: "RETAIL",
+      segment: "MARKET",
       phone: "(81) 99999-9999",
       email: "samuel@empresa.com",
       password: "Senha123",

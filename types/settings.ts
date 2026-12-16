@@ -1,7 +1,7 @@
 export type SettingsTab = "company" | "preferences" | "sales" | "notifications" | "security";
 
 export type CompanySettings = {
-  id: string; tradeName: string; legalName: string | null; slug: string; segment: string;
+  id: string; tradeName: string; legalName: string | null; slug: string; segment: string; presetSegment?: string; modules?: import("@/lib/segments").RawModules; moduleOverrides?: Record<string, boolean>;
   email: string | null; phone: string | null; document: string | null; postalCode: string | null;
   street: string | null; number: string | null; city: string | null; state: string | null;
   timezone: string; defaultPayment: "PIX" | "CASH" | "DEBIT_CARD" | "CREDIT_CARD" | "BOLETO";

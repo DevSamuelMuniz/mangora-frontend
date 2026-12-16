@@ -16,6 +16,10 @@ export type Product = {
   durationMinutes: number | null;
   trackStock: boolean;
   active: boolean;
+  /** Ausente = vendável (contrato defensivo com o backend). */
+  sellableInPos?: boolean;
+  /** Quando a API entregar: base da seção Mais vendidos do PDV. */
+  salesCount?: number;
   imageUrl: string | null;
   createdAt: string;
   updatedAt: string;
@@ -33,6 +37,7 @@ export type ProductInput = {
   minimumStock: number;
   trackStock: boolean;
   active: boolean;
+  sellableInPos?: boolean;
   imageUrl: string | null;
 };
 

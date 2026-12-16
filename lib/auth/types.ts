@@ -28,6 +28,11 @@ export type AuthSession = {
     tradeName: string;
     slug: string;
     segment: string;
+    /** Segmento canônico do preset; é ele que manda em menu/início/vocabulário. */
+    presetSegment?: string;
+    /** Módulos efetivos da loja (ver lib/segments). */
+    modules?: import("@/lib/segments").RawModules;
+    moduleOverrides?: Record<string, boolean>;
     status: "ACTIVE" | "SUSPENDED";
     country: string;
     locale: string;

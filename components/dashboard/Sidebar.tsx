@@ -40,6 +40,8 @@ import { useT } from "@/i18n/provider";
 import { can } from "@/lib/permissions";
 import { isSystemAdminEmail } from "@/lib/auth/system-admin";
 import { useSwitchCompany, useUnitGroup } from "@/features/units/hooks/useUnits";
+import { getSegmentPreset, isNavItemVisible, normalizeSegment, resolveModules, segmentLabel, sortByPresetOrder } from "@/lib/segments";
+import { SEGMENT_ICONS } from "@/components/segments/segmentIcons";
 
 type SidebarProps = {
   open: boolean;
@@ -60,6 +62,7 @@ type NavigationGroup = { key: string; icon: LucideIcon; items: NavigationItem[] 
 
 const navigationGroups: NavigationGroup[] = [
   { key: "operation", icon: ShoppingBag, items: [
+    { key: "pos", href: "/pdv", icon: Barcode, simple: true },
     { key: "sales", href: "/vendas", icon: ShoppingBag, simple: true },
     { key: "cash", href: "/caixa", icon: Banknote, roles: ["OWNER", "ADMIN", "MANAGER", "CASHIER"], simple: true },
     { key: "orders", href: "/pedidos", icon: FileText },
@@ -132,8 +135,28 @@ export default function Sidebar({
   const units = group?.units ?? [];
   const [switching, setSwitching] = useState("");
   const [openGroups, setOpenGroups] = useState<Record<string, boolean>>(() => Object.fromEntries(navigationGroups.map((group) => [group.key, group.items.some((item) => pathname === item.href || pathname.startsWith(item.href + "/"))])));
-  const visibleNavigationGroups = navigationGroups.map((group) => ({ ...group, items: group.items.filter((item) => (!item.roles || item.roles.includes(session.membership.role)) && (!simpleMode || item.simple)) })).filter((group) => group.items.length > 0);
-  const visibleSecondaryNavigation = secondaryNavigation.filter((item) => (item.key !== "systemAdmin" || isSystemAdminEmail(session.user.email)) && (!item.roles || item.roles.includes(session.membership.role)) && (!simpleMode || item.simple));
+  // Fundação adaptável: segmento define menu, ordem e vocabulário;
+  // módulo oculto some do menu (o dado continua existindo).
+  const segment = normalizeSegment(session.company.presetSegment ?? session.company.segment);
+  const preset = getSegmentPreset(segment);
+  const modules = resolveModules(segment, session.company.modules);
+  const SegmentIcon = SEGMENT_ICONS[segment];
+  const itemLabel = (key: string) => segmentLabel(preset, key, key === "pos" ? "PDV" : t(`navigation.items.${key}`));
+  const visibleNavigationGroups = sortByPresetOrder(
+    navigationGroups
+      .map((group) => ({
+        ...group,
+        items: sortByPresetOrder(
+          group.items.filter((item) => isNavItemVisible(item.key, modules) && (!item.roles || item.roles.includes(session.membership.role)) && (!simpleMode || item.simple)),
+          preset.itemOrder,
+          (item) => item.key,
+        ),
+      }))
+      .filter((group) => group.items.length > 0),
+    preset.groupOrder,
+    (group) => group.key,
+  );
+  const visibleSecondaryNavigation = secondaryNavigation.filter((item) => isNavItemVisible(item.key, modules) && (item.key !== "systemAdmin" || isSystemAdminEmail(session.user.email)) && (!item.roles || item.roles.includes(session.membership.role)) && (!simpleMode || item.simple));
 
   async function switchUnit(membershipId: string) {
     if (membershipId === session.membership.id) return setCompanyOpen(false);
@@ -198,8 +221,8 @@ export default function Sidebar({
             aria-expanded={companyOpen}
             className="mangora-company-switcher flex w-full items-center gap-3 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-left transition hover:border-orange-200 hover:bg-orange-50"
           >
-            <div className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-orange-100 text-orange-700">
-              <Store className="size-4" />
+            <div className="flex size-8 shrink-0 items-center justify-center rounded-lg" style={{ backgroundColor: preset.accentSoft, color: preset.accent }}>
+              <SegmentIcon className="size-4" />
             </div>
 
             <div className="min-w-0 flex-1">
@@ -207,7 +230,7 @@ export default function Sidebar({
                 {session.company.tradeName}
               </p>
               <p className="truncate text-[10px] text-slate-400">
-                {roleLabels[session.membership.role]}
+                {preset.label} · {roleLabels[session.membership.role]}
               </p>
             </div>
 
@@ -257,6 +280,13 @@ export default function Sidebar({
           )}
         </div>
 
+        <div className="px-3 pb-1">
+          <Link href={preset.primaryAction.href} onClick={onClose} className="flex h-11 items-center justify-center gap-2 rounded-xl bg-orange-600 px-3 text-sm font-black text-white shadow-sm transition hover:bg-orange-700">
+            <SegmentIcon className="size-4" />
+            {preset.primaryAction.label}
+          </Link>
+        </div>
+
         <nav className="flex-1 overflow-y-auto px-3 pb-4">
           <p className="mb-2 px-3 text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400">
             {simpleMode ? "Essenciais" : "Principal"}
@@ -271,7 +301,7 @@ export default function Sidebar({
               const active = isActive(item.href);
               return <Link key={item.href} href={item.href} onClick={onClose} className={`flex h-10 items-center gap-3 rounded-xl px-3 text-sm font-semibold transition ${active ? "bg-orange-50 text-orange-700" : "text-slate-600 hover:bg-slate-100 hover:text-slate-950"}`}>
                 <ItemIcon className={`size-4.5 ${active ? "text-orange-600" : "text-slate-400"}`} />
-                {t(`navigation.items.${item.key}`)}
+                {itemLabel(item.key)}
               </Link>;
             }) : visibleNavigationGroups.map((group) => {
               const GroupIcon = group.icon;
@@ -284,7 +314,7 @@ export default function Sidebar({
                   <ChevronDown className={`size-3.5 text-slate-400 transition-transform ${expanded ? "rotate-180" : ""}`} />
                 </button>
                 {expanded && <div className="mb-1 ml-5 space-y-0.5 border-l border-white/15 pl-2">
-                  {group.items.map((item) => { const ItemIcon = item.icon; const itemActive = isActive(item.href); return <Link key={item.href} href={item.href} data-active={itemActive} onClick={onClose} className="mangora-nav-child flex h-9 items-center gap-2.5 rounded-lg px-2.5 text-xs font-semibold transition"><ItemIcon className="size-3.5" />{t(`navigation.items.${item.key}`)}</Link>; })}
+                  {group.items.map((item) => { const ItemIcon = item.icon; const itemActive = isActive(item.href); return <Link key={item.href} href={item.href} data-active={itemActive} onClick={onClose} className="mangora-nav-child flex h-9 items-center gap-2.5 rounded-lg px-2.5 text-xs font-semibold transition"><ItemIcon className="size-3.5" />{itemLabel(item.key)}</Link>; })}
                 </div>}
               </div>;
             })}
@@ -320,7 +350,7 @@ export default function Sidebar({
                     }`}
                   />
 
-                  {t(`navigation.items.${item.key}`)}
+                  {itemLabel(item.key)}
                 </Link>
               );
             })}

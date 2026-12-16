@@ -39,7 +39,7 @@ export function useCreateGroup() {
 
 export function useCreateUnit() {
     const queryClient = useQueryClient();
-    return useMutation<void, Error, { tradeName: string; legalName?: string; document?: string | null; email?: string; copyCatalog?: boolean; confirmAdditionalCharge: true }>({
+    return useMutation<void, Error, { tradeName: string; legalName?: string; document?: string | null; email?: string; copyCatalog?: boolean; segment?: string; confirmAdditionalCharge: true }>({
         mutationFn: (input) => {
             // CNPJ é opcional: vazio vai como null e não bloqueia a criação.
             // O DTO exige documento com exatamente 11 (CPF) ou 14 (CNPJ) dígitos,
