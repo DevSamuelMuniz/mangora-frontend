@@ -87,17 +87,44 @@ export default function PdvScreen({ session }: { session: AuthSession }) {
   }, [session.company.accessBlocked, session.company.enforcement?.blockAt]);
 
   useEffect(() => {
-        if (step !== "items") return;
-        keepScanFocus();
+        if (step === "items") keepScanFocus();
+    }, [step, keepScanFocus]);
+
+    // Atalhos do terminal. Nunca interceptam digitação em campo de texto:
+    // desconto, quantidade e cliente digitam em paz, sem o foco fugir.
+    useEffect(() => {
+        const isTyping = (target: EventTarget | null) =>
+            target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement || target instanceof HTMLSelectElement;
         const onKey = (event: KeyboardEvent) => {
-            if ((event.key === "/" || event.key === "F2") && document.activeElement !== scanRef.current) {
+            if (event.key === "F2" || (event.key === "/" && !isTyping(event.target))) {
                 event.preventDefault();
-                keepScanFocus();
+                if (step !== "items") setStep("items");
+                requestAnimationFrame(keepScanFocus);
+                return;
+            }
+            if (event.key === "F4") {
+                event.preventDefault();
+                if (step === "items") goToReview();
+                else if (step === "review") goToPayment();
+                else if (step === "payment") pay();
+                else if (step === "processing" && !createSale.isPending) confirmPayment();
+                return;
+            }
+            if (event.key === "Escape") {
+                if (step === "processing") setStep("payment");
+                else if (step === "payment" || step === "review") setStep("items");
+                else if (step === "items" && scanInput) setScanInput("");
+                return;
+            }
+            if ((event.key === "+" || event.key === "-") && !isTyping(event.target) && cart.length) {
+                event.preventDefault();
+                const last = cart[cart.length - 1];
+                changeQuantity(last.product.id, event.key === "+" ? 1 : -1);
             }
         };
         window.addEventListener("keydown", onKey);
         return () => window.removeEventListener("keydown", onKey);
-    }, [step, keepScanFocus]);
+    });
 
     // Adiciona o produto automaticamente assim que o código de barras completo é lido
     // (o leitor digita o código caractere a caractere; no último caractere há o match).
@@ -255,12 +282,6 @@ export default function PdvScreen({ session }: { session: AuthSession }) {
         <div
             data-theme={theme}
             className="mangora-pdv flex min-h-screen flex-col bg-pdv-bg font-[family-name:var(--font-manrope)] text-pdv-fg"
-            onKeyDown={(event) => {
-                if (event.key === "F4" && !(event.target instanceof HTMLInputElement)) {
-                    event.preventDefault();
-                    if (step === "items") goToReview();
-                }
-            }}
         >
             <PdvHeader session={session} theme={theme} onThemeChange={changeTheme} />
 
@@ -268,7 +289,7 @@ export default function PdvScreen({ session }: { session: AuthSession }) {
                 {step === "items" && (
                     <div className="grid w-full max-w-6xl flex-1 gap-4 lg:grid-cols-[1fr_400px]">
                         <section className="flex flex-col gap-4">
-                            <ScanBar value={scanInput} onChange={handleScanInput} onEnter={handleScan} onClear={() => { setScanInput(""); keepScanFocus(); }} onBlurRefocus={keepScanFocus} ref={scanRef} />
+                            <ScanBar value={scanInput} onChange={handleScanInput} onEnter={handleScan} onClear={() => { setScanInput(""); keepScanFocus(); }} ref={scanRef} />
                             <div className="flex items-center justify-between">
                                 <p className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-pdv-fg/60">
                                     {scanInput ? t("pdv.scan.resultsFor", { term: scanInput }) : t("pdv.steps.catalog")}
@@ -385,7 +406,7 @@ export default function PdvScreen({ session }: { session: AuthSession }) {
 
             <footer className="flex flex-wrap items-center justify-center gap-x-5 gap-y-1 border-t border-pdv-line bg-pdv-panel px-4 py-2 font-mono text-[10px] font-semibold text-pdv-fg/60">
                 {step === "items" ? (
-                    t("pdv.shortcuts")
+                    "F2 ou / buscar · +/− quantidade do último item · F4 avançar · Esc voltar"
                 ) : (
                     <><Kbd>{t("pdv.steps.stepOf", { step: stepIndex(step) })}</Kbd> · {stepLabel(step, t)}</>
                 )}
