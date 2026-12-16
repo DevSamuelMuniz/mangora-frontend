@@ -442,6 +442,13 @@ export default function PdvScreen({ session }: { session: AuthSession }) {
                                     </button>
                                 ))}
                             </div>
+                            {pizzaBuilderEnabled && (!builderProductIds.size || !pizzaCatalog?.sizes.length || !pizzaCatalog?.flavors.length) && (
+                                <div className="rounded-2xl border border-pdv-gold/50 bg-pdv-gold/10 px-4 py-3 text-sm text-pdv-fg">
+                                    <p className="font-black">Montador de pizza ainda não configurado</p>
+                                    <p className="mt-1 text-pdv-fg/70">Cadastre tamanhos e sabores e marque um produto como pizza montável para vender meio a meio, com borda e observações aqui no PDV.</p>
+                                    <a href="/produtos" className="mt-2 inline-block font-black text-orange underline">Configurar montador em Produtos</a>
+                                </div>
+                            )}
                             <ProductGrid products={availableProducts} favorites={favorites} loading={loadingOptions} cartCounts={cartCounts} builderProductIds={builderProductIds} onAdd={addProduct} onChangeQuantity={changeQuantity} />
                         </section>
                         <aside className="flex flex-col gap-4">
