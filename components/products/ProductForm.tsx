@@ -72,6 +72,7 @@ export default function ProductForm({ productId }: { productId?: string }) {
       minimumStock,
       trackStock: true,
       active: formData.get("status") === "active",
+      sellableInPos: formData.get("sellableInPos") === "on",
       barcode: optional("barcode"),
       description: optional("description"),
       imageUrl: optional("imageUrl"),
@@ -196,6 +197,22 @@ export default function ProductForm({ productId }: { productId?: string }) {
               <input id="imageUrl" name="imageUrl" type="url" defaultValue={product?.imageUrl ?? ""} placeholder={t("products.form.fields.imagePlaceholder")} className={inputClassName} />
             </Field>
           </div>
+        </div>
+
+        <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
+          <label className="flex cursor-pointer items-center justify-between gap-4">
+            <span>
+              <span className="block text-sm font-bold text-slate-950">Vendável no PDV</span>
+              <span className="mt-0.5 block text-[11px] leading-4 text-slate-500">
+                Desligue para insumo de uso interno (mussarela, caixa de pizza, embalagem): ele continua no estoque, mas some da grade do caixa e não pode ser vendido por engano.
+              </span>
+            </span>
+            <span className="relative shrink-0">
+              <input type="checkbox" name="sellableInPos" defaultChecked={product?.sellableInPos ?? true} className="peer sr-only" />
+              <span className="block h-7 w-12 rounded-full bg-slate-200 peer-checked:bg-orange-600" />
+              <span className="absolute left-1 top-1 size-5 rounded-full bg-white shadow-sm transition peer-checked:translate-x-5" />
+            </span>
+          </label>
         </div>
 
         <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
