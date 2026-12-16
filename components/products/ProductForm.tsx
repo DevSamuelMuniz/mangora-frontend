@@ -76,7 +76,9 @@ export default function ProductForm({ productId }: { productId?: string }) {
       categoryId,
       price,
       minimumStock,
-      trackStock: true,
+      // Preserva o controle de estoque existente: editar não religa
+      // controle de item que não controla (serviço/montada).
+      trackStock: product?.trackStock ?? true,
       active: formData.get("status") === "active",
       sellableInPos: formData.get("sellableInPos") === "on",
       ...(pizzaBuilderEnabled && {
