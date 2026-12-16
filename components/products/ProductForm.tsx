@@ -14,6 +14,8 @@ import {
 
 import type { ProductInput } from "@/types/product";
 import { useProductForm, useSaveProduct } from "@/features/products/hooks/useProducts";
+import { useCompanySettings } from "@/features/settings/hooks/useSettings";
+import { normalizeSegment, resolveModules } from "@/lib/segments";
 
 export default function ProductForm({ productId }: { productId?: string }) {
   const t = useT();
@@ -21,6 +23,10 @@ export default function ProductForm({ productId }: { productId?: string }) {
   const editing = Boolean(productId);
   const { data: formData, isLoading: loadingProduct, error: loadError } = useProductForm(productId ?? null);
   const saveProduct = useSaveProduct();
+  const { data: company } = useCompanySettings();
+  const segment = normalizeSegment(company?.presetSegment ?? company?.segment);
+  const pizzaBuilderEnabled =
+    segment === "RESTAURANT" && resolveModules(segment, company?.modules).has("pizzaBuilder");
   const loading = saveProduct.isPending;
   const categories = formData?.categories ?? [];
   const product = formData?.product ?? null;
@@ -73,6 +79,9 @@ export default function ProductForm({ productId }: { productId?: string }) {
       trackStock: true,
       active: formData.get("status") === "active",
       sellableInPos: formData.get("sellableInPos") === "on",
+      ...(pizzaBuilderEnabled && {
+        builderKind: formData.get("builderKind") === "on" ? ("PIZZA" as const) : null,
+      }),
       barcode: optional("barcode"),
       description: optional("description"),
       imageUrl: optional("imageUrl"),
@@ -214,6 +223,26 @@ export default function ProductForm({ productId }: { productId?: string }) {
             </span>
           </label>
         </div>
+
+        {pizzaBuilderEnabled && (
+          <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
+            <label className="flex cursor-pointer items-center justify-between gap-4">
+              <span>
+                <span className="block text-sm font-bold text-slate-950">Pizza montada (abre o montador no PDV)</span>
+                <span className="mt-0.5 block text-[11px] leading-4 text-slate-500">
+                  No caixa, tocar neste produto abre tamanho, sabor(es) inteira/meio a meio, borda,
+                  adicionais e observações. O preço da venda vem do cardápio do montador
+                  (Produtos → Montador de pizza), não do preço acima, e não baixa estoque.
+                </span>
+              </span>
+              <span className="relative shrink-0">
+                <input type="checkbox" name="builderKind" defaultChecked={product?.builderKind === "PIZZA"} className="peer sr-only" />
+                <span className="block h-7 w-12 rounded-full bg-slate-200 peer-checked:bg-orange-600" />
+                <span className="absolute left-1 top-1 size-5 rounded-full bg-white shadow-sm transition peer-checked:translate-x-5" />
+              </span>
+            </label>
+          </div>
+        )}
 
         <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
           <Field label={t("products.form.fields.description")} id="description">
