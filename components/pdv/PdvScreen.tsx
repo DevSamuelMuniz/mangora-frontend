@@ -13,7 +13,7 @@ import { useCreateSale, useSaleOptions } from "@/features/sales/hooks/useSales";
 import { useCompanySettings } from "@/features/settings/hooks/useSettings";
 import { useToast } from "@/components/ui/toast";
 import { parseCurrency } from "@/lib/format";
-import { posCategories, searchPosProducts, topSellers } from "@/lib/pdv";
+import { findExactCode, posCategories, searchPosProducts, topSellers } from "@/lib/pdv";
 import { track } from "@/lib/analytics";
 import { addDaysToBrazilDateKey, brazilDateTimeToIso } from "@/lib/timezone";
 import type { PaymentMethod, Sale } from "@/types/sale";
@@ -64,8 +64,8 @@ export default function PdvScreen({ session }: { session: AuthSession }) {
         }
     }, []);
     const [cart, setCart] = useState<CartItem[]>([]);
+    // Um campo só: digitar busca ao vivo; código exato adiciona direto.
     const [scanInput, setScanInput] = useState("");
-    const [searchTerm, setSearchTerm] = useState("");
     const [category, setCategory] = useState<string>(t("pdv.review.all"));
     const [customerId, setCustomerId] = useState("");
     const [parts, setParts] = useState<PaymentPart[]>([{ method: company?.defaultPayment ?? "PIX", amount: "" }]);
@@ -102,22 +102,26 @@ export default function PdvScreen({ session }: { session: AuthSession }) {
     // Adiciona o produto automaticamente assim que o código de barras completo é lido
     // (o leitor digita o código caractere a caractere; no último caractere há o match).
     function handleScanInput(value: string) {
-        setScanInput(value);
-        const exact = products.find((product) => product.barcode && product.barcode === value.trim());
+        // Leitor de código de barras digita caractere a caractere: no código
+        // exato (barras ou SKU) o produto entra e o campo limpa, como promete
+        // o placeholder. Qualquer outro texto só filtra a grade, sem Enter.
+        const exact = findExactCode(products, value);
         if (exact) {
             addProduct(exact);
             setScanInput("");
+            return;
         }
+        setScanInput(value);
     }
 
     // Grade só com vendáveis: insumo (flag desligada ou categoria Insumos) não aparece.
     const availableProducts = useMemo(
-        () => searchPosProducts(products, searchTerm, category, allLabel),
-        [products, searchTerm, category, allLabel],
+        () => searchPosProducts(products, scanInput, category, allLabel),
+        [products, scanInput, category, allLabel],
     );
     const favorites = useMemo(
-        () => (!searchTerm && category === allLabel ? topSellers(products) : []),
-        [products, searchTerm, category, allLabel],
+        () => (!scanInput && category === allLabel ? topSellers(products) : []),
+        [products, scanInput, category, allLabel],
     );
 
     const categories = useMemo(() => [allLabel, ...posCategories(products)], [products, allLabel]);
@@ -177,12 +181,16 @@ export default function PdvScreen({ session }: { session: AuthSession }) {
     function handleScan() {
         const value = scanInput.trim();
         if (!value) return;
-        const exact = products.find((product) => product.barcode && product.barcode === value);
+        const exact = findExactCode(products, value);
         if (exact) {
             addProduct(exact);
             setScanInput("");
-        } else {
-            setSearchTerm(value);
+            return;
+        }
+        // Enter com um único resultado também adiciona e limpa.
+        if (availableProducts.length === 1) {
+            addProduct(availableProducts[0]);
+            setScanInput("");
         }
     }
 
@@ -234,7 +242,6 @@ export default function PdvScreen({ session }: { session: AuthSession }) {
         setCart([]);
         setCustomerId("");
         setDiscount("0");
-        setSearchTerm("");
         setScanInput("");
         setCustomerDocument("");
         setReceivedAmount("");
@@ -261,10 +268,10 @@ export default function PdvScreen({ session }: { session: AuthSession }) {
                 {step === "items" && (
                     <div className="grid w-full max-w-6xl flex-1 gap-4 lg:grid-cols-[1fr_400px]">
                         <section className="flex flex-col gap-4">
-                            <ScanBar value={scanInput} onChange={handleScanInput} onEnter={handleScan} onClear={() => { setScanInput(""); setSearchTerm(""); keepScanFocus(); }} onBlurRefocus={keepScanFocus} ref={scanRef} />
+                            <ScanBar value={scanInput} onChange={handleScanInput} onEnter={handleScan} onClear={() => { setScanInput(""); keepScanFocus(); }} onBlurRefocus={keepScanFocus} ref={scanRef} />
                             <div className="flex items-center justify-between">
                                 <p className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-pdv-fg/60">
-                                    {searchTerm ? t("pdv.scan.resultsFor", { term: searchTerm }) : t("pdv.steps.catalog")}
+                                    {scanInput ? t("pdv.scan.resultsFor", { term: scanInput }) : t("pdv.steps.catalog")}
                                 </p>
                                 <span className="rounded-full bg-pdv-line px-2.5 py-1 font-mono text-[10px] font-bold text-pdv-fg/60">{availableProducts.length} produto(s)</span>
                             </div>
