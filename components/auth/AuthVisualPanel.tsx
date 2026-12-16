@@ -19,7 +19,7 @@ function buildContent(t: (key: string) => string) { return {
   register: {
     eyebrow: t("publicUi.auth.trialBadge"),
     title: t("publicUi.auth.trialNote"),
-    copy: "Use vendas, estoque, clientes e financeiro por 7 dias. Depois, continue no Free ou escolha o plano que fizer sentido.",
+    copy: "Use vendas, estoque, clientes e financeiro por 7 dias grátis, sem cartão, em qualquer plano. Depois, escolha Start, Business ou Premium para continuar.",
     pose: "wave" as const,
     label: t("publicUi.auth.visualLabel"),
     note: t("publicUi.auth.trialContinuation"),

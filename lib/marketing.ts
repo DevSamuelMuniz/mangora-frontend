@@ -49,6 +49,6 @@ export const christmasPreset: LandingConfig = {
   bannerText: "25% de desconto em todos os planos pagos por 3 meses",
   discountPercent: 25, discountMonths: 3,
   eligiblePlans: ["START", "BUSINESS", "PREMIUM"],
-  commercialRules: "Oferta nos planos Start, Business e Premium. Free continua grátis; Enterprise sob consulta. Após 3 meses, o valor regular do plano volta a ser cobrado.",
+  commercialRules: "Oferta nos planos Start, Business e Premium, sobre a mensalidade, além dos 7 dias grátis sem cartão de todos os planos. Enterprise sob consulta. Após 3 meses, o valor regular do plano volta a ser cobrado.",
   startsAt: null, endsAt: null,
 };

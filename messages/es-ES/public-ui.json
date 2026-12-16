@@ -2,10 +2,10 @@
   "auth": {
     "welcome": "Qué bueno verte de nuevo.",
     "welcomeReady": "Todo listo para otro día de negocio.",
-    "trialBadge": "Start por 7 días · sin tarjeta",
+    "trialBadge": "7 días gratis · sin tarjeta",
     "trialNote": "Siete días para cambiar tu rutina.",
-    "trialContinuation": "Hoy empiezas. El Free continúa después de la prueba.",
-    "freeBadge": "Free sin fecha de fin",
+    "trialContinuation": "Hoy empiezas: 7 días gratis, sin tarjeta.",
+    "freeBadge": "7 días gratis sin tarjeta",
     "visualLabel": "Mascota Mangora dando la bienvenida al registro",
     "visualLabelReady": "Mascota Mangora lista para empezar",
     "features": {

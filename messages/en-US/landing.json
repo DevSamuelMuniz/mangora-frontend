@@ -8,7 +8,7 @@
     "segments": "Segments",
     "beforeStart": "Before you start",
     "login": "Sign in",
-    "startFree": "Start on Free",
+    "startFree": "Start free",
     "startTrial": "Try 7 days free",
     "test": "Try it",
     "trialChip": "7 days free"
@@ -87,20 +87,20 @@
     "tag": "Plans without a maze",
     "title": "Start at the right size.",
     "imageLabel": "Mangora mascot giving a thumbs up",
-    "freePrice": "Free",
+    "freePrice": "7 days free",
     "featured": "To grow",
-    "billingNote": "No charge is made during the trial. On day 8 your account continues on Free; you only pay if you choose another plan.",
-    "copy": "Try the Start features free for 7 days. Then continue on Free or choose the plan that fits your operation.",
+    "billingNote": "Start, Business and Premium begin with 7 days free, no card. After the trial, to continue, you choose a plan and confirm payment — no automatic charge.",
+    "copy": "Every plan begins with 7 days free, no card. Afterwards, the monthly price of the plan you choose applies.",
     "perMonth": "/month"
   },
   "faq": {
     "card": {
       "question": "Do I need to enter my card?",
-      "answer": "No. You create your account and start the 7-day Start trial without entering a credit card."
+      "answer": "No. You create your account and start 7 days free on any plan, without entering a credit card."
     },
     "afterTrial": {
       "question": "What happens after the 7 days?",
-      "answer": "Your account continues on the Free plan, with that plan's features and limits. To keep using paid features, choose a plan whenever you want."
+      "answer": "The 7 free days end and, to keep using Mangora, you choose Start, Business or Premium and confirm payment. With no card in the trial there is no automatic charge; your data stays saved."
     },
     "install": {
       "question": "Do I need to install any software?",
@@ -174,7 +174,7 @@
     "offer": "On every self-service paid plan",
     "period": "For the first {months} months",
     "cta": "See discounted plans",
-    "automatic": "Applied automatically, no coupon. Regular prices after {months} months. Free stays free. Contact sales for Enterprise.",
+    "automatic": "Applied automatically, no coupon, to the monthly price. Regular prices after {months} months. Every plan includes 7 days free, no card. Contact sales for Enterprise.",
     "regular": "Then: {price}/month",
     "pricePeriod": "for {months} months",
     "unavailable": "Check the current price at checkout.",

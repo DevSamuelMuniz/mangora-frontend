@@ -8,7 +8,7 @@
     "segments": "Segmentos",
     "beforeStart": "Antes de empezar",
     "login": "Entrar",
-    "startFree": "Empezar en Free",
+    "startFree": "Empezar gratis",
     "startTrial": "Probar 7 días gratis",
     "test": "Probar",
     "trialChip": "7 días gratis"
@@ -87,20 +87,20 @@
     "tag": "Planes sin laberinto",
     "title": "Empieza del tamaño correcto.",
     "imageLabel": "Mascota Mangora haciendo un gesto positivo",
-    "freePrice": "Gratis",
+    "freePrice": "7 días gratis",
     "featured": "Para crecer",
-    "billingNote": "No se hace ningún cobro durante la prueba. El día 8 tu cuenta continúa en Free; solo pagas si eliges otro plan.",
-    "copy": "Prueba los recursos de Start gratis 7 días. Después, continúa en Free o elige el plan que encaje con tu operación.",
+    "billingNote": "Start, Business y Premium empiezan con 7 días gratis sin tarjeta. Después de la prueba, para continuar, eliges un plan y confirmas el pago — sin cobro automático.",
+    "copy": "Cualquier plan empieza con 7 días gratis sin tarjeta. Después, vale la mensualidad del plan que elijas.",
     "perMonth": "/mes"
   },
   "faq": {
     "card": {
       "question": "¿Tengo que indicar mi tarjeta?",
-      "answer": "No. Creas tu cuenta y empiezas los 7 días de experiencia Start sin indicar tarjeta de crédito."
+      "answer": "No. Creas tu cuenta y empiezas los 7 días gratis, sin indicar tarjeta, en cualquier plan de crédito."
     },
     "afterTrial": {
       "question": "¿Qué pasa después de los 7 días?",
-      "answer": "Tu cuenta continúa en el plan Free, con los recursos y límites de ese plan. Para seguir usando recursos de pago, elige un plan cuando quieras."
+      "answer": "Terminan los 7 días gratis y, para seguir usando Mangora, eliges Start, Business o Premium y confirmas el pago. Sin tarjeta en la prueba no hay cobro automático; tus datos quedan guardados."
     },
     "install": {
       "question": "¿Tengo que instalar algún programa?",
@@ -174,7 +174,7 @@
     "offer": "En todos los planes de pago online",
     "period": "Los primeros {months} meses",
     "cta": "Ver planes con descuento",
-    "automatic": "Oferta automática, sin cupón. Después de {months} meses, precio normal. Free sigue gratis. Enterprise bajo consulta.",
+    "automatic": "Oferta automática, sin cupón, sobre la mensualidad. Precio normal después de {months} meses. Todos los planes tienen 7 días gratis sin tarjeta. Enterprise bajo consulta.",
     "regular": "Después: {price}/mes",
     "pricePeriod": "por {months} meses",
     "unavailable": "Consulta el precio actualizado al contratar.",
