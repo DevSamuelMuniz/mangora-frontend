@@ -18,11 +18,11 @@ export default function LandingPricing({ copy, campaign, locale }: { copy: Landi
       {plan.featured && <span className="lp2-plan__badge">{copy.recommended}</span>}<h3>{plan.name}</h3><p className="lp2-plan__description">{plan.description}</p>
       <div className="lp2-plan__price"><RegionalPlanPrice planCode={plan.id.toUpperCase()} fallback={formatCatalogPrice(Number(plan.price) * 100)} fallbackAmountCents={Number(plan.price) * 100} promotion={active && eligible.includes(plan.id.toUpperCase()) && campaign ? { percent: campaign.discountPercent, months: campaign.discountMonths } : null} />{plan.id !== "free" && <span>{copy.month}</span>}</div>
       <Link href="/cadastro" data-plan={plan.id} className={`lp2-button ${plan.featured ? "" : "lp2-button--outline"}`}>{plan.id === "free" ? copy.free : copy.start}<ArrowRight aria-hidden="true" className="size-4" /></Link>
-      <ul>{plan.features.filter(feature => !/R\$/.test(feature)).slice(0, 5).map(feature => <li key={feature}><Check aria-hidden="true" className="size-4" />{feature}</li>)}</ul>
+      <ul>{plan.features.map(feature => <li key={feature}><Check aria-hidden="true" className="size-4" />{feature}</li>)}</ul>
     </article>)}</div>
     <p className="lp2-pricing__note">{copy.unit}</p>
     {active && campaign && <p className="lp2-campaign-terms">{copy.terms.replace("{months}", String(campaign.discountMonths))}{campaign.commercialRules && <span className="block">{campaign.commercialRules}</span>}</p>}
-    <details className="lp2-comparison"><summary>{copy.compare}</summary><div>{plans.map(plan => <article key={plan.id}><h3>{plan.name}</h3><ul>{plan.features.filter(feature => !/R\$/.test(feature)).map(feature => <li key={feature}>{feature}</li>)}</ul></article>)}</div></details>
+    <details className="lp2-comparison"><summary>{copy.compare}</summary><div>{plans.map(plan => <article key={plan.id}><h3>{plan.name}</h3><ul>{plan.features.map(feature => <li key={feature}>{feature}</li>)}</ul></article>)}</div></details>
     <aside className="lp2-enterprise"><div><h3>{copy.enterprise}</h3><p>{copy.enterpriseCopy}</p><span className="sr-only">{subscriptionPlans.find(plan => plan.id === "enterprise")?.name}</span></div><a href={WHATSAPP_URL} target="_blank" rel="noopener noreferrer" className="lp2-text-link">{copy.contact}<ArrowRight aria-hidden="true" className="size-4" /></a></aside>
     <p className="lp2-pricing__note">{copy.note}</p>
   </div></section>;
