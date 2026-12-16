@@ -10,18 +10,24 @@ import type { Product } from "@/types/product";
 
 export type CartItem = { product: Product; quantity: number };
 
+export type DiscountMode = "percent" | "amount";
+
 type CartPanelProps = {
     cart: CartItem[];
     subtotal: number;
     discountValue: number;
-    maxDiscount: number;
+    /** Percentual máximo permitido; null enquanto carrega (não pisca "máx. 100%"). */
+    maxDiscount: number | null;
     total: number;
+    discountMode: DiscountMode;
+    discountInput: string;
+    onDiscountMode: (mode: DiscountMode) => void;
     onQuantity: (productId: string, delta: number) => void;
     onDiscount: (value: string) => void;
 };
 
 /** Carrinho do terminal: itens + totais sobre a barra creme tipo "recibo". */
-export default function CartPanel({ cart, subtotal, discountValue, maxDiscount, total, onQuantity, onDiscount }: CartPanelProps) {
+export default function CartPanel({ cart, subtotal, discountValue, maxDiscount, total, discountMode, discountInput, onDiscountMode, onQuantity, onDiscount }: CartPanelProps) {
   const { formatCurrency } = useFormatters();
     const itemCount = cart.reduce((sum, item) => sum + item.quantity, 0);
 
@@ -68,17 +74,37 @@ export default function CartPanel({ cart, subtotal, discountValue, maxDiscount, 
                     <span>{t("pdv.cart.subtotal")}</span><span>{formatCurrency(subtotal)}</span>
                 </div>
                 <div className="mt-1 flex items-center justify-between gap-3 font-mono text-xs text-ink/70">
-                    <span>{t("pdv.cart.discountMax", { max: maxDiscount })}</span>
-                    <input
-                        type="number"
-                        min={0}
-                        max={maxDiscount}
-                        step="0.5"
-                        value={discountValue || ""}
-                        onChange={(event) => onDiscount(event.target.value)}
-                        placeholder="0"
-                        className="h-8 w-20 rounded-lg border border-ink/15 bg-white px-2 text-right font-mono text-sm font-bold text-ink outline-none focus:border-orange"
-                    />
+                    <span>
+                        Desconto
+                        {discountValue > 0 && <span className="font-bold text-ink"> −{formatCurrency(discountValue)}</span>}
+                        {maxDiscount !== null && maxDiscount < 100 && <span className="text-ink/40"> (máx. {maxDiscount}%)</span>}
+                    </span>
+                    <span className="flex items-center gap-1.5">
+                        <span className="flex overflow-hidden rounded-lg border border-ink/15 bg-white" role="radiogroup" aria-label="Tipo de desconto">
+                            {(["percent", "amount"] as DiscountMode[]).map((mode) => (
+                                <button
+                                    key={mode}
+                                    type="button"
+                                    role="radio"
+                                    aria-checked={discountMode === mode}
+                                    onClick={() => onDiscountMode(mode)}
+                                    className={`h-8 px-2.5 font-mono text-xs font-black transition ${discountMode === mode ? "bg-orange text-white" : "text-ink/60 hover:bg-ink/5"}`}
+                                >
+                                    {mode === "percent" ? "%" : "R$"}
+                                </button>
+                            ))}
+                        </span>
+                        <input
+                            type="text"
+                            inputMode="decimal"
+                            value={discountInput}
+                            onChange={(event) => onDiscount(event.target.value.replace(/[^\d,.]/g, "").slice(0, 8))}
+                            onFocus={(event) => event.target.select()}
+                            placeholder="0"
+                            aria-label={discountMode === "percent" ? "Desconto em percentual" : "Desconto em reais"}
+                            className="h-8 w-20 rounded-lg border border-ink/15 bg-white px-2 text-right font-mono text-sm font-bold text-ink outline-none focus:border-orange"
+                        />
+                    </span>
                 </div>
                 <div className="mt-2 flex items-end justify-between gap-2 border-t-2 border-ink/15 pt-2">
                     <span className="font-[family-name:var(--font-bricolage)] text-sm font-black uppercase tracking-wide text-ink/80">{t("pdv.cart.total")}</span>

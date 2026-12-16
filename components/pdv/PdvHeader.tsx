@@ -28,7 +28,7 @@ const THEMES: { id: PdvTheme; label: string; icon: typeof Moon }[] = [
 export default function PdvHeader({ session, theme, onThemeChange }: { session: AuthSession; theme: PdvTheme; onThemeChange: (theme: PdvTheme) => void }) {
   const { formatDateLong, formatTime } = useFormatters();
     const { data: company } = useCompanySettings();
-    const { data: registerOverview } = useCashRegister();
+    const { data: registerOverview, isLoading: registerLoading } = useCashRegister();
     const register = registerOverview?.register ?? null;
     const [isFullscreen, setIsFullscreen] = useState(false);
     const [themeOpen, setThemeOpen] = useState(false);
@@ -88,10 +88,15 @@ export default function PdvHeader({ session, theme, onThemeChange }: { session: 
                     <p className="font-mono text-[10px] text-pdv-fg/80">{dateLabel}</p>
                     <p className="font-[family-name:var(--font-bricolage)] text-lg font-black leading-none text-pdv-fg">{timeLabel}</p>
                 </div>
-                <div className={`hidden rounded-xl px-4 py-2 text-right sm:block ${register?.status === "OPEN" ? "bg-pdv-ok/15 text-pdv-ok" : "bg-pdv-warn/15 text-pdv-warn"}`}>
+                {/* Selo do caixa clicável; carregando não pisca "Fechado". */}
+                <Link
+                    href="/caixa"
+                    aria-label="Abrir o caixa"
+                    className={`hidden rounded-xl px-4 py-2 text-right transition hover:brightness-125 sm:block ${registerLoading ? "bg-pdv-line text-pdv-fg/60" : register?.status === "OPEN" ? "bg-pdv-ok/15 text-pdv-ok" : "bg-pdv-warn/15 text-pdv-warn"}`}
+                >
                     <p className="font-mono text-[10px] text-pdv-fg/80">{t("pdv.cashRegister")}</p>
-                    <p className="text-sm font-black">{register?.status === "OPEN" ? t("pdv.register.open", { name: register.openedByName }) : t("pdv.cashClosed")}</p>
-                </div>
+                    <p className="text-sm font-black">{registerLoading ? "Carregando…" : register?.status === "OPEN" ? t("pdv.register.open", { name: register.openedByName }) : t("pdv.cashClosed")}</p>
+                </Link>
 
                 <div className="relative" ref={themeRef}>
                     <button
