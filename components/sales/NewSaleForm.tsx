@@ -53,10 +53,16 @@ export default function NewSaleForm() {
 
   const errorMessage = error || (optionsError instanceof Error ? optionsError.message : "");
 
+  // Pizza montada exige composição e o backend rejeita sem ela: fora da
+  // venda manual, montada é lançada pelo PDV.
+  const builderProducts = useMemo(
+    () => products.filter((product) => product.active && product.builderKind === "PIZZA"),
+    [products],
+  );
   const availableProducts = useMemo(() => {
     const normalizedSearch = search.trim().toLocaleLowerCase("pt-BR");
     return products
-      .filter((product) => product.active && (!product.trackStock || product.stock - product.reservedStock > 0))
+      .filter((product) => product.active && product.builderKind !== "PIZZA" && (!product.trackStock || product.stock - product.reservedStock > 0))
       .filter((product) => !normalizedSearch || `${product.name} ${product.sku}`.toLocaleLowerCase("pt-BR").includes(normalizedSearch));
   }, [products, search]);
 
@@ -148,6 +154,7 @@ export default function NewSaleForm() {
               <div><h2 className="text-sm font-bold text-slate-950">{t("forms.sale.selectProducts")}</h2><p className="mt-0.5 text-[10px] text-slate-400">{t("forms.sale.searchHint")}</p></div>
             </div>
 
+            {builderProducts.length > 0 && <p className="mt-4 rounded-xl bg-amber-50 px-3 py-2 text-[11px] font-semibold text-amber-800">Pizza montada ({builderProducts.map((product) => product.name).join(", ")}) é lançada pelo PDV, onde tamanho, meio a meio, borda e observação são escolhidos.</p>}
             <label className="relative mt-4 block">
               <span className="sr-only">Buscar produtos para venda</span>
               <Search className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-slate-400" />
