@@ -41,6 +41,7 @@ import { useT } from "@/i18n/provider";
 import { can } from "@/lib/permissions";
 import { isSystemAdminEmail } from "@/lib/auth/system-admin";
 import { useSwitchCompany, useUnitGroup } from "@/features/units/hooks/useUnits";
+import { useCompanySettings } from "@/features/settings/hooks/useSettings";
 import { getSegmentPreset, isNavItemVisible, normalizeSegment, resolveModules, segmentLabel, sortByPresetOrder } from "@/lib/segments";
 import { SEGMENT_ICONS } from "@/components/segments/segmentIcons";
 
@@ -139,9 +140,12 @@ export default function Sidebar({
   const [openGroups, setOpenGroups] = useState<Record<string, boolean>>(() => Object.fromEntries(navigationGroups.map((group) => [group.key, group.items.some((item) => pathname === item.href || pathname.startsWith(item.href + "/"))])));
   // Fundação adaptável: segmento define menu, ordem e vocabulário;
   // módulo oculto some do menu (o dado continua existindo).
-  const segment = normalizeSegment(session.company.presetSegment ?? session.company.segment);
+  // Sessão não traz presetSegment/modules: menu segue a configuração atual
+  // da loja (override do dono esconde/mostra módulo); sessão é fallback.
+  const { data: companySettings } = useCompanySettings();
+  const segment = normalizeSegment(companySettings?.presetSegment ?? companySettings?.segment ?? session.company.presetSegment ?? session.company.segment);
   const preset = getSegmentPreset(segment);
-  const modules = resolveModules(segment, session.company.modules);
+  const modules = resolveModules(segment, companySettings?.modules ?? session.company.modules);
   const SegmentIcon = SEGMENT_ICONS[segment];
   const itemLabel = (key: string) => segmentLabel(preset, key, key === "pos" ? "PDV" : t(`navigation.items.${key}`));
   const visibleNavigationGroups = sortByPresetOrder(
