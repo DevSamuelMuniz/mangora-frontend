@@ -42,7 +42,12 @@ export default function DoneStep({ sale, company, received, change, onFinish }: 
         printLock.current = true;
         setPrinting(true); setPrintFailed(false); setPrintMessage("");
         try {
-            const result = await submitPrintJob({ kind: "receipt", sale, company, change: changeInfo, mode }, { scope, automatic, pdfOnly });
+            const result = await Promise.race([
+                submitPrintJob({ kind: "receipt", sale, company, change: changeInfo, mode }, { scope, automatic, pdfOnly }),
+                new Promise<never>((_, reject) =>
+                    setTimeout(() => reject(new Error("print-timeout")), 10_000),
+                ),
+            ]);
             const message = printResultMessage(t, result);
             if (message) setPrintMessage(message);
         } catch (cause) {

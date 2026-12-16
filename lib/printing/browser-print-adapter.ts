@@ -60,7 +60,10 @@ function openPrintDialog(pages: PrintPage[]): Promise<void> {
       try {
         const printWindow = frame.contentWindow;
         if (!printWindow) throw new Error("Missing print window");
-        await frame.contentDocument?.fonts?.ready;
+        await Promise.race([
+          frame.contentDocument?.fonts?.ready ?? Promise.resolve(),
+          new Promise((resolve) => setTimeout(resolve, 3_000)),
+        ]);
         if (!frame.isConnected) return;
         // Resolve layout before the browser takes its print snapshot.
         frame.contentDocument?.body.getBoundingClientRect();
