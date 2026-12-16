@@ -11,8 +11,8 @@ import ModalDialog from "@/components/ui/ModalDialog";
 /**
  * Reage ao 403 `PLAN_LIMIT_EXCEEDED` do backend (disparado por
  * `lib/api/client.ts`): a sessão está acima do limite do plano atual — ex.:
- * 2º funcionário ou 2ª loja depois que o trial venceu e a conta caiu para o
- * Free. Explica sem apagar nada e oferece o upgrade; quem não é proprietário
+ * 2º funcionário ou 2ª loja depois que os 7 dias grátis venceram sem
+ * assinatura. Explica sem apagar nada e oferece o upgrade; quem não é proprietário
  * é orientado a pedir ao dono. Rotas de assinatura não exibem o modal para
  * não atrapalhar o próprio upgrade.
  */

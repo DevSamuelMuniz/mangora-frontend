@@ -108,8 +108,8 @@ export async function apiRequest<T>(path: string, init?: RequestInit): Promise<T
       window.dispatchEvent(new Event("mangora:subscription-payment-required"));
     }
     if (response.status === 403 && payload.code === "PLAN_LIMIT_EXCEEDED" && typeof window !== "undefined") {
-      // Recurso acima do limite do plano atual (ex.: trial encerrado e a conta
-      // caiu para o Free): o modal global explica e oferece o upgrade.
+      // Recurso acima do limite do plano atual (ex.: 7 dias grátis encerrados
+      // sem assinatura): o modal global explica e oferece o upgrade.
       const detail = Array.isArray(payload.message) ? payload.message.join(" ") : payload.message;
       window.dispatchEvent(new CustomEvent("mangora:plan-limit-exceeded", { detail }));
     }
