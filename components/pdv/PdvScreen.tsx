@@ -8,7 +8,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useT } from "@/i18n/provider";
 import { ArrowLeft, Eraser, X } from "lucide-react";
 
-import { useCreateSale, useSaleOptions } from "@/features/sales/hooks/useSales";
+import { useCreateSale, usePosOptions } from "@/features/sales/hooks/useSales";
 import { useCompanySettings } from "@/features/settings/hooks/useSettings";
 import { useToast } from "@/components/ui/toast";
 import { parseCurrency } from "@/lib/format";
@@ -43,7 +43,7 @@ export default function PdvScreen({ session }: { session: AuthSession }) {
     const { formatCurrency } = useFormatters();
     const t = useT();
     const allLabel = t("pdv.review.all");
-    const { data: options, isLoading: loadingOptions } = useSaleOptions();
+    const { data: options, isLoading: loadingOptions } = usePosOptions();
     const createSale = useCreateSale();
     const toast = useToast();
     const { data: company } = useCompanySettings();
