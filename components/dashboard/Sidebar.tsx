@@ -136,6 +136,10 @@ export default function Sidebar({
   const switchCompany = useSwitchCompany();
   const [companyOpen, setCompanyOpen] = useState(false);
   const units = group?.units ?? [];
+  // Cabeçalho segue a unidade atual do grupo (refetch após trocar de loja),
+  // não só a sessão renderizada no servidor, que só muda no reload.
+  const currentTradeName =
+    units.find((unit) => unit.current)?.company.tradeName ?? session.company.tradeName;
   const [switching, setSwitching] = useState("");
   const [openGroups, setOpenGroups] = useState<Record<string, boolean>>(() => Object.fromEntries(navigationGroups.map((group) => [group.key, group.items.some((item) => pathname === item.href || pathname.startsWith(item.href + "/"))])));
   // Fundação adaptável: segmento define menu, ordem e vocabulário;
@@ -233,7 +237,7 @@ export default function Sidebar({
 
             <div className="min-w-0 flex-1">
               <p className="truncate text-xs font-bold text-slate-800">
-                {session.company.tradeName}
+                {currentTradeName}
               </p>
               <p className="truncate text-[10px] text-slate-400">
                 {preset.label} · {roleLabels[session.membership.role]}
@@ -254,7 +258,7 @@ export default function Sidebar({
                   Empresa atual
                 </p>
                 <p className="mt-1 text-xs font-black text-slate-800">
-                  {session.company.tradeName}
+                  {currentTradeName}
                 </p>
               </div>
               {units.map((unit) => <button key={unit.membershipId} type="button" role="menuitem" disabled={Boolean(switching)} onClick={() => void switchUnit(unit.membershipId)} className={`flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-[11px] font-semibold transition ${unit.current ? "bg-orange-50 text-orange-700" : "text-slate-600 hover:bg-slate-50"}`}><span className={`size-2 rounded-full ${unit.current ? "bg-orange-500" : "bg-slate-300"}`} /><span className="min-w-0 flex-1 truncate">{unit.company.unitCode ? `${unit.company.unitCode} · ` : ""}{unit.company.tradeName}</span>{switching === unit.membershipId && <span className="text-[9px]">Trocando...</span>}</button>)}
