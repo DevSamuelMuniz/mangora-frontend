@@ -13,6 +13,7 @@ import { useCreateSale, useSaleOptions } from "@/features/sales/hooks/useSales";
 import { useCompanySettings } from "@/features/settings/hooks/useSettings";
 import { useToast } from "@/components/ui/toast";
 import { parseCurrency } from "@/lib/format";
+import { posCategories, searchPosProducts, topSellers } from "@/lib/pdv";
 import { track } from "@/lib/analytics";
 import { addDaysToBrazilDateKey, brazilDateTimeToIso } from "@/lib/timezone";
 import type { PaymentMethod, Sale } from "@/types/sale";
@@ -109,20 +110,17 @@ export default function PdvScreen({ session }: { session: AuthSession }) {
         }
     }
 
-    const availableProducts = useMemo(() => {
-        const query = searchTerm.trim().toLocaleLowerCase("pt-BR");
-        return products
-            .filter((product) => product.active && (!product.trackStock || product.stock - product.reservedStock > 0))
-            .filter((product) => category === allLabel || product.category === category)
-            .filter(
-                (product) =>
-                    !query ||
-                    `${product.name} ${product.sku ?? ""} ${product.barcode ?? ""}`.toLocaleLowerCase("pt-BR").includes(query),
-            )
-            .slice(0, 40);
-    }, [products, searchTerm, category, allLabel]);
+    // Grade só com vendáveis: insumo (flag desligada ou categoria Insumos) não aparece.
+    const availableProducts = useMemo(
+        () => searchPosProducts(products, searchTerm, category, allLabel),
+        [products, searchTerm, category, allLabel],
+    );
+    const favorites = useMemo(
+        () => (!searchTerm && category === allLabel ? topSellers(products) : []),
+        [products, searchTerm, category, allLabel],
+    );
 
-    const categories = useMemo(() => [allLabel, ...new Set(products.map((product) => product.category))], [products, allLabel]);
+    const categories = useMemo(() => [allLabel, ...posCategories(products)], [products, allLabel]);
 
     const cartCounts = useMemo(
         () => Object.fromEntries(cart.map((item) => [item.product.id, item.quantity])) as Record<string, number>,
@@ -284,7 +282,7 @@ export default function PdvScreen({ session }: { session: AuthSession }) {
                                     </button>
                                 ))}
                             </div>
-                            <ProductGrid products={availableProducts} loading={loadingOptions} cartCounts={cartCounts} onAdd={addProduct} onChangeQuantity={changeQuantity} />
+                            <ProductGrid products={availableProducts} favorites={favorites} loading={loadingOptions} cartCounts={cartCounts} onAdd={addProduct} onChangeQuantity={changeQuantity} />
                         </section>
                         <aside className="flex flex-col gap-4">
                             <CartPanel
