@@ -14,6 +14,7 @@ import {
   useUpdateHalfPriceRule,
 } from "@/features/pizza-builder/hooks/usePizzaBuilder";
 import { normalizeSegment, resolveModules } from "@/lib/segments";
+import { parseCurrency } from "@/lib/format";
 import type { HalfPriceRule, PizzaSizePrice } from "@/types/pizza-builder";
 
 /**
@@ -54,7 +55,7 @@ export default function PizzaCatalogSettings() {
 
   const priceInputs = (form: FormData): PizzaSizePrice[] =>
     (catalog?.sizes ?? [])
-      .map((size) => ({ sizeId: size.id, price: Number(form.get(`price-${size.id}`)) }))
+      .map((size) => ({ sizeId: size.id, price: parseCurrency(String(form.get(`price-${size.id}`) ?? "")) }))
       .filter((item) => Number.isFinite(item.price) && item.price >= 0 && String(form.get(`price-${item.sizeId}`) ?? "") !== "");
 
   function submitSize(event: FormEvent<HTMLFormElement>) {
@@ -94,7 +95,7 @@ export default function PizzaCatalogSettings() {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
     const name = String(form.get("name") ?? "").trim();
-    const price = Number(form.get("price"));
+    const price = parseCurrency(String(form.get("price") ?? ""));
     if (name.length < 2 || !Number.isFinite(price) || price < 0) return;
     void run(
       () =>
@@ -221,7 +222,7 @@ export default function PizzaCatalogSettings() {
                           {size.name}
                           <input
                             name={`price-${size.id}`}
-                            type="number" min="0" step="0.01"
+                            type="text" inputMode="decimal"
                             defaultValue={flavor.prices.find((price) => price.sizeId === size.id)?.price ?? ""}
                             aria-label={`Preço de ${flavor.name} no tamanho ${size.name}`}
                             className={`${inputClass} mt-1 block w-24`}
@@ -239,7 +240,7 @@ export default function PizzaCatalogSettings() {
                 {catalog.sizes.filter((size) => size.active).map((size) => (
                   <label key={size.id} className="text-[11px] font-bold text-slate-600">
                     {size.name}
-                    <input name={`price-${size.id}`} type="number" min="0" step="0.01" aria-label={`Preço no tamanho ${size.name}`} className={`${inputClass} mt-1 block w-24`} />
+                    <input name={`price-${size.id}`} type="text" inputMode="decimal" aria-label={`Preço no tamanho ${size.name}`} className={`${inputClass} mt-1 block w-24`} />
                   </label>
                 ))}
                 <button type="submit" className={buttonClass}>Adicionar sabor</button>
@@ -271,7 +272,7 @@ export default function PizzaCatalogSettings() {
                 {catalog.sizes.filter((size) => size.active).map((size) => (
                   <label key={size.id} className="text-[11px] font-bold text-slate-600">
                     {size.name}
-                    <input name={`price-${size.id}`} type="number" min="0" step="0.01" aria-label={`Preço da borda no tamanho ${size.name}`} className={`${inputClass} mt-1 block w-24`} />
+                    <input name={`price-${size.id}`} type="text" inputMode="decimal" aria-label={`Preço da borda no tamanho ${size.name}`} className={`${inputClass} mt-1 block w-24`} />
                   </label>
                 ))}
                 <button type="submit" className={buttonClass}>Adicionar borda</button>
@@ -295,7 +296,7 @@ export default function PizzaCatalogSettings() {
               </ul>
               <form onSubmit={submitExtra} className="mt-2 flex flex-wrap items-center gap-2">
                 <input name="name" required minLength={2} maxLength={80} placeholder="Novo adicional" aria-label="Novo adicional" className={`${inputClass} min-w-36 flex-1`} />
-                <input name="price" required type="number" min="0" step="0.01" placeholder="Preço" aria-label="Preço do adicional" className={`${inputClass} w-24`} />
+                <input name="price" required type="text" inputMode="decimal" placeholder="Preço" aria-label="Preço do adicional" className={`${inputClass} w-24`} />
                 <label className="flex items-center gap-1.5 text-xs font-bold text-slate-600">
                   <input name="allowHalf" type="checkbox" defaultChecked className="size-4 accent-orange-600" />
                   Pode ir numa metade

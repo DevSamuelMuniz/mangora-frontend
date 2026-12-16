@@ -22,8 +22,13 @@ function useCatalogMutation<TInput, TResult>(mutationFn: (input: TInput) => Prom
   const queryClient = useQueryClient();
   return useMutation<TResult, Error, TInput>({
     mutationFn,
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: pizzaCatalogQueryKey });
+    // Refetch imediato de todas as variantes (ativa e completa): item
+    // recém-salvo aparece na lista sem esperar o staleTime vencer.
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({
+        queryKey: pizzaCatalogQueryKey,
+        refetchType: "all",
+      });
     },
   });
 }

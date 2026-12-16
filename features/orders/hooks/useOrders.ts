@@ -27,7 +27,14 @@ export function useKitchenQueue() {
     return useQuery<Order[], Error>({
         queryKey: [...ordersQueryKey, "kitchen"],
         queryFn: () => apiRequest<Order[]>("/orders/kitchen"),
+        // KDS fica aberto no pico, muitas vezes sem foco: polling roda em
+        // segundo plano e foco/montagem sempre buscam a fila atual, sem
+        // depender de reload manual para o pedido novo aparecer.
         refetchInterval: 15_000,
+        refetchIntervalInBackground: true,
+        refetchOnWindowFocus: "always",
+        refetchOnMount: "always",
+        staleTime: 0,
     });
 }
 

@@ -67,9 +67,11 @@ describe("parseCurrency", () => {
     it("aceita vírgula como separador decimal", () => {
         expect(parseCurrency("50,00")).toBe(50);
         expect(parseCurrency("12,34")).toBe(12.34);
+        expect(parseCurrency("39,90")).toBe(39.9);
     });
     it("aceita ponto único como decimal (50.00)", () => {
         expect(parseCurrency("50.00")).toBe(50);
+        expect(parseCurrency("39.90")).toBe(39.9);
     });
     it("remove símbolos de moeda", () => {
         expect(parseCurrency("R$ 1.234,56")).toBe(1234.56);
