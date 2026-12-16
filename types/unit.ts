@@ -8,7 +8,9 @@ export type UnitCompany = {
   legalName: string | null;
   slug: string;
   segment?: string;
+  presetSegment?: string;
   modules?: import("@/lib/segments").RawModules;
+  moduleOverrides?: Record<string, boolean>;
   status: "ACTIVE" | "SUSPENDED";
 };
 

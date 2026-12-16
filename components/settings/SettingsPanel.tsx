@@ -55,14 +55,16 @@ export default function SettingsPanel({ initialTab = "company" }: { initialTab?:
     if (activeTab === "company") {
       payload = {
         legalName: data.get("legalName"), tradeName: data.get("tradeName"), document: data.get("document"),
-        segment: data.get("segment"), email: data.get("email"), phone: data.get("phone"),
+        email: data.get("email"), phone: data.get("phone"),
         postalCode: data.get("postalCode"), street: data.get("street"), number: data.get("number"),
         city: data.get("city"), state: data.get("state"),
       };
-      // Módulos só vão no payload quando o dono alterou segmento ou algum
-      // módulo; salvar telefone/endereço não reescreve a configuração.
-      if (data.get("modulesTouched") === "1") {
-        payload.modules = MODULE_KEYS.filter((key) => data.get(`module:${key}`) === "on");
+      // segment/modules no PATCH são só do OWNER: só entram no payload
+      // quando o dono realmente alterou, como mapa parcial de módulos.
+      if (data.get("segmentTouched") === "1") payload.segment = data.get("segment");
+      const modulesPayload = String(data.get("modulesPayload") ?? "");
+      if (modulesPayload) {
+        try { payload.modules = JSON.parse(modulesPayload) as Record<string, boolean>; } catch { /* payload inválido não é enviado */ }
       }
     }
     else if (activeTab === "preferences") {
@@ -124,9 +126,10 @@ export default function SettingsPanel({ initialTab = "company" }: { initialTab?:
 
 function CompanyForm({ company }: { company: CompanySettings }) {
   const t = useT();
-  const [segment, setSegment] = useState<SegmentKey>(() => normalizeSegment(company.segment));
+  const [segment, setSegment] = useState<SegmentKey>(() => normalizeSegment(company.presetSegment ?? company.segment));
   const [segmentTouched, setSegmentTouched] = useState(false);
-  const [modules, setModules] = useState<Set<ModuleKey>>(() => resolveModules(normalizeSegment(company.segment), company.modules));
+  const [initialModules] = useState<Set<ModuleKey>>(() => resolveModules(normalizeSegment(company.presetSegment ?? company.segment), company.modules));
+  const [modules, setModules] = useState<Set<ModuleKey>>(() => new Set(initialModules));
   const [modulesTouched, setModulesTouched] = useState(false);
 
   function changeSegment(next: SegmentKey) {
@@ -149,9 +152,16 @@ function CompanyForm({ company }: { company: CompanySettings }) {
 
   return (
     <div className="space-y-5">
-      {/* Sem mexer no segmento, o valor original da loja é preservado. */}
-      <input type="hidden" name="segment" value={segmentTouched ? segment : company.segment} />
-      <input type="hidden" name="modulesTouched" value={modulesTouched ? "1" : "0"} />
+      {/* segment/modules só são enviados quando alterados (PATCH só OWNER).
+          modules vai como mapa parcial: só as chaves que mudaram; ao trocar
+          de segmento, o mapa completo do novo preset é enviado. */}
+      <input type="hidden" name="segment" value={segment} />
+      <input type="hidden" name="segmentTouched" value={segmentTouched ? "1" : "0"} />
+      <input
+        type="hidden"
+        name="modulesPayload"
+        value={modulesTouched ? JSON.stringify(Object.fromEntries(MODULE_KEYS.filter((key) => segmentTouched || modules.has(key) !== initialModules.has(key)).map((key) => [key, modules.has(key)]))) : ""}
+      />
       <div className="grid gap-4 sm:grid-cols-2">
         <Field label={t("settings.panel.company.legalName")} id="legalName"><input id="legalName" name="legalName" required minLength={2} defaultValue={company.legalName ?? ""} className={inputClass} /></Field>
         <Field label={t("settings.panel.company.tradeName")} id="tradeName"><input id="tradeName" name="tradeName" required minLength={2} defaultValue={company.tradeName} className={inputClass} /></Field>

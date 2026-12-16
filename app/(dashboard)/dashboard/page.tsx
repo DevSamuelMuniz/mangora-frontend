@@ -51,7 +51,7 @@ export default async function DashboardPage() {
                     </div>
                 </div>
 
-                <SegmentHome segment={session.company.segment} modules={session.company.modules} />
+                <SegmentHome segment={session.company.presetSegment ?? session.company.segment} modules={session.company.modules} />
 
                 <OnboardingChecklist
                     companyId={session.company.id}
@@ -106,7 +106,7 @@ export default async function DashboardPage() {
                     {dashboard.charts && <SalesChart charts={dashboard.charts} />}
 
                     <div className="grid gap-4">
-                        <QuickActions segment={session.company.segment} />
+                        <QuickActions segment={session.company.presetSegment ?? session.company.segment} />
 
                         <MetricCard
                             title={t("dashboard.metrics.customers")}

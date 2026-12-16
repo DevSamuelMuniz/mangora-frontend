@@ -7,9 +7,10 @@
  * só esconde a tela, nunca apaga dado.
  *
  * Contrato com o backend:
- * - `segment` da loja: RESTAURANT | BEAUTY | TECHNICAL_SERVICE | FASHION | MARKET.
- *   Valores legados (SALON, SNACK_BAR, TECHNICAL_ASSISTANCE, RETAIL...) são
- *   normalizados aqui; desconhecido cai em MARKET (base, sem regressão).
+ * - `presetSegment` da loja é a fonte canônica do preset (RESTAURANT | BEAUTY |
+ *   TECHNICAL_SERVICE | FASHION | MARKET); `segment` guarda o valor gravado,
+ *   que pode ser legado (SALON, SNACK_BAR, TECHNICAL_ASSISTANCE, RETAIL...).
+ *   Sem presetSegment, normalizamos o segment aqui; desconhecido cai em MARKET.
  * - `modules` efetivos da loja, quando a API entrega: lista de chaves ligadas,
  *   mapa chave->boolean ou lista de { key|module, enabled }. Quando a API ainda
  *   não entrega, derivamos do preset local sem quebrar.
@@ -72,7 +73,7 @@ const SEGMENT_ALIASES: Record<string, SegmentKey> = {
   CLOTHING: "FASHION",
   MARKET: "MARKET",
   RETAIL: "MARKET",
-  SERVICE_PROVIDER: "MARKET",
+  SERVICE_PROVIDER: "TECHNICAL_SERVICE",
   OTHER: "MARKET",
 };
 

@@ -137,7 +137,7 @@ export default function Sidebar({
   const [openGroups, setOpenGroups] = useState<Record<string, boolean>>(() => Object.fromEntries(navigationGroups.map((group) => [group.key, group.items.some((item) => pathname === item.href || pathname.startsWith(item.href + "/"))])));
   // Fundação adaptável: segmento define menu, ordem e vocabulário;
   // módulo oculto some do menu (o dado continua existindo).
-  const segment = normalizeSegment(session.company.segment);
+  const segment = normalizeSegment(session.company.presetSegment ?? session.company.segment);
   const preset = getSegmentPreset(segment);
   const modules = resolveModules(segment, session.company.modules);
   const SegmentIcon = SEGMENT_ICONS[segment];

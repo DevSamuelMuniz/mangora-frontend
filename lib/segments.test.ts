@@ -24,6 +24,8 @@ describe("normalizeSegment", () => {
     expect(normalizeSegment("BARBERSHOP")).toBe("BEAUTY");
     expect(normalizeSegment("TECHNICAL_ASSISTANCE")).toBe("TECHNICAL_SERVICE");
     expect(normalizeSegment("RETAIL")).toBe("MARKET");
+    expect(normalizeSegment("SERVICE_PROVIDER")).toBe("TECHNICAL_SERVICE");
+    expect(normalizeSegment("OTHER")).toBe("MARKET");
   });
 
   it("desconhecido ou ausente cai em MARKET, sem regressão", () => {
