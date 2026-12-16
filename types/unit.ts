@@ -7,6 +7,8 @@ export type UnitCompany = {
   tradeName: string;
   legalName: string | null;
   slug: string;
+  segment?: string;
+  modules?: import("@/lib/segments").RawModules;
   status: "ACTIVE" | "SUSPENDED";
 };
 

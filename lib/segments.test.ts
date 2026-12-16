@@ -1,0 +1,112 @@
+import { describe, expect, it } from "vitest";
+import {
+  getSegmentPreset,
+  isNavItemVisible,
+  normalizeSegment,
+  resolveModules,
+  segmentLabel,
+  sortByPresetOrder,
+} from "./segments";
+
+describe("normalizeSegment", () => {
+  it("aceita os valores canônicos do contrato", () => {
+    expect(normalizeSegment("RESTAURANT")).toBe("RESTAURANT");
+    expect(normalizeSegment("BEAUTY")).toBe("BEAUTY");
+    expect(normalizeSegment("TECHNICAL_SERVICE")).toBe("TECHNICAL_SERVICE");
+    expect(normalizeSegment("FASHION")).toBe("FASHION");
+    expect(normalizeSegment("MARKET")).toBe("MARKET");
+  });
+
+  it("normaliza valores legados do backend atual", () => {
+    expect(normalizeSegment("SNACK_BAR")).toBe("RESTAURANT");
+    expect(normalizeSegment("BAKERY")).toBe("RESTAURANT");
+    expect(normalizeSegment("SALON")).toBe("BEAUTY");
+    expect(normalizeSegment("BARBERSHOP")).toBe("BEAUTY");
+    expect(normalizeSegment("TECHNICAL_ASSISTANCE")).toBe("TECHNICAL_SERVICE");
+    expect(normalizeSegment("RETAIL")).toBe("MARKET");
+  });
+
+  it("desconhecido ou ausente cai em MARKET, sem regressão", () => {
+    expect(normalizeSegment("QUALQUER_COISA")).toBe("MARKET");
+    expect(normalizeSegment(null)).toBe("MARKET");
+    expect(normalizeSegment(undefined)).toBe("MARKET");
+    expect(normalizeSegment("")).toBe("MARKET");
+  });
+});
+
+describe("resolveModules", () => {
+  it("sem modules na API, deriva do preset do segmento", () => {
+    const beauty = resolveModules("BEAUTY");
+    expect(beauty.has("services")).toBe(true);
+    expect(beauty.has("orders")).toBe(false);
+    expect(beauty.has("transfers")).toBe(false);
+    expect(beauty.has("lots")).toBe(false);
+  });
+
+  it("mercado mantém todos os módulos (loja de regressão)", () => {
+    const market = resolveModules("MARKET");
+    expect(market.has("orders")).toBe(true);
+    expect(market.has("lots")).toBe(true);
+    expect(market.has("transfers")).toBe(true);
+  });
+
+  it("lista de chaves da API é a lista efetiva", () => {
+    const modules = resolveModules("BEAUTY", ["pos", "reports"]);
+    expect([...modules].sort()).toEqual(["pos", "reports"]);
+  });
+
+  it("mapa chave->boolean faz override sobre o preset", () => {
+    const modules = resolveModules("RESTAURANT", { labels: true, orders: false });
+    expect(modules.has("labels")).toBe(true);
+    expect(modules.has("orders")).toBe(false);
+    expect(modules.has("pos")).toBe(true);
+  });
+
+  it("lista de objetos respeita enabled=false e ignora chave desconhecida", () => {
+    const modules = resolveModules("MARKET", [
+      { key: "pos", enabled: true },
+      { module: "orders", enabled: false },
+      { key: "agenda", enabled: true },
+    ]);
+    expect([...modules]).toEqual(["pos"]);
+  });
+
+  it("modules vazio ou inválido não quebra: volta ao preset", () => {
+    expect(resolveModules("FASHION", []).has("labels")).toBe(true);
+    expect(resolveModules("FASHION", {}).has("labels")).toBe(true);
+  });
+});
+
+describe("menu por segmento", () => {
+  it("módulo oculto some do menu; núcleo sempre aparece", () => {
+    const beauty = resolveModules("BEAUTY");
+    expect(isNavItemVisible("orders", beauty)).toBe(false);
+    expect(isNavItemVisible("batches", beauty)).toBe(false);
+    expect(isNavItemVisible("services", beauty)).toBe(true);
+    expect(isNavItemVisible("customers", beauty)).toBe(true);
+    expect(isNavItemVisible("finance", beauty)).toBe(true);
+  });
+
+  it("vocabulário muda por segmento com fallback", () => {
+    expect(segmentLabel(getSegmentPreset("RESTAURANT"), "products", "Produtos")).toBe("Cardápio");
+    expect(segmentLabel(getSegmentPreset("BEAUTY"), "employees", "Funcionários")).toBe("Profissionais");
+    expect(segmentLabel(getSegmentPreset("TECHNICAL_SERVICE"), "products", "Produtos")).toBe("Peças e acessórios");
+    expect(segmentLabel(getSegmentPreset("FASHION"), "products", "Produtos")).toBe("Peças");
+    expect(segmentLabel(getSegmentPreset("MARKET"), "products", "Produtos")).toBe("Produtos");
+    expect(segmentLabel(getSegmentPreset("MARKET"), "customers", "Clientes")).toBe("Clientes");
+  });
+
+  it("ação principal abre na operação do segmento", () => {
+    expect(getSegmentPreset("RESTAURANT").primaryAction.href).toBe("/pdv");
+    expect(getSegmentPreset("BEAUTY").primaryAction.href).toBe("/servicos");
+    expect(getSegmentPreset("TECHNICAL_SERVICE").primaryAction.href).toBe("/produtos");
+    expect(getSegmentPreset("FASHION").primaryAction.href).toBe("/produtos");
+    expect(getSegmentPreset("MARKET").primaryAction.href).toBe("/pdv");
+  });
+
+  it("ordenação segue o preset e mantém desconhecidos no fim", () => {
+    const preset = getSegmentPreset("RESTAURANT");
+    const sorted = sortByPresetOrder([{ key: "cash" }, { key: "orders" }, { key: "pos" }, { key: "zzz" }], preset.itemOrder, (item) => item.key);
+    expect(sorted.map((item) => item.key)).toEqual(["orders", "pos", "cash", "zzz"]);
+  });
+});

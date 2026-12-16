@@ -28,6 +28,8 @@ export type AuthSession = {
     tradeName: string;
     slug: string;
     segment: string;
+    /** Módulos efetivos da loja, quando a API entrega (ver lib/segments). */
+    modules?: import("@/lib/segments").RawModules;
     status: "ACTIVE" | "SUSPENDED";
     country: string;
     locale: string;

@@ -12,6 +12,7 @@ import SalesChart from "@/components/dashboard/SalesChart";
 import RecentSales from "@/components/dashboard/RecentSales";
 import LowStock from "@/components/dashboard/LowStock";
 import QuickActions from "@/components/dashboard/QuickActions";
+import SegmentHome from "@/components/dashboard/SegmentHome";
 import OnboardingChecklist from "@/components/dashboard/OnboardingChecklist";
 import { getCurrentSession } from "@/lib/auth/server";
 import { getTranslator, getFormatters } from "@/i18n/server";
@@ -49,6 +50,8 @@ export default async function DashboardPage() {
                         {currentDate.charAt(0).toUpperCase() + currentDate.slice(1)}
                     </div>
                 </div>
+
+                <SegmentHome segment={session.company.segment} modules={session.company.modules} />
 
                 <OnboardingChecklist
                     companyId={session.company.id}
@@ -103,7 +106,7 @@ export default async function DashboardPage() {
                     {dashboard.charts && <SalesChart charts={dashboard.charts} />}
 
                     <div className="grid gap-4">
-                        <QuickActions />
+                        <QuickActions segment={session.company.segment} />
 
                         <MetricCard
                             title={t("dashboard.metrics.customers")}
