@@ -2,13 +2,28 @@
 
 import { useFormatters } from "@/i18n/provider";
 
-import { Minus, Plus, ShoppingCart, Trash2 } from "lucide-react";
+import { Minus, Pencil, Plus, ShoppingCart, Trash2 } from "lucide-react";
 import { useT } from "@/i18n/provider";
 
 
 import type { Product } from "@/types/product";
+import type { PizzaCompositionInput, PizzaCompositionSnapshot } from "@/types/pizza-builder";
+import { compositionLines } from "@/lib/pizza-builder";
 
-export type CartItem = { product: Product; quantity: number };
+/**
+ * Linha do carrinho. Produto comum: chave = produto, preço do cadastro.
+ * Pizza montada: chave própria por linha (duas pizzas coexistem), preço da
+ * composição e snapshot legível; editar reabre o montador preenchido.
+ */
+export type CartItem = {
+    key: string;
+    product: Product;
+    quantity: number;
+    unitPrice: number;
+    displayName?: string;
+    composition?: PizzaCompositionSnapshot;
+    compositionInput?: PizzaCompositionInput;
+};
 
 export type DiscountMode = "percent" | "amount";
 
@@ -22,12 +37,13 @@ type CartPanelProps = {
     discountMode: DiscountMode;
     discountInput: string;
     onDiscountMode: (mode: DiscountMode) => void;
-    onQuantity: (productId: string, delta: number) => void;
+    onQuantity: (key: string, delta: number) => void;
+    onEdit?: (key: string) => void;
     onDiscount: (value: string) => void;
 };
 
 /** Carrinho do terminal: itens + totais sobre a barra creme tipo "recibo". */
-export default function CartPanel({ cart, subtotal, discountValue, maxDiscount, total, discountMode, discountInput, onDiscountMode, onQuantity, onDiscount }: CartPanelProps) {
+export default function CartPanel({ cart, subtotal, discountValue, maxDiscount, total, discountMode, discountInput, onDiscountMode, onQuantity, onEdit, onDiscount }: CartPanelProps) {
   const { formatCurrency } = useFormatters();
     const itemCount = cart.reduce((sum, item) => sum + item.quantity, 0);
 
@@ -43,22 +59,34 @@ export default function CartPanel({ cart, subtotal, discountValue, maxDiscount, 
 
             <div className="max-h-48 space-y-1.5 overflow-y-auto px-3 py-3">
                 {cart.length ? (
-                    cart.map(({ product, quantity }) => (
-                        <div key={product.id} className="flex items-center gap-2 rounded-xl bg-white/70 px-2.5 py-2 shadow-sm">
+                    cart.map((item) => (
+                        <div key={item.key} className="flex items-start gap-2 rounded-xl bg-white/70 px-2.5 py-2 shadow-sm">
                             <div className="min-w-0 flex-1">
-                                <p className="truncate text-xs font-bold text-ink">{product.name}</p>
-                                <p className="font-mono text-[10px] text-ink/50">{formatCurrency(product.price)} × {quantity}</p>
+                                <p className="truncate text-xs font-bold text-ink">{item.displayName ?? item.product.name}</p>
+                                {item.composition && (
+                                    <ul className="mt-0.5 space-y-0.5">
+                                        {compositionLines(item.composition).map((line) => (
+                                            <li key={line} className="truncate text-[11px] text-ink/60">{line}</li>
+                                        ))}
+                                    </ul>
+                                )}
+                                <p className="font-mono text-[10px] text-ink/50">{formatCurrency(item.unitPrice)} × {item.quantity} = {formatCurrency(item.unitPrice * item.quantity)}</p>
                             </div>
+                            {item.composition && onEdit && (
+                                <button type="button" onClick={() => onEdit(item.key)} aria-label={`Editar ${item.displayName ?? item.product.name}`} className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-ink/5 text-ink hover:bg-ink/10">
+                                    <Pencil className="size-3.5" />
+                                </button>
+                            )}
                             <div className="flex items-center gap-1">
-                                <button type="button" onClick={() => onQuantity(product.id, -1)} aria-label={`Diminuir ${product.name}`} className="flex size-7 items-center justify-center rounded-lg bg-ink/5 text-ink hover:bg-ink/10">
+                                <button type="button" onClick={() => onQuantity(item.key, -1)} aria-label={`Diminuir ${item.displayName ?? item.product.name}`} className="flex size-7 items-center justify-center rounded-lg bg-ink/5 text-ink hover:bg-ink/10">
                                     <Minus className="size-3.5" />
                                 </button>
-                                <span className="w-7 text-center font-[family-name:var(--font-bricolage)] text-sm font-black">{quantity}</span>
-                                <button type="button" onClick={() => onQuantity(product.id, 1)} aria-label={`Aumentar ${product.name}`} className="flex size-7 items-center justify-center rounded-lg bg-ink/5 text-ink hover:bg-ink/10">
+                                <span className="w-7 text-center font-[family-name:var(--font-bricolage)] text-sm font-black">{item.quantity}</span>
+                                <button type="button" onClick={() => onQuantity(item.key, 1)} aria-label={`Aumentar ${item.displayName ?? item.product.name}`} className="flex size-7 items-center justify-center rounded-lg bg-ink/5 text-ink hover:bg-ink/10">
                                     <Plus className="size-3.5" />
                                 </button>
                             </div>
-                            <button type="button" onClick={() => onQuantity(product.id, -999)} aria-label={`Remover ${product.name}`} className="flex size-7 items-center justify-center rounded-lg text-ink/40 hover:bg-red-500/10 hover:text-red-600">
+                            <button type="button" onClick={() => onQuantity(item.key, -999)} aria-label={`Remover ${item.displayName ?? item.product.name}`} className="flex size-7 items-center justify-center rounded-lg text-ink/40 hover:bg-red-500/10 hover:text-red-600">
                                 <Trash2 className="size-3.5" />
                             </button>
                         </div>

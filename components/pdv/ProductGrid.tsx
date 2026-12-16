@@ -13,6 +13,8 @@ type ProductGridProps = {
     favorites?: Product[];
     loading: boolean;
     cartCounts: Record<string, number>;
+    /** Produtos que abrem o montador (pizza) em vez de entrar direto. */
+    builderProductIds?: Set<string>;
     onAdd: (product: Product) => void;
     onChangeQuantity: (productId: string, delta: number) => void;
 };
@@ -21,7 +23,7 @@ type ProductGridProps = {
  * Grade do terminal em colunas, cartões compactos de toque rápido:
  * nome, preço e estoque. Um toque adiciona; no carrinho vira +/−.
  */
-export default function ProductGrid({ products, favorites = [], loading, cartCounts, onAdd, onChangeQuantity }: ProductGridProps) {
+export default function ProductGrid({ products, favorites = [], loading, cartCounts, builderProductIds, onAdd, onChangeQuantity }: ProductGridProps) {
     const { formatCurrency } = useFormatters();
     const t = useT();
 
@@ -46,6 +48,7 @@ export default function ProductGrid({ products, favorites = [], loading, cartCou
     const card = (product: Product) => {
         const available = product.stock - product.reservedStock;
         const inCart = cartCounts[product.id] ?? 0;
+        const isBuilder = builderProductIds?.has(product.id) ?? false;
         return (
             <div
                 key={product.id}
@@ -56,7 +59,7 @@ export default function ProductGrid({ products, favorites = [], loading, cartCou
                 <button
                     type="button"
                     onClick={() => onAdd(product)}
-                    aria-label={`Adicionar ${product.name}`}
+                    aria-label={isBuilder ? `Montar ${product.name}` : `Adicionar ${product.name}`}
                     className="flex flex-1 flex-col text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pdv-gold"
                 >
                     {product.imageUrl ? (
@@ -72,7 +75,7 @@ export default function ProductGrid({ products, favorites = [], loading, cartCou
                         <span className="font-mono text-[10px] uppercase tracking-wider text-pdv-fg/40">{product.sku ?? "—"}</span>
                         <span className="mt-auto flex flex-wrap items-end justify-between gap-1.5 pt-1">
                             <strong className="font-[family-name:var(--font-bricolage)] text-2xl font-black leading-none text-pdv-gold">
-                                {formatCurrency(product.price)}
+                                {isBuilder ? "Montar" : formatCurrency(product.price)}
                             </strong>
                             <span className={`rounded-full px-2 py-0.5 font-mono text-[10px] font-bold ${product.trackStock && available <= product.minimumStock ? "bg-pdv-warn/15 text-pdv-warn" : "bg-pdv-line text-pdv-fg/50"}`}>
                                 {product.trackStock ? t("pdv.grid.available", { count: available }) : t("pdv.grid.service")}
@@ -81,7 +84,15 @@ export default function ProductGrid({ products, favorites = [], loading, cartCou
                     </span>
                 </button>
 
-                {inCart > 0 ? (
+                {isBuilder ? (
+                    <button
+                        type="button"
+                        onClick={() => onAdd(product)}
+                        className="flex h-11 items-center justify-center gap-1.5 bg-orange text-xs font-black text-white transition hover:brightness-110"
+                    >
+                        <Plus className="size-4" /> Montar pizza{inCart > 0 ? ` (${inCart} no carrinho)` : ""}
+                    </button>
+                ) : inCart > 0 ? (
                     <div className="flex items-center justify-between gap-2 bg-pdv-field px-3 py-2">
                         <button type="button" onClick={() => onChangeQuantity(product.id, -1)} aria-label={`Diminuir ${product.name}`} className="flex size-10 items-center justify-center rounded-lg bg-pdv-line text-pdv-fg transition hover:brightness-125">
                             <Minus className="size-4" />

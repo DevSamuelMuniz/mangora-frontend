@@ -7,6 +7,7 @@ import { useT } from "@/i18n/provider";
 
 
 import type { CartItem } from "./CartPanel";
+import { compositionLines } from "@/lib/pizza-builder";
 
 type ReviewItemsProps = {
     cart: CartItem[];
@@ -32,15 +33,19 @@ export default function ReviewItems({ cart, subtotal, discount, total, onBack, o
             </div>
 
             <div className="mt-5 space-y-2">
-                {cart.map(({ product, quantity }) => (
-                    <div key={product.id} className="flex items-center justify-between gap-3 rounded-xl bg-pdv-line px-4 py-3">
+                {cart.map((item) => (
+                    <div key={item.key} className="flex items-center justify-between gap-3 rounded-xl bg-pdv-line px-4 py-3">
                         <div className="min-w-0">
-                            <p className="truncate font-[family-name:var(--font-bricolage)] text-sm font-bold text-pdv-fg">{product.name}</p>
-                            <p className="font-mono text-[10px] text-pdv-fg/50">{product.sku ?? "—"}</p>
+                            <p className="truncate font-[family-name:var(--font-bricolage)] text-sm font-bold text-pdv-fg">{item.displayName ?? item.product.name}</p>
+                            {item.composition ? compositionLines(item.composition).map((line) => (
+                                <p key={line} className="truncate text-[11px] text-pdv-fg/60">{line}</p>
+                            )) : (
+                                <p className="font-mono text-[10px] text-pdv-fg/50">{item.product.sku ?? "—"}</p>
+                            )}
                         </div>
                         <div className="text-right">
-                            <p className="font-mono text-xs text-pdv-fg/60">{quantity} × {formatCurrency(product.price)}</p>
-                            <p className="font-[family-name:var(--font-bricolage)] text-base font-black text-pdv-gold">{formatCurrency(product.price * quantity)}</p>
+                            <p className="font-mono text-xs text-pdv-fg/60">{item.quantity} × {formatCurrency(item.unitPrice)}</p>
+                            <p className="font-[family-name:var(--font-bricolage)] text-base font-black text-pdv-gold">{formatCurrency(item.unitPrice * item.quantity)}</p>
                         </div>
                     </div>
                 ))}
