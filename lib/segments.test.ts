@@ -51,10 +51,14 @@ describe("resolveModules", () => {
     expect(market.has("lots")).toBe(true);
     expect(market.has("transfers")).toBe(true);
     expect(market.has("pizzaBuilder")).toBe(false);
+    expect(market.has("kitchen")).toBe(false);
   });
 
   it("montador de pizza só liga no preset restaurante", () => {
     expect(resolveModules("RESTAURANT").has("pizzaBuilder")).toBe(true);
+    expect(resolveModules("RESTAURANT").has("kitchen")).toBe(true);
+    expect(resolveModules("BEAUTY").has("kitchen")).toBe(false);
+    expect(resolveModules("FASHION").has("kitchen")).toBe(false);
     expect(resolveModules("BEAUTY").has("pizzaBuilder")).toBe(false);
     expect(resolveModules("FASHION").has("pizzaBuilder")).toBe(false);
   });
