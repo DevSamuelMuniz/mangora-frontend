@@ -41,14 +41,16 @@ export function useCreateUnit() {
     const queryClient = useQueryClient();
     return useMutation<void, Error, { tradeName: string; legalName?: string; document?: string | null; email?: string; copyCatalog?: boolean; confirmAdditionalCharge: true }>({
         mutationFn: (input) => {
-            // O DTO exige documento com exatamente 11 (CPF) ou 14 (CNPJ) dígitos.
-            // Dígitos parciais causariam 400 — só enviamos quando completo.
-            const document =
-                input.document && /^\d{11}$|^\d{14}$/.test(input.document) ? input.document : null;
+            // CNPJ é opcional: vazio vai como null e não bloqueia a criação.
+            // O DTO exige documento com exatamente 11 (CPF) ou 14 (CNPJ) dígitos,
+            // então dígitos parciais também viram null em vez de causar 400.
+            const digits = input.document?.replace(/\D/g, "") ?? "";
+            const document = /^\d{11}$|^\d{14}$/.test(digits) ? digits : null;
             const email = input.email?.trim() || undefined;
+            const legalName = input.legalName?.trim() || undefined;
             return apiRequest("/companies/units", {
                 method: "POST",
-                body: JSON.stringify({ ...input, document, email }),
+                body: JSON.stringify({ ...input, document, email, legalName }),
             });
         },
         onSuccess: () => {
