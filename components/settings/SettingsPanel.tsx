@@ -162,12 +162,15 @@ function CompanyForm({ company }: { company: CompanySettings }) {
         name="modulesPayload"
         value={modulesTouched ? JSON.stringify(Object.fromEntries(MODULE_KEYS.filter((key) => segmentTouched || modules.has(key) !== initialModules.has(key)).map((key) => [key, modules.has(key)]))) : ""}
       />
+      {/* Só tradeName é obrigatório: razão social, contato e endereço são
+          opcionais no backend e loja criada vazia precisa conseguir salvar
+          segmento/módulos sem preencher endereço antes. */}
       <div className="grid gap-4 sm:grid-cols-2">
-        <Field label={t("settings.panel.company.legalName")} id="legalName"><input id="legalName" name="legalName" required minLength={2} defaultValue={company.legalName ?? ""} className={inputClass} /></Field>
+        <Field label={t("settings.panel.company.legalName")} id="legalName"><input id="legalName" name="legalName" minLength={2} defaultValue={company.legalName ?? ""} className={inputClass} /></Field>
         <Field label={t("settings.panel.company.tradeName")} id="tradeName"><input id="tradeName" name="tradeName" required minLength={2} defaultValue={company.tradeName} className={inputClass} /></Field>
         <Field label={t("settings.panel.company.document")} id="document"><input id="document" name="document" defaultValue={company.document ?? ""} inputMode="numeric" placeholder={t("settings.panel.company.documentPlaceholder")} className={inputClass} /></Field>
-        <Field label={t("settings.panel.company.email")} id="email"><input id="email" name="email" type="email" required defaultValue={company.email ?? ""} className={inputClass} /></Field>
-        <Field label={t("settings.panel.company.phone")} id="phone"><input id="phone" name="phone" required defaultValue={company.phone ?? ""} className={inputClass} /></Field>
+        <Field label={t("settings.panel.company.email")} id="email"><input id="email" name="email" type="email" defaultValue={company.email ?? ""} className={inputClass} /></Field>
+        <Field label={t("settings.panel.company.phone")} id="phone"><input id="phone" name="phone" defaultValue={company.phone ?? ""} className={inputClass} /></Field>
       </div>
 
       <div>
@@ -202,11 +205,11 @@ function CompanyForm({ company }: { company: CompanySettings }) {
 
       <h3 className="border-t border-slate-100 pt-5 text-xs font-bold text-slate-800">{t("settings.panel.company.address")}</h3>
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <Field label={t("settings.panel.company.zip")} id="postalCode"><input id="postalCode" name="postalCode" required defaultValue={company.postalCode ?? ""} className={inputClass} /></Field>
-        <Field label={t("settings.panel.company.street")} id="street" className="lg:col-span-2"><input id="street" name="street" required defaultValue={company.street ?? ""} className={inputClass} /></Field>
-        <Field label={t("settings.panel.company.number")} id="number"><input id="number" name="number" required defaultValue={company.number ?? ""} className={inputClass} /></Field>
-        <Field label={t("settings.panel.company.city")} id="city" className="lg:col-span-2"><input id="city" name="city" required defaultValue={company.city ?? ""} className={inputClass} /></Field>
-        <Field label={t("settings.panel.company.state")} id="state"><input id="state" name="state" required maxLength={2} defaultValue={company.state ?? ""} className={inputClass} /></Field>
+        <Field label={t("settings.panel.company.zip")} id="postalCode"><input id="postalCode" name="postalCode" defaultValue={company.postalCode ?? ""} className={inputClass} /></Field>
+        <Field label={t("settings.panel.company.street")} id="street" className="lg:col-span-2"><input id="street" name="street" defaultValue={company.street ?? ""} className={inputClass} /></Field>
+        <Field label={t("settings.panel.company.number")} id="number"><input id="number" name="number" defaultValue={company.number ?? ""} className={inputClass} /></Field>
+        <Field label={t("settings.panel.company.city")} id="city" className="lg:col-span-2"><input id="city" name="city" defaultValue={company.city ?? ""} className={inputClass} /></Field>
+        <Field label={t("settings.panel.company.state")} id="state"><input id="state" name="state" maxLength={2} defaultValue={company.state ?? ""} className={inputClass} /></Field>
       </div>
     </div>
   );
