@@ -33,6 +33,19 @@ export class ApiError extends Error {
   }
 }
 
+/**
+ * Headers da requisição. Corpo FormData (upload) não leva Content-Type
+ * manual: o navegador define multipart/form-data com o boundary correto.
+ */
+function requestHeaders(init: RequestInit | undefined, extra?: Record<string, string>) {
+  const isFormData = typeof FormData !== "undefined" && init?.body instanceof FormData;
+  return {
+    ...(isFormData ? {} : { "Content-Type": "application/json" }),
+    ...extra,
+    ...init?.headers,
+  };
+}
+
 export async function apiRequest<T>(path: string, init?: RequestInit): Promise<T> {
   const method = (init?.method ?? "GET").toUpperCase();
   const isRead = method === "GET" || method === "HEAD";
@@ -43,11 +56,10 @@ export async function apiRequest<T>(path: string, init?: RequestInit): Promise<T
     response = await fetch(`${API_URL}${path}`, {
       ...init,
       credentials: "include",
-      headers: {
-        "Content-Type": "application/json",
-        ...(operationPassword ? { "x-operation-password": operationPassword } : {}),
-        ...init?.headers,
-      },
+      headers: requestHeaders(
+        init,
+        operationPassword ? { "x-operation-password": operationPassword } : undefined,
+      ),
     });
     if (operationPassword) pendingOperationPassword = null;
   } catch {
@@ -59,7 +71,8 @@ export async function apiRequest<T>(path: string, init?: RequestInit): Promise<T
       throw new ApiError("A assinatura venceu. Conecte-se e regularize o pagamento para continuar.", 403);
     }
     // Sem conexão: leituras usam o cache offline; mutações entram na fila de sync.
-    if (isSensitivePath(path) || typeof window === "undefined" || typeof indexedDB === "undefined") {
+    // Upload (FormData) nunca entra na fila: o arquivo não é serializável nela.
+    if (isSensitivePath(path) || (typeof FormData !== "undefined" && init?.body instanceof FormData) || typeof window === "undefined" || typeof indexedDB === "undefined") {
       throw new ApiError("Não foi possível conectar ao servidor. Verifique sua conexão e tente novamente.", 0);
     }
     if (isRead) {
@@ -89,8 +102,7 @@ export async function apiRequest<T>(path: string, init?: RequestInit): Promise<T
           ...init,
           credentials: "include",
           headers: {
-            "Content-Type": "application/json",
-            ...init?.headers,
+            ...requestHeaders(init),
             "x-operation-password": password,
           },
         });

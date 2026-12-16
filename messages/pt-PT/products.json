@@ -112,6 +112,19 @@
       "imageUrl": "Imagem",
       "imagePlaceholder": "https://..."
     },
+    "image": {
+      "upload": "Enviar foto",
+      "change": "Trocar foto",
+      "remove": "Remover foto",
+      "uploading": "A enviar foto...",
+      "urlLabel": "URL da imagem (opcional)",
+      "previewAlt": "Foto do produto",
+      "errors": {
+        "type": "Formato não aceite. Envie uma imagem JPEG, PNG, WebP ou GIF.",
+        "size": "A foto é demasiado grande. Envie uma imagem até 2 MB.",
+        "uploadFailed": "Não foi possível enviar a foto. Tente novamente."
+      }
+    },
     "actions": {
       "save": "Guardar produto",
       "saveChanges": "Guardar alterações",
@@ -140,7 +153,7 @@
   "actionsAria": "Ações do produto {name}",
   "page": "Página {current} de {total}",
   "notFound": "Produto não encontrado.",
-  "imageHint": "Indique uma imagem pública em HTTP ou HTTPS.",
+  "imageHint": "Envie uma foto do produto ou indique o URL de uma imagem pública.",
   "publicImage": "Imagem pública",
   "loadFailed": "Não foi possível carregar os produtos."
 }

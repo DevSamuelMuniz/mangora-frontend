@@ -3,17 +3,24 @@
 import Link from "next/link";
 import { useT } from "@/i18n/provider";
 import { useRouter } from "next/navigation";
-import { FormEvent, useState } from "react";
+import { ChangeEvent, FormEvent, useRef, useState } from "react";
 import {
   ArrowLeft,
   ImageIcon,
   LoaderCircle,
   PackagePlus,
   Save,
+  Trash2,
+  Upload,
 } from "lucide-react";
 
 import type { ProductInput } from "@/types/product";
 import { useProductForm, useSaveProduct } from "@/features/products/hooks/useProducts";
+import {
+  PRODUCT_IMAGE_ACCEPT,
+  uploadProductImage,
+  validateProductImageFile,
+} from "@/features/products/product-image";
 import { useCompanySettings } from "@/features/settings/hooks/useSettings";
 import { normalizeSegment, resolveModules } from "@/lib/segments";
 
@@ -31,6 +38,46 @@ export default function ProductForm({ productId }: { productId?: string }) {
   const categories = formData?.categories ?? [];
   const product = formData?.product ?? null;
   const [error, setError] = useState("");
+  const [imageUrl, setImageUrl] = useState("");
+  const [imageError, setImageError] = useState("");
+  const [uploadingImage, setUploadingImage] = useState(false);
+  const imageInputRef = useRef<HTMLInputElement>(null);
+
+  // Ao carregar/trocar o produto em edição, a foto atual vira o ponto de
+  // partida (ajuste de estado durante a renderização, padrão do React).
+  const [syncedProductId, setSyncedProductId] = useState<string | null>(null);
+  if (product && syncedProductId !== product.id) {
+    setSyncedProductId(product.id);
+    setImageUrl(product.imageUrl ?? "");
+    setImageError("");
+  }
+
+  async function handleImageFile(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0];
+    // Permite escolher o mesmo arquivo de novo após erro/remoção.
+    event.target.value = "";
+    if (!file) return;
+
+    const validation = validateProductImageFile(file);
+    if (validation) {
+      setImageError(t(`products.form.image.errors.${validation}`));
+      return;
+    }
+
+    setImageError("");
+    setUploadingImage(true);
+    try {
+      setImageUrl(await uploadProductImage(file));
+    } catch (requestError) {
+      setImageError(
+        requestError instanceof Error && requestError.message
+          ? requestError.message
+          : t("products.form.image.errors.uploadFailed"),
+      );
+    } finally {
+      setUploadingImage(false);
+    }
+  }
 
   const errorMessage = error || (loadError instanceof Error ? loadError.message : "");
 
@@ -86,7 +133,7 @@ export default function ProductForm({ productId }: { productId?: string }) {
       }),
       barcode: optional("barcode"),
       description: optional("description"),
-      imageUrl: optional("imageUrl"),
+      imageUrl: imageUrl.trim() || null,
       ...(!productId && { stock }),
     };
 
@@ -204,8 +251,57 @@ export default function ProductForm({ productId }: { productId?: string }) {
           <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
             <div className="flex items-center gap-2"><ImageIcon className="size-4 text-yellow-600" /><h2 className="text-sm font-bold text-slate-950">{t("products.form.sections.image")}</h2></div>
             <p className="mt-1 text-[10px] text-slate-400">{t("products.imageHint")}</p>
-            <Field label="URL da imagem (opcional)" id="imageUrl" className="mt-4">
-              <input id="imageUrl" name="imageUrl" type="url" defaultValue={product?.imageUrl ?? ""} placeholder={t("products.form.fields.imagePlaceholder")} className={inputClassName} />
+
+            {imageUrl.trim() && (
+              // eslint-disable-next-line @next/next/no-img-element -- URL externa enviada pelo usuário, sem otimização do Next.
+              <img
+                key={imageUrl}
+                src={imageUrl}
+                alt={t("products.form.image.previewAlt")}
+                className="mt-4 h-36 w-full rounded-xl border border-slate-200 bg-slate-50 object-contain"
+              />
+            )}
+
+            <input
+              ref={imageInputRef}
+              type="file"
+              accept={PRODUCT_IMAGE_ACCEPT}
+              onChange={handleImageFile}
+              className="sr-only"
+              aria-label={t("products.form.image.upload")}
+            />
+            <div className="mt-4 flex flex-wrap gap-2">
+              <button
+                type="button"
+                disabled={uploadingImage}
+                onClick={() => imageInputRef.current?.click()}
+                className="flex h-10 items-center gap-2 rounded-xl bg-orange-600 px-4 text-xs font-bold text-white transition hover:bg-orange-500 disabled:cursor-not-allowed disabled:opacity-60"
+              >
+                {uploadingImage ? <LoaderCircle className="size-3.5 animate-spin" /> : <Upload className="size-3.5" />}
+                {uploadingImage
+                  ? t("products.form.image.uploading")
+                  : imageUrl.trim()
+                    ? t("products.form.image.change")
+                    : t("products.form.image.upload")}
+              </button>
+              {imageUrl.trim() && (
+                <button
+                  type="button"
+                  disabled={uploadingImage}
+                  onClick={() => { setImageUrl(""); setImageError(""); }}
+                  className="flex h-10 items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 text-xs font-bold text-red-600 transition hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-60"
+                >
+                  <Trash2 className="size-3.5" />
+                  {t("products.form.image.remove")}
+                </button>
+              )}
+            </div>
+            {imageError && (
+              <p role="alert" className="mt-3 rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-[11px] font-semibold text-red-700">{imageError}</p>
+            )}
+
+            <Field label={t("products.form.image.urlLabel")} id="imageUrl" className="mt-4">
+              <input id="imageUrl" name="imageUrl" type="url" value={imageUrl} onChange={(event) => setImageUrl(event.target.value)} placeholder={t("products.form.fields.imagePlaceholder")} className={inputClassName} />
             </Field>
           </div>
         </div>
@@ -257,7 +353,7 @@ export default function ProductForm({ productId }: { productId?: string }) {
 
         <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
           <Link href="/produtos" className="flex h-11 items-center justify-center rounded-xl border border-slate-200 bg-white px-5 text-sm font-bold text-slate-600 transition hover:bg-slate-50">{t("products.form.actions.cancel")}</Link>
-          <button type="submit" disabled={loading || !categories.length} className="flex h-11 items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-orange-600 to-amber-600 px-5 text-sm font-bold text-white shadow-lg shadow-orange-200 transition hover:-translate-y-0.5 disabled:cursor-not-allowed disabled:opacity-70 disabled:hover:translate-y-0">
+          <button type="submit" disabled={loading || uploadingImage || !categories.length} className="flex h-11 items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-orange-600 to-amber-600 px-5 text-sm font-bold text-white shadow-lg shadow-orange-200 transition hover:-translate-y-0.5 disabled:cursor-not-allowed disabled:opacity-70 disabled:hover:translate-y-0">
             {loading ? <><LoaderCircle className="size-4 animate-spin" />{t("products.form.actions.saving")}</> : <><Save className="size-4" />{editing ? t("products.form.actions.saveChanges") : t("products.form.actions.save")}</>}
           </button>
         </div>

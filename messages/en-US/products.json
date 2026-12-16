@@ -112,6 +112,19 @@
       "imageUrl": "Image",
       "imagePlaceholder": "https://..."
     },
+    "image": {
+      "upload": "Upload photo",
+      "change": "Change photo",
+      "remove": "Remove photo",
+      "uploading": "Uploading photo...",
+      "urlLabel": "Image URL (optional)",
+      "previewAlt": "Product photo",
+      "errors": {
+        "type": "Unsupported format. Upload a JPEG, PNG, WebP or GIF image.",
+        "size": "The photo is too large. Upload an image up to 2 MB.",
+        "uploadFailed": "Could not upload the photo. Try again."
+      }
+    },
     "actions": {
       "save": "Save product",
       "saveChanges": "Save changes",
@@ -140,7 +153,7 @@
   "actionsAria": "Actions for product {name}",
   "page": "Page {current} of {total}",
   "notFound": "Product not found.",
-  "imageHint": "Provide a public image over HTTP or HTTPS.",
+  "imageHint": "Upload a product photo or enter the URL of a public image.",
   "publicImage": "Public image",
   "loadFailed": "We could not load the products."
 }
