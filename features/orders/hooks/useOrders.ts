@@ -22,6 +22,15 @@ export function useOrders() {
     });
 }
 
+/** Fila da cozinha (KDS): pedidos em produção, atualizando sozinha no pico. */
+export function useKitchenQueue() {
+    return useQuery<Order[], Error>({
+        queryKey: [...ordersQueryKey, "kitchen"],
+        queryFn: () => apiRequest<Order[]>("/orders/kitchen"),
+        refetchInterval: 15_000,
+    });
+}
+
 export function useCreateOrder() {
     const queryClient = useQueryClient();
     return useMutation<Order, Error, Record<string, unknown>>({
