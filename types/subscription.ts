@@ -1,4 +1,4 @@
-export type PlanId = "free" | "start" | "business" | "premium" | "enterprise";
+export type PlanId = "start" | "business" | "premium" | "enterprise";
 
 export type SubscriptionPlan = {
   id: PlanId;

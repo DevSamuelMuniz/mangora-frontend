@@ -7,34 +7,19 @@ import type { SubscriptionPlan } from "@/types/subscription";
  * `components/subscription/subscription-data.ts` (painel). Agora o catálogo
  * completo vive aqui (usado pelo painel/Asaas) e a landing usa uma visão
  * derivada (`marketingPlans`), sem duplicar nome/preço/descrição/features.
+ *
+ * Decisão de 2026-12-16: não existe plano Free. Start, Business e Premium
+ * começam com 7 dias grátis sem cartão; depois vale a mensalidade do plano.
+ * Contas legadas FREE do backend são exibidas como teste/Start na UI.
  */
 export const subscriptionPlans: SubscriptionPlan[] = [
-    {
-        id: "free",
-        name: "Free",
-        price: 0,
-        description: "Para começar a organizar, sem pagar nada.",
-        features: [
-            "7 dias de Start grátis ao criar a conta, sem cartão",
-            "1 dono e 1 funcionário",
-            "1 loja",
-            "PDV e vendas no balcão, com caixa do dia",
-            "Pedidos e acompanhamento da operação",
-            "Produtos ou serviços, categorias e estoque",
-            "Clientes com histórico de compras",
-            "Financeiro e relatórios do negócio",
-            "Compras, fornecedores e etiquetas, conforme o segmento",
-            "Restaurante: montador de pizza, delivery/mesa e cozinha (KDS)",
-            "Salão: serviços e profissionais; assistência: peças e técnicos",
-            "Loja: etiquetas e transferências; mercado: PDV rápido",
-        ],
-    },
     {
         id: "start",
         name: "Start",
         price: 60,
         description: "Para o negócio de uma loja com equipe pequena.",
         features: [
+            "7 dias grátis sem cartão",
             "1 dono e 2 funcionários",
             "1 loja",
             "PDV e vendas no balcão, com caixa do dia",
@@ -55,6 +40,7 @@ export const subscriptionPlans: SubscriptionPlan[] = [
         description: "Para quem tem mais gente e mais de uma loja.",
         highlighted: true,
         features: [
+            "7 dias grátis sem cartão",
             "2 donos e 5 funcionários",
             "Até 3 lojas, R$ 129/mês por loja",
             "PDV e vendas no balcão, com caixa do dia",
@@ -74,6 +60,7 @@ export const subscriptionPlans: SubscriptionPlan[] = [
         price: 249,
         description: "Para equipes maiores e até cinco lojas.",
         features: [
+            "7 dias grátis sem cartão",
             "3 donos e 10 funcionários",
             "Até 5 lojas, R$ 249/mês por loja",
             "PDV e vendas no balcão, com caixa do dia",

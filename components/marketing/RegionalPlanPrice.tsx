@@ -14,7 +14,7 @@ export default function RegionalPlanPrice({ planCode, fallback, fallbackAmountCe
     apiRequest<RegionalPrice>(`/pricing?plan=${encodeURIComponent(planCode)}`).then((result) => { if (active) setPrice(result); }).catch(() => undefined);
     return () => { active = false; };
   }, [planCode]);
-  if (!promotion || planCode === "FREE") return <>{price?.formatted ?? fallback}</>;
+  if (!promotion) return <>{price?.formatted ?? fallback}</>;
   // Campanha ativa sem resposta da API: desconto calculado sobre o preço do catálogo.
   if (!price) {
     if (fallbackAmountCents == null) return <span className="block text-base leading-6">{t("landing.campaign.unavailable")}</span>;
