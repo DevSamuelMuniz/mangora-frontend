@@ -3,7 +3,7 @@
 import { usePreferredCountry } from "@/lib/regional/use-preferred-country";
 import Link from "next/link";
 import { FormEvent, useRef, useState } from "react";
-import { ArrowLeft, ArrowRight, Building2, Check, CheckCircle2, Eye, EyeOff, Globe2, LoaderCircle, LockKeyhole, Mail, Phone, ShieldCheck, Store, TicketPercent, User, type LucideIcon } from "lucide-react";
+import { ArrowLeft, ArrowRight, Building2, Check, CheckCircle2, Eye, EyeOff, Globe2, LoaderCircle, LockKeyhole, Mail, Phone, ShieldCheck, TicketPercent, User, type LucideIcon } from "lucide-react";
 import AuthVisualPanel from "@/components/auth/AuthVisualPanel";
 import { useT } from "@/i18n/provider";
 import BrandLogo from "@/components/brand/BrandLogo";
@@ -11,19 +11,8 @@ import { apiRequest } from "@/lib/api/client";
 import { setUserProperties, track } from "@/lib/analytics";
 import type { AuthSession } from "@/lib/auth/types";
 import { marketCountries } from "@/lib/international";
-
-const segmentCodes = [
-  "RETAIL",
-  "RESTAURANT",
-  "SNACK_BAR",
-  "MARKET",
-  "BAKERY",
-  "SALON",
-  "BARBERSHOP",
-  "TECHNICAL_ASSISTANCE",
-  "SERVICE_PROVIDER",
-  "OTHER",
-] as const;
+import SegmentPicker from "@/components/segments/SegmentPicker";
+import type { SegmentKey } from "@/lib/segments";
 
 export default function CadastroPage() {
   const t = useT();
@@ -64,6 +53,7 @@ export default function CadastroPage() {
     if (step === 1) return goToCompanyStep();
     setError("");
     setSuccess(false);
+    if (!fields.segment) return setError("Escolha qual é o seu negócio para continuar.");
     if (!acceptedTerms) return setError(t("publicPages.register.acceptTermsRequired"));
 
     const registerData = {
@@ -155,7 +145,10 @@ export default function CadastroPage() {
                 ) : (
                   <div className="grid gap-x-4 gap-y-3.5 sm:grid-cols-2">
                     <InputField id="companyName" name="companyName" label={t("publicPages.register.companyLabel")} type="text" placeholder={t("publicPages.register.companyPlaceholder")} autoComplete="organization" icon={Building2} value={fields.companyName} onChange={setField("companyName")} />
-                    <SelectField value={fields.segment} onChange={setField("segment")} />
+                    <div className="sm:col-span-2">
+                      <p className="mb-1.5 text-xs font-extrabold text-[#315847]">Qual é o seu negócio?</p>
+                      <SegmentPicker value={(fields.segment || null) as SegmentKey | null} onChange={(segment) => setFields((current) => ({ ...current, segment }))} />
+                    </div>
                     <div><FieldLabel htmlFor="country">{t("publicPages.register.countryLabel")}</FieldLabel><div className="relative"><Globe2 className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-[#6a7d73]" /><select id="country" name="country" value={country} onChange={(event) => { setCountry(event.target.value); }} className="h-11 w-full appearance-none rounded-xl border-2 border-[#123d2b]/15 bg-[#fffdf7] pl-10 pr-8 text-sm font-semibold text-[#123d2b] outline-none transition focus:border-[#ff6b1a] focus:bg-white focus:ring-4 focus:ring-[#ffb21a]/20">{marketCountries.map((item) => <option key={item.country} value={item.country}>{item.label} — {item.currency}</option>)}</select></div><p className="mt-1 text-[10px] font-medium text-[#6a7d73]">{t("publicPages.register.countryHint")}</p></div>
                     <InputField id="phone" name="phone" label={t("publicPages.register.phoneLabel")} type="tel" placeholder={t("publicPages.register.phonePlaceholder")} autoComplete="tel" icon={Phone} value={fields.phone} onChange={setField("phone")} />
                     <div className="sm:col-span-2">
@@ -197,11 +190,6 @@ type InputFieldProps = { id: string; name: string; label: string; type: "text" |
 
 function InputField({ id, name, label, type, placeholder, autoComplete, icon: Icon, value, onChange }: InputFieldProps) {
   return <div><FieldLabel htmlFor={id}>{label}</FieldLabel><div className="relative"><Icon className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-[#6a7d73]" /><input id={id} name={name} type={type} required autoComplete={autoComplete} placeholder={placeholder} value={value} onChange={onChange} className="h-11 w-full rounded-xl border-2 border-[#123d2b]/15 bg-[#fffdf7] pl-10 pr-3 text-sm font-semibold text-[#123d2b] outline-none transition placeholder:font-medium placeholder:text-[#789083] focus:border-[#ff6b1a] focus:bg-white focus:ring-4 focus:ring-[#ffb21a]/20" /></div></div>;
-}
-
-function SelectField({ value, onChange }: { value: string; onChange: (event: { target: { value: string } }) => void }) {
-  const t = useT();
-  return <div><FieldLabel htmlFor="segment">{t("publicPages.register.segmentLabel")}</FieldLabel><div className="relative"><Store className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-[#6a7d73]" /><select id="segment" name="segment" required value={value} onChange={onChange} className="h-11 w-full appearance-none rounded-xl border-2 border-[#123d2b]/15 bg-[#fffdf7] pl-10 pr-9 text-sm font-semibold text-[#123d2b] outline-none transition focus:border-[#ff6b1a] focus:bg-white focus:ring-4 focus:ring-[#ffb21a]/20"><option value="" disabled>{t("publicPages.register.segmentPlaceholder")}</option>{segmentCodes.map((code) => <option key={code} value={code}>{t(`publicPages.register.segments.${code}`)}</option>)}</select><span className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-[10px] text-[#6a7d73]">▼</span></div></div>;
 }
 
 type PasswordFieldProps = { id: string; name: string; label: string; placeholder: string; visible: boolean; onToggle: () => void; value: string; onChange: (event: { target: { value: string } }) => void };
