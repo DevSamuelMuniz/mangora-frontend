@@ -7,7 +7,7 @@ import { useFormatters } from "@/i18n/provider";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { useT } from "@/i18n/provider";
-import { ArrowLeft, Eraser, X } from "lucide-react";
+import { ArrowLeft, ChevronRight, Eraser, UserRound, X } from "lucide-react";
 
 import { useCreateSale, usePosOptions } from "@/features/sales/hooks/useSales";
 import { useCompanySettings } from "@/features/settings/hooks/useSettings";
@@ -138,6 +138,9 @@ export default function PdvScreen({ session }: { session: AuthSession }) {
     const [customerDocument, setCustomerDocument] = useState("");
     const [receivedAmount, setReceivedAmount] = useState("");
     const [newCustomerOpen, setNewCustomerOpen] = useState(false);
+    // Cliente fica num botão de uma linha; a busca abre em modal para não
+    // espremer o carrinho da coluna central (principalmente com mesa).
+    const [customerPickerOpen, setCustomerPickerOpen] = useState(false);
     const [quickCustomers, setQuickCustomers] = useState<Customer[]>([]);
     const [saleResult, setSaleResult] = useState<Sale | null>(null);
     // Coluna de contas abertas: filtro, conta em fechamento e como ela
@@ -172,7 +175,7 @@ export default function PdvScreen({ session }: { session: AuthSession }) {
         const isTyping = (target: EventTarget | null) =>
             target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement || target instanceof HTMLSelectElement;
         const onKey = (event: KeyboardEvent) => {
-            if (settleTarget) return;
+            if (settleTarget || customerPickerOpen || newCustomerOpen) return;
             if (event.key === "F2" || (event.key === "/" && !isTyping(event.target))) {
                 event.preventDefault();
                 if (step !== "items") setStep("items");
@@ -482,26 +485,41 @@ export default function PdvScreen({ session }: { session: AuthSession }) {
             onDiscount={setDiscountInput}
         />
     );
-    const customerPicker = (
-        <CustomerPicker
-            customers={dropdownCustomers}
-            requireCustomer={Boolean(company?.requireCustomer)}
-            customerId={customerId}
-            onCustomer={setCustomerId}
-            onNewCustomer={() => setNewCustomerOpen(true)}
-        />
+    const selectedCustomer = dropdownCustomers.find((customer) => customer.id === customerId) ?? null;
+    const customerTrigger = (
+        <button
+            type="button"
+            onClick={() => setCustomerPickerOpen(true)}
+            aria-haspopup="dialog"
+            className={`flex h-11 w-full shrink-0 items-center gap-2.5 rounded-2xl border bg-pdv-panel px-3.5 text-left transition hover:border-orange-400/60 ${
+                company?.requireCustomer && !selectedCustomer ? "border-orange-400/70" : "border-pdv-line"
+            }`}
+        >
+            <UserRound className="size-4 shrink-0 text-pdv-fg/60" />
+            <span className="min-w-0 flex-1">
+                <span className="block font-mono text-[9px] font-bold uppercase tracking-[0.18em] text-pdv-fg/50">
+                    Cliente {company?.requireCustomer ? "(obrigatório)" : "(opcional)"}
+                </span>
+                <span className="block truncate text-[13px] font-bold leading-tight text-pdv-fg">
+                    {selectedCustomer ? selectedCustomer.tradeName || selectedCustomer.name : "Consumidor final"}
+                </span>
+            </span>
+            <span className="flex shrink-0 items-center gap-0.5 text-[11px] font-black text-orange">
+                {selectedCustomer ? "Trocar" : "Identificar"} <ChevronRight className="size-3.5" />
+            </span>
+        </button>
     );
     const stepActions = (
-        <div className="flex gap-2">
+        <div className="flex shrink-0 gap-2">
             {step === "checkout" && (
-                <button type="button" onClick={() => setStep("items")} className="flex h-11 flex-1 items-center justify-center gap-1.5 rounded-xl border border-pdv-line text-xs font-bold text-pdv-fg/80 transition hover:bg-pdv-line">
+                <button type="button" onClick={() => setStep("items")} className="flex h-10 flex-1 items-center justify-center gap-1.5 rounded-xl border border-pdv-line text-xs font-bold text-pdv-fg/80 transition hover:bg-pdv-line">
                     <ArrowLeft className="size-4" /> Voltar aos itens
                 </button>
             )}
-            <button type="button" onClick={clearCart} disabled={!cart.length && !discountInput} className="flex h-11 flex-1 items-center justify-center gap-1.5 rounded-xl border border-pdv-line text-xs font-bold text-pdv-fg/80 transition hover:bg-pdv-line disabled:opacity-40">
+            <button type="button" onClick={clearCart} disabled={!cart.length && !discountInput} className="flex h-10 flex-1 items-center justify-center gap-1.5 rounded-xl border border-pdv-line text-xs font-bold text-pdv-fg/80 transition hover:bg-pdv-line disabled:opacity-40">
                 <Eraser className="size-4" /> Limpar
             </button>
-            <button type="button" onClick={cancelSale} disabled={!cart.length && !customerId} className="flex h-11 flex-1 items-center justify-center gap-1.5 rounded-xl border border-red-400/40 text-xs font-bold text-red-400 transition hover:bg-red-500/10 disabled:opacity-40">
+            <button type="button" onClick={cancelSale} disabled={!cart.length && !customerId} className="flex h-10 flex-1 items-center justify-center gap-1.5 rounded-xl border border-red-400/40 text-xs font-bold text-red-400 transition hover:bg-red-500/10 disabled:opacity-40">
                 <X className="size-4" /> Cancelar venda
             </button>
         </div>
@@ -515,7 +533,7 @@ export default function PdvScreen({ session }: { session: AuthSession }) {
         { mode: "DELIVERY", label: "Delivery" },
     ];
     const servicePanel = restaurantService ? (
-        <section aria-label="Atendimento" className="flex flex-col gap-3 rounded-2xl border border-pdv-line bg-pdv-panel p-4">
+        <section aria-label="Atendimento" className="flex shrink-0 flex-col gap-2 rounded-2xl border border-pdv-line bg-pdv-panel p-3">
             <p className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-pdv-fg/60">Atendimento</p>
             <div className={`grid gap-1.5 ${tablesEnabled ? "grid-cols-4" : "grid-cols-3"}`} role="group" aria-label="Tipo de atendimento">
                 {serviceModes.map(({ mode, label }) => (
@@ -524,7 +542,7 @@ export default function PdvScreen({ session }: { session: AuthSession }) {
                         type="button"
                         aria-pressed={serviceMode === mode}
                         onClick={() => setServiceMode(mode)}
-                        className={`h-11 rounded-xl text-xs font-black transition ${serviceMode === mode ? "bg-orange text-white" : "bg-pdv-line text-pdv-fg/70 hover:text-pdv-fg"}`}
+                        className={`h-9 rounded-xl text-xs font-black transition ${serviceMode === mode ? "bg-orange text-white" : "bg-pdv-line text-pdv-fg/70 hover:text-pdv-fg"}`}
                     >
                         {label}
                     </button>
@@ -545,15 +563,15 @@ export default function PdvScreen({ session }: { session: AuthSession }) {
                     </p>
                 )
             )}
-            <label className="flex flex-col gap-1.5">
-                <span className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-pdv-fg/60">Observação do pedido</span>
-                <textarea
+            <label className="flex items-center gap-2">
+                <span className="shrink-0 font-mono text-[9px] font-bold uppercase tracking-[0.14em] text-pdv-fg/60">Obs.</span>
+                <input
                     value={orderNotes}
                     onChange={(event) => setOrderNotes(event.target.value)}
-                    rows={2}
                     maxLength={1000}
-                    placeholder="Ex.: sem cebola, ponto da carne, entregar na varanda…"
-                    className="w-full resize-none rounded-xl border border-pdv-line bg-pdv-bg px-3 py-2.5 text-sm text-pdv-fg outline-none placeholder:text-pdv-fg/40 focus:border-orange"
+                    aria-label="Observação do pedido"
+                    placeholder="Observação: sem cebola, ponto da carne, entregar na varanda…"
+                    className="h-9 min-w-0 flex-1 rounded-xl border border-pdv-line bg-pdv-bg px-3 text-[13px] text-pdv-fg outline-none placeholder:text-pdv-fg/40 focus:border-orange"
                 />
             </label>
         </section>
@@ -648,12 +666,12 @@ export default function PdvScreen({ session }: { session: AuthSession }) {
                             </div>
                             <ProductGrid products={availableProducts} favorites={favorites} loading={loadingOptions} cartCounts={cartCounts} builderProductIds={builderProductIds} onAdd={addProduct} onChangeQuantity={changeQuantity} />
                         </section>
-                        <aside className="flex min-h-0 flex-col gap-4 lg:overflow-y-auto lg:pr-1">
+                        <aside className="flex min-h-0 flex-col gap-3">
                             {servicePanel}
-                            {customerPicker}
+                            {customerTrigger}
                             {cartPanel}
                             {tableMode ? (
-                                <button type="button" onClick={launchOnTable} disabled={!cart.length || !selectedTable || createOrder.isPending} className="flex h-14 w-full items-center justify-center gap-2 rounded-2xl bg-orange font-[family-name:var(--font-bricolage)] text-base font-black text-white shadow-lg shadow-orange-950/50 transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-40">
+                                <button type="button" onClick={launchOnTable} disabled={!cart.length || !selectedTable || createOrder.isPending} className="flex h-12 w-full shrink-0 items-center justify-center gap-2 rounded-2xl bg-orange font-[family-name:var(--font-bricolage)] text-base font-black text-white shadow-lg shadow-orange-950/50 transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-40">
                                     {createOrder.isPending
                                         ? "Lançando…"
                                         : selectedTable
@@ -661,7 +679,7 @@ export default function PdvScreen({ session }: { session: AuthSession }) {
                                           : "Clique na mesa do cliente"}
                                 </button>
                             ) : (
-                                <button type="button" onClick={goToCheckout} disabled={!cart.length} className="flex h-14 w-full items-center justify-center gap-2 rounded-2xl bg-orange font-[family-name:var(--font-bricolage)] text-base font-black text-white shadow-lg shadow-orange-950/50 transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-40">
+                                <button type="button" onClick={goToCheckout} disabled={!cart.length} className="flex h-12 w-full shrink-0 items-center justify-center gap-2 rounded-2xl bg-orange font-[family-name:var(--font-bricolage)] text-base font-black text-white shadow-lg shadow-orange-950/50 transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-40">
                                     Fechar venda — {formatCurrency(total)}
                                 </button>
                             )}
@@ -688,8 +706,8 @@ export default function PdvScreen({ session }: { session: AuthSession }) {
                                 onReceivedAmount={setReceivedAmount}
                             />
                         </section>
-                        <aside className="flex min-h-0 flex-col gap-4 lg:overflow-y-auto lg:pr-1">
-                            {customerPicker}
+                        <aside className="flex min-h-0 flex-col gap-3">
+                            {customerTrigger}
                             {cartPanel}
                             {stepActions}
                         </aside>
@@ -743,6 +761,26 @@ export default function PdvScreen({ session }: { session: AuthSession }) {
                 />
             )}
             {printer.printArea}
+            {customerPickerOpen && (
+                <div
+                    className="fixed inset-0 z-[90] flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm"
+                    onMouseDown={(event) => { if (event.target === event.currentTarget) setCustomerPickerOpen(false); }}
+                >
+                    <div role="dialog" aria-modal="true" aria-label="Identificar cliente" className="w-full max-w-md">
+                        <div className="mb-2 flex items-center justify-between px-1">
+                            <p className="font-[family-name:var(--font-bricolage)] text-base font-black text-white">Identificar cliente</p>
+                            <button type="button" onClick={() => setCustomerPickerOpen(false)} aria-label="Fechar" className="flex size-9 items-center justify-center rounded-xl bg-white/10 text-white transition hover:bg-white/20"><X className="size-4" /></button>
+                        </div>
+                        <CustomerPicker
+                            customers={dropdownCustomers}
+                            requireCustomer={Boolean(company?.requireCustomer)}
+                            customerId={customerId}
+                            onCustomer={(id) => { setCustomerId(id); if (id) setCustomerPickerOpen(false); }}
+                            onNewCustomer={() => { setCustomerPickerOpen(false); setNewCustomerOpen(true); }}
+                        />
+                    </div>
+                </div>
+            )}
             {newCustomerOpen && (
                 <NewCustomerModal onCreated={(customer) => { setQuickCustomers((prev) => [...prev, customer]); setCustomerId(customer.id); setNewCustomerOpen(false); }} onClose={() => setNewCustomerOpen(false)} />
             )}
