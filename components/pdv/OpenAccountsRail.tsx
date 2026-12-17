@@ -84,7 +84,7 @@ export default function OpenAccountsRail({
     return (
         <section
             aria-label={t("pdv.openAccounts.aria")}
-            className="flex min-h-0 flex-col rounded-2xl border border-pdv-line bg-pdv-panel"
+            className="flex min-h-0 w-full flex-1 flex-col rounded-2xl border border-pdv-line bg-pdv-panel"
         >
             <header className="flex items-center justify-between gap-2 px-3.5 pb-2 pt-3.5">
                 <h2 className="font-[family-name:var(--font-bricolage)] text-sm font-black uppercase tracking-wide text-pdv-fg">

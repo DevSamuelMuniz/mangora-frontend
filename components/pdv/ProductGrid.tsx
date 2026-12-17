@@ -116,7 +116,7 @@ export default function ProductGrid({ products, favorites = [], loading, cartCou
     };
 
     return (
-        <div className="overflow-y-auto pr-1" style={{ maxHeight: "calc(100vh - 18rem)" }}>
+        <div className="min-h-0 flex-1 overflow-y-auto pr-1">
             {favorites.length > 0 && (
                 <section aria-label="Mais vendidos" className="mb-4">
                     <p className="mb-2 flex items-center gap-1.5 font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-pdv-gold">

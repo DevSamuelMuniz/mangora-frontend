@@ -28,6 +28,10 @@ import CustomerPicker from "./CustomerPicker";
 import PaymentStep from "./PaymentPanel";
 import DoneStep from "./DoneStep";
 import SalePreview from "./SalePreview";
+import OpenAccountsRail from "./OpenAccountsRail";
+import SettleDialog from "./SettleDialog";
+import { usePosCharges, type PosChargesFilter } from "@/features/pos-settlements/hooks/usePosSettlements";
+import type { PosCharge } from "@/types/pos-settlement";
 import NewCustomerModal from "./NewCustomerModal";
 import PizzaBuilderModal from "./PizzaBuilderModal";
 import { normalizeSegment, resolveModules } from "@/lib/segments";
@@ -49,10 +53,13 @@ import TablePicker from "@/components/tables/TablePicker";
 import type { Product } from "@/types/product";
 
 /**
- * Terminal de vendas em duas telas: montar o pedido (cliente no início,
- * busca ao vivo, grade de vendáveis) e fechar (resumo editável + pagamento
- * em botões, uma confirmação só). Erro se corrige sem perder o pedido:
- * Voltar, Cancelar e Limpar existem em todas as etapas.
+ * Terminal de vendas em 3 colunas: venda em destaque à esquerda (busca e
+ * grade de vendáveis; no fechamento, o pagamento), carrinho/atendimento
+ * no centro e contas abertas menores à direita (mesas, pedidos pendentes
+ * e vendas a receber, com fechamento rápido num clique). Tablet vira
+ * 2 colunas com as abertas em gaveta; celular, abas Venda/Abertas.
+ * Erro se corrige sem perder o pedido: Voltar, Cancelar e Limpar
+ * existem em todas as etapas.
  */
 type Step = "items" | "checkout" | "done";
 /** Atendimento do restaurante: balcão, mesa do salão, retirada ou delivery. */
@@ -134,6 +141,17 @@ export default function PdvScreen({ session }: { session: AuthSession }) {
     const [newCustomerOpen, setNewCustomerOpen] = useState(false);
     const [quickCustomers, setQuickCustomers] = useState<Customer[]>([]);
     const [saleResult, setSaleResult] = useState<Sale | null>(null);
+    // Coluna de contas abertas: filtro, conta em fechamento e como ela
+    // aparece fora do desktop (aba no celular, gaveta no tablet).
+    const [railFilter, setRailFilter] = useState<PosChargesFilter>("OPEN");
+    const [settleTarget, setSettleTarget] = useState<{
+        charge: PosCharge;
+        correctsSettlementId: string | null;
+    } | null>(null);
+    const [mobileTab, setMobileTab] = useState<"sale" | "accounts">("sale");
+    const [accountsDrawerOpen, setAccountsDrawerOpen] = useState(false);
+    const posCharges = usePosCharges(railFilter);
+    const canManageSettlements = ["OWNER", "ADMIN", "MANAGER"].includes(session.membership.role);
     const scanRef = useRef<HTMLInputElement>(null);
 
     const keepScanFocus = useCallback(() => {
@@ -155,6 +173,7 @@ export default function PdvScreen({ session }: { session: AuthSession }) {
         const isTyping = (target: EventTarget | null) =>
             target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement || target instanceof HTMLSelectElement;
         const onKey = (event: KeyboardEvent) => {
+            if (settleTarget) return;
             if (event.key === "F2" || (event.key === "/" && !isTyping(event.target))) {
                 event.preventDefault();
                 if (step !== "items") setStep("items");
@@ -548,14 +567,73 @@ export default function PdvScreen({ session }: { session: AuthSession }) {
         </section>
     ) : null;
 
+    const accountsRail = (
+        <OpenAccountsRail
+            charges={posCharges.charges}
+            openCount={posCharges.openCharges.length}
+            openTotal={posCharges.openTotal}
+            filter={railFilter}
+            onFilterChange={setRailFilter}
+            loading={posCharges.isLoading}
+            error={posCharges.error ? posCharges.error.message : null}
+            onRetry={posCharges.refetch}
+            selectedId={settleTarget?.charge.id ?? null}
+            onSelect={(charge) => {
+                setAccountsDrawerOpen(false);
+                setSettleTarget({ charge, correctsSettlementId: null });
+            }}
+        />
+    );
+    const railAside = <aside className="hidden min-h-0 xl:flex">{accountsRail}</aside>;
+    // Celular: abas Venda/Abertas. Tablet: botao que abre a gaveta.
+    const accountsToolbar = (
+        <>
+            <div className="grid grid-cols-2 gap-1.5 lg:hidden" role="group" aria-label={t("pdv.openAccounts.aria")}>
+                {(
+                    [
+                        ["sale", t("pdv.openAccounts.tabs.sale")],
+                        [
+                            "accounts",
+                            `${t("pdv.openAccounts.tabs.accounts")} (${posCharges.openCharges.length})`,
+                        ],
+                    ] as const
+                ).map(([tab, label]) => (
+                    <button
+                        key={tab}
+                        type="button"
+                        aria-pressed={mobileTab === tab}
+                        onClick={() => setMobileTab(tab)}
+                        className={`h-11 rounded-xl text-sm font-black transition ${mobileTab === tab ? "bg-orange text-white" : "bg-pdv-line text-pdv-fg/70"}`}
+                    >
+                        {label}
+                    </button>
+                ))}
+            </div>
+            <button
+                type="button"
+                onClick={() => setAccountsDrawerOpen(true)}
+                className="hidden h-11 items-center justify-center gap-2 rounded-xl border border-pdv-line bg-pdv-panel text-sm font-black text-pdv-fg transition hover:border-pdv-gold lg:flex xl:hidden"
+            >
+                {t("pdv.openAccounts.tabs.accounts")} ({posCharges.openCharges.length}) ·{" "}
+                {formatCurrency(posCharges.openTotal)}
+            </button>
+            {mobileTab === "accounts" && (
+                <div className="flex h-[calc(100dvh-13rem)] min-h-0 lg:hidden">{accountsRail}</div>
+            )}
+        </>
+    );
+    const saleGridClass = (base: string) =>
+        `${base} ${mobileTab === "accounts" ? "hidden lg:grid" : "grid"}`;
+
     return (
-        <div data-theme={theme} className="mangora-pdv flex min-h-screen flex-col bg-pdv-bg font-[family-name:var(--font-manrope)] text-pdv-fg">
+        <div data-theme={theme} className="mangora-pdv flex min-h-screen flex-col bg-pdv-bg font-[family-name:var(--font-manrope)] text-pdv-fg lg:h-screen lg:overflow-hidden">
             <PdvHeader session={session} theme={theme} onThemeChange={changeTheme} />
 
-            <div className="flex flex-1 items-start justify-center p-4 lg:p-6">
+            <div className="mx-auto flex w-full max-w-[1600px] min-h-0 flex-1 flex-col gap-3 p-4 lg:p-4 xl:p-5">
+                {accountsToolbar}
                 {step === "items" && (
-                    <div className="grid w-full max-w-6xl flex-1 gap-4 lg:grid-cols-[1fr_400px]">
-                        <section className="flex flex-col gap-4">
+                    <div className={saleGridClass("min-h-0 flex-1 gap-4 lg:grid-cols-[minmax(0,1fr)_360px] xl:grid-cols-[minmax(0,1fr)_380px_300px]")}>
+                        <section className="flex min-h-0 flex-col gap-4">
                             <ScanBar value={scanInput} onChange={handleScanInput} onEnter={handleScan} onClear={() => { setScanInput(""); keepScanFocus(); }} ref={scanRef} />
                             <div className="flex items-center justify-between">
                                 <p className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-pdv-fg/60">
@@ -579,7 +657,7 @@ export default function PdvScreen({ session }: { session: AuthSession }) {
                             </div>
                             <ProductGrid products={availableProducts} favorites={favorites} loading={loadingOptions} cartCounts={cartCounts} builderProductIds={builderProductIds} onAdd={addProduct} onChangeQuantity={changeQuantity} />
                         </section>
-                        <aside className="flex flex-col gap-4">
+                        <aside className="flex min-h-0 flex-col gap-4 lg:overflow-y-auto lg:pr-1">
                             {servicePanel}
                             {customerPicker}
                             {cartPanel}
@@ -599,13 +677,13 @@ export default function PdvScreen({ session }: { session: AuthSession }) {
                             {stepActions}
                             <p className="text-center font-mono text-[10px] text-pdv-fg/40">F4 fecha a venda · o resumo continua editável no pagamento</p>
                         </aside>
+                        {railAside}
                     </div>
                 )}
 
                 {step === "checkout" && (
-                    <div className="grid w-full max-w-6xl gap-4 lg:grid-cols-[1fr_400px]">
-                        <section className="flex flex-col gap-4">
-                            {customerPicker}
+                    <div className={saleGridClass("min-h-0 flex-1 gap-4 lg:grid-cols-[minmax(0,1fr)_360px] xl:grid-cols-[minmax(0,1fr)_380px_300px]")}>
+                        <section className="flex min-h-0 flex-col gap-4 lg:overflow-y-auto lg:pr-1">
                             <PaymentStep
                                 parts={parts}
                                 onPartsChange={setParts}
@@ -619,17 +697,24 @@ export default function PdvScreen({ session }: { session: AuthSession }) {
                                 receivedAmount={receivedAmount}
                                 onReceivedAmount={setReceivedAmount}
                             />
-                            {stepActions}
                         </section>
-                        <aside className="flex flex-col gap-4">
+                        <aside className="flex min-h-0 flex-col gap-4 lg:overflow-y-auto lg:pr-1">
+                            {customerPicker}
                             {cartPanel}
+                            {stepActions}
                             <SalePreview cart={cart} subtotal={subtotal} discount={discountValue} total={total} customerName={selectedCustomerName} payments={parsedParts} customerDocument={customerDocument || undefined} received={cashChange?.received} change={cashChange?.change} />
                         </aside>
+                        {railAside}
                     </div>
                 )}
 
                 {step === "done" && saleResult && (
-                    <DoneStep sale={saleResult} company={company ?? null} received={cashChange?.received} change={cashChange?.change} onFinish={resetSale} />
+                    <div className={saleGridClass("min-h-0 flex-1 gap-4 xl:grid-cols-[minmax(0,1fr)_300px]")}>
+                        <div className="flex min-h-0 items-start justify-center overflow-y-auto">
+                            <DoneStep sale={saleResult} company={company ?? null} received={cashChange?.received} change={cashChange?.change} onFinish={resetSale} />
+                        </div>
+                        {railAside}
+                    </div>
                 )}
             </div>
 
@@ -646,6 +731,32 @@ export default function PdvScreen({ session }: { session: AuthSession }) {
                     initial={builder.initial}
                     onConfirm={confirmBuilder}
                     onClose={() => setBuilder(null)}
+                />
+            )}
+            {accountsDrawerOpen && (
+                <div
+                    className="fixed inset-0 z-40 hidden bg-black/60 lg:block xl:hidden"
+                    onClick={() => setAccountsDrawerOpen(false)}
+                >
+                    <div
+                        className="absolute right-0 top-0 flex h-full w-[340px] max-w-[90vw] p-3"
+                        onClick={(event) => event.stopPropagation()}
+                    >
+                        {accountsRail}
+                    </div>
+                </div>
+            )}
+            {settleTarget && (
+                <SettleDialog
+                    key={`${settleTarget.charge.id}:${settleTarget.correctsSettlementId ?? ""}`}
+                    charge={settleTarget.charge}
+                    canManage={canManageSettlements}
+                    maximumDiscountPercent={company?.maximumDiscount ?? null}
+                    correctsSettlementId={settleTarget.correctsSettlementId}
+                    onLaunchCorrection={(charge, correctsSettlementId) =>
+                        setSettleTarget({ charge, correctsSettlementId })
+                    }
+                    onClose={() => setSettleTarget(null)}
                 />
             )}
             {printer.printArea}
