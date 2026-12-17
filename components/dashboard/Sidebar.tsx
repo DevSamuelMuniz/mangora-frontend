@@ -34,16 +34,17 @@ import {
   X,
   ChefHat,
   UtensilsCrossed,
+  CalendarClock,
   type LucideIcon,
 } from "lucide-react";
 import { roleLabels, type AuthSession, type MembershipRole } from "@/lib/auth/types";
 import BrandLogo from "@/components/brand/BrandLogo";
-import { useT } from "@/i18n/provider";
+import { useLocale, useT } from "@/i18n/provider";
 import { can } from "@/lib/permissions";
 import { isSystemAdminEmail } from "@/lib/auth/system-admin";
 import { useSwitchCompany, useUnitGroup } from "@/features/units/hooks/useUnits";
 import { useCompanySettings } from "@/features/settings/hooks/useSettings";
-import { getSegmentPreset, isNavItemVisible, normalizeSegment, resolveModules, segmentLabel, sortByPresetOrder } from "@/lib/segments";
+import { getSegmentPreset, isNavItemVisible, normalizeSegment, resolveModules, scheduledOrdersLabel, segmentLabel, sortByPresetOrder } from "@/lib/segments";
 import { SEGMENT_ICONS } from "@/components/segments/segmentIcons";
 
 type SidebarProps = {
@@ -71,6 +72,7 @@ const navigationGroups: NavigationGroup[] = [
     { key: "orders", href: "/pedidos", icon: FileText },
     { key: "kitchen", href: "/cozinha", icon: ChefHat },
     { key: "tables", href: "/mesas", icon: UtensilsCrossed },
+    { key: "scheduledOrders", href: "/encomendas", icon: CalendarClock },
   ] },
   { key: "catalog", icon: Package, items: [
     { key: "products", href: "/produtos", icon: Package, simple: true },
@@ -133,6 +135,7 @@ export default function Sidebar({
 }: SidebarProps) {
   const pathname = usePathname();
   const t = useT();
+  const locale = useLocale();
   const router = useRouter();
   const { data: group } = useUnitGroup();
   const switchCompany = useSwitchCompany();
@@ -153,7 +156,7 @@ export default function Sidebar({
   const preset = getSegmentPreset(segment);
   const modules = resolveModules(segment, companySettings?.modules ?? session.company.modules);
   const SegmentIcon = SEGMENT_ICONS[segment];
-  const itemLabel = (key: string) => segmentLabel(preset, key, key === "pos" ? "PDV" : t(`navigation.items.${key}`));
+  const itemLabel = (key: string) => key === "scheduledOrders" ? scheduledOrdersLabel(segment, locale) : segmentLabel(preset, key, key === "pos" ? "PDV" : t(`navigation.items.${key}`));
   const visibleNavigationGroups = sortByPresetOrder(
     navigationGroups
       .map((group) => ({

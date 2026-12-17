@@ -4,6 +4,7 @@ import {
   isNavItemVisible,
   normalizeSegment,
   resolveModules,
+  scheduledOrdersLabel,
   segmentLabel,
   sortByPresetOrder,
 } from "./segments";
@@ -127,6 +128,22 @@ describe("menu por segmento", () => {
     expect(getSegmentPreset("TECHNICAL_SERVICE").primaryAction.href).toBe("/produtos");
     expect(getSegmentPreset("FASHION").primaryAction.href).toBe("/produtos");
     expect(getSegmentPreset("MARKET").primaryAction.href).toBe("/pdv");
+  });
+
+  it("encomendas: preset ligado só no restaurante, ligável nos demais, vocabulário por segmento", () => {
+    expect(resolveModules("RESTAURANT").has("scheduledOrders")).toBe(true);
+    for (const segment of ["BEAUTY", "TECHNICAL_SERVICE", "FASHION", "MARKET"] as const) {
+      expect(resolveModules(segment).has("scheduledOrders")).toBe(false);
+      expect(isNavItemVisible("scheduledOrders", resolveModules(segment))).toBe(false);
+      // Ligável manualmente pelo dono em qualquer segmento.
+      expect(resolveModules(segment, { scheduledOrders: true }).has("scheduledOrders")).toBe(true);
+    }
+    expect(scheduledOrdersLabel("RESTAURANT")).toBe("Encomendas");
+    expect(scheduledOrdersLabel("FASHION")).toBe("Encomendas");
+    expect(scheduledOrdersLabel("MARKET")).toBe("Pedidos programados");
+    expect(scheduledOrdersLabel("BEAUTY")).toBe("Pedidos programados");
+    expect(scheduledOrdersLabel("TECHNICAL_SERVICE")).toBe("Entregas programadas");
+    expect(segmentLabel(getSegmentPreset("TECHNICAL_SERVICE"), "scheduledOrders", "Encomendas")).toBe("Entregas programadas");
   });
 
   it("ordenação segue o preset e mantém desconhecidos no fim", () => {
