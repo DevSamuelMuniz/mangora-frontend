@@ -6,6 +6,7 @@ import {
   isPublicOrderSource,
   isSingleChoiceGroup,
   isValidPublicSlug,
+  normalizePublicOrderConfigOptions,
   needsHumanConversation,
   normalizePublicStore,
   normalizePublicTracking,
@@ -101,6 +102,22 @@ describe("slug, saudação e resumo de WhatsApp", () => {
     expect(isValidPublicSlug("doces-da-ana")).toBe(true);
     expect(isValidPublicSlug("ab")).toBe(false);
     expect(isValidPublicSlug("Doces Ana")).toBe(false);
+  });
+
+  it("normaliza config do backend com mapas de opções sem derrubar a tela", () => {
+    const normalized = normalizePublicOrderConfigOptions({
+      addons: [{ id: "topo", label: "Topo", price: 35 }],
+      itemOptions: { "item-1": [{ id: "s1", label: "Ninho", priceDelta: 0, group: "Sabor" }] },
+      categoryOptions: { Bolos: [{ id: "s2", label: "Chocolate", priceDelta: 0, group: "Sabor" }] },
+    });
+    expect(normalized.addons).toHaveLength(1);
+    expect(normalized.itemOptions).toEqual([
+      expect.objectContaining({ label: "Ninho", itemId: "item-1" }),
+      expect.objectContaining({ label: "Chocolate", category: "Bolos" }),
+    ]);
+    expect(normalizePublicOrderConfigOptions(null)).toEqual({ addons: [], itemOptions: [] });
+    expect(slugifyPublicOrder(null)).toBe("");
+    expect(whatsappGreetingText(null, "https://x/pedido/loja")).toContain("nossa loja");
   });
 
   it("saudação curta leva o link e não vira textão", () => {

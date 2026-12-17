@@ -20,6 +20,7 @@ import {
 } from "@/features/settings/hooks/useSettings";
 import {
   isValidPublicSlug,
+  normalizePublicOrderConfigOptions,
   publicOrderUrl,
   slugifyPublicOrder,
   whatsappGreetingText,
@@ -69,8 +70,7 @@ function draftFrom(
       config?.capacityPerDay == null ? "" : String(config.capacityPerDay),
     whatsappNumber: config?.whatsappNumber ?? "",
     personalizedRedirectText: config?.personalizedRedirectText ?? "",
-    addons: (config?.addons ?? []).map((addon) => ({ ...addon })),
-    itemOptions: (config?.itemOptions ?? []).map((option) => ({ ...option })),
+    ...normalizePublicOrderConfigOptions(config),
   };
 }
 
@@ -128,7 +128,8 @@ function PublicOrderSettingsForm({
     const capacity = draft.capacityPerDay.trim()
       ? Math.max(0, Math.trunc(Number(draft.capacityPerDay)))
       : null;
-    const config: PublicOrderConfig = {
+    const config = {
+      ...(company.publicOrderConfig ?? {}),
       enabled: draft.enabled,
       welcomeMessage: draft.welcomeMessage.trim() || null,
       depositPercent: deposit,
@@ -142,16 +143,39 @@ function PublicOrderSettingsForm({
           label: addon.label.trim(),
           price: Number(addon.price) || 0,
         })),
-      itemOptions: draft.itemOptions
-        .filter((option) => option.label.trim())
-        .map((option, index) => ({
-          ...option,
-          id: option.id || `option-${index + 1}`,
-          label: option.label.trim(),
-          group: option.group?.trim() || null,
-          category: option.category?.trim() || null,
-          priceDelta: Number(option.priceDelta) || 0,
-        })),
+      // Backend guarda mapas por item/categoria; a tela edita lista única.
+      itemOptions: Object.fromEntries(
+        draft.itemOptions
+          .filter((option) => option.label.trim() && option.itemId)
+          .reduce<[string, unknown[]][]>((acc, option, index) => {
+            const key = String(option.itemId);
+            const entry = acc.find(([k]) => k === key) ?? [key, []];
+            if (!acc.includes(entry)) acc.push(entry);
+            entry[1].push({
+              id: option.id || `option-${index + 1}`,
+              label: option.label.trim(),
+              group: option.group?.trim() || null,
+              priceDelta: Number(option.priceDelta) || 0,
+            });
+            return acc;
+          }, []),
+      ),
+      categoryOptions: Object.fromEntries(
+        draft.itemOptions
+          .filter((option) => option.label.trim() && !option.itemId)
+          .reduce<[string, unknown[]][]>((acc, option, index) => {
+            const key = option.category?.trim() || "Geral";
+            const entry = acc.find(([k]) => k === key) ?? [key, []];
+            if (!acc.includes(entry)) acc.push(entry);
+            entry[1].push({
+              id: option.id || `option-${index + 1}`,
+              label: option.label.trim(),
+              group: option.group?.trim() || null,
+              priceDelta: Number(option.priceDelta) || 0,
+            });
+            return acc;
+          }, []),
+      ),
     };
     try {
       await saveSettings.mutateAsync({ slug, publicOrderConfig: config });
