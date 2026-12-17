@@ -2,6 +2,7 @@ import { compositionLines } from "@/lib/pizza-builder";
 import type { FulfillmentMethod, Order } from "@/types/order";
 import type { Sale } from "@/types/sale";
 import type { KitchenPrintFormat } from "@/types/settings";
+import type { ScheduledOrder } from "@/types/scheduled-order";
 
 /**
  * Comanda de cozinha (lógica pura, testável): o que a cozinha precisa ler
@@ -29,6 +30,12 @@ export type KitchenTicketData = {
   customerName: string | null;
   items: KitchenTicketItem[];
   notes: string | null;
+  /** Encomenda: data/hora bem grande logo abaixo do destino. */
+  highlight?: string | null;
+  /** Encomenda: telefone do cliente, quando houver. */
+  customerPhone?: string | null;
+  /** Linhas de rodapé (ex.: restante a pagar, só se a loja ligar). */
+  footerLines?: string[];
 };
 
 export const KITCHEN_PRINT_FORMATS: { value: KitchenPrintFormat; label: string; hint: string }[] = [
@@ -116,5 +123,59 @@ export function ticketFromSale(
     customerName: sale.customerName?.trim() || null,
     items: ticketItems(sale.items),
     notes: notes?.trim() || sale.notes?.trim() || null,
+  };
+}
+
+/** Data/hora da encomenda bem legível: "18/12/2026 às 15:00". */
+export function scheduledTicketWhenLabel(iso: string | Date): string {
+  const date = iso instanceof Date ? iso : new Date(iso);
+  if (Number.isNaN(date.getTime())) return "";
+  const day = new Intl.DateTimeFormat("pt-BR", {
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+  }).format(date);
+  const time = new Intl.DateTimeFormat("pt-BR", {
+    hour: "2-digit",
+    minute: "2-digit",
+  }).format(date);
+  return `${day} às ${time}`;
+}
+
+/**
+ * Comanda de encomenda/pedido programado: destino "ENCOMENDA", data/hora
+ * bem grandes, cliente/telefone, itens com variação e observação.
+ * Sem preço por padrão; o restante só entra se a loja ligar
+ * `scheduledOrderShowBalance` (valor já formatado por quem chama).
+ * A chave deduplica a impressão automática por encomenda + confirmação.
+ */
+export function ticketFromScheduledOrder(
+  order: ScheduledOrder,
+  options: { showBalance?: boolean; balanceLabel?: string | null } = {},
+): KitchenTicketData {
+  const footerLines: string[] = [];
+  if (order.fulfillment === "DELIVERY" && order.deliveryAddress?.trim()) {
+    footerLines.push(`ENTREGA: ${order.deliveryAddress.trim()}`);
+  }
+  if (options.showBalance && options.balanceLabel) {
+    footerLines.push(`RESTANTE A PAGAR: ${options.balanceLabel}`);
+  }
+  return {
+    key: `scheduled:${order.id}:confirmed`,
+    destination: "ENCOMENDA",
+    orderLabel: order.code ? `#${order.code}` : "Encomenda",
+    timeLabel: order.fulfillment === "DELIVERY" ? "ENTREGA" : "RETIRADA",
+    highlight: scheduledTicketWhenLabel(order.scheduledFor),
+    customerName: order.customerName?.trim() || null,
+    customerPhone: order.customerPhone?.trim() || null,
+    items: order.items.map((item) => ({
+      title: `${item.quantity}× ${item.description}`,
+      details: [
+        ...(item.variation?.trim() ? [item.variation.trim()] : []),
+        ...(item.notes?.trim() ? [`OBS: ${item.notes.trim()}`] : []),
+      ],
+    })),
+    notes: order.notes?.trim() || null,
+    footerLines,
   };
 }

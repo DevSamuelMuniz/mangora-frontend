@@ -31,7 +31,8 @@ export type ModuleKey =
   | "reports"
   | "pizzaBuilder"
   | "kitchen"
-  | "tables";
+  | "tables"
+  | "scheduledOrders";
 
 export const MODULE_KEYS: ModuleKey[] = [
   "pos",
@@ -47,6 +48,7 @@ export const MODULE_KEYS: ModuleKey[] = [
   "pizzaBuilder",
   "kitchen",
   "tables",
+  "scheduledOrders",
 ];
 
 export const MODULE_LABELS: Record<ModuleKey, { label: string; hint: string }> = {
@@ -63,6 +65,7 @@ export const MODULE_LABELS: Record<ModuleKey, { label: string; hint: string }> =
   pizzaBuilder: { label: "Montador de pizza", hint: "Tamanho, meio a meio, borda e adicionais no PDV" },
   kitchen: { label: "Cozinha / KDS", hint: "Fila de preparo e comanda de cozinha" },
   tables: { label: "Mesas", hint: "Mesas do salão e conta por mesa" },
+  scheduledOrders: { label: "Encomendas / pedidos programados", hint: "Agenda de encomendas com data, sinal, restante e comanda" },
 };
 
 const SEGMENT_ALIASES: Record<string, SegmentKey> = {
@@ -117,8 +120,9 @@ export type SegmentPreset = {
   previewMenu: string[];
 };
 
-// Base de mercado: tudo que já existia, sem montador/cozinha/mesas (só restaurante).
-const ALL_MODULES: ModuleKey[] = MODULE_KEYS.filter((key) => key !== "pizzaBuilder" && key !== "kitchen" && key !== "tables");
+// Base de mercado: tudo que já existia, sem montador/cozinha/mesas/encomendas
+// (encomendas ligam no preset restaurante e são ligáveis nos demais).
+const ALL_MODULES: ModuleKey[] = MODULE_KEYS.filter((key) => key !== "pizzaBuilder" && key !== "kitchen" && key !== "tables" && key !== "scheduledOrders");
 
 export const SEGMENT_PRESETS: Record<SegmentKey, SegmentPreset> = {
   RESTAURANT: {
@@ -130,14 +134,15 @@ export const SEGMENT_PRESETS: Record<SegmentKey, SegmentPreset> = {
     primaryAction: { label: "Novo pedido", href: "/pdv" },
     homeTitle: "Sua operação de pedidos",
     homeSubtitle: "Pedidos, cardápio e caixa no mesmo lugar, na língua do seu restaurante.",
-    modules: ["pos", "orders", "inventory", "purchases", "employees", "reports", "pizzaBuilder", "kitchen", "tables"],
+    modules: ["pos", "orders", "inventory", "purchases", "employees", "reports", "pizzaBuilder", "kitchen", "tables", "scheduledOrders"],
     groupOrder: ["operation", "catalog", "supplies", "management"],
-    itemOrder: ["orders", "kitchen", "tables", "pos", "sales", "cash", "products", "categories", "stock", "purchases", "suppliers", "customers", "finance", "reports"],
+    itemOrder: ["orders", "kitchen", "tables", "scheduledOrders", "pos", "sales", "cash", "products", "categories", "stock", "purchases", "suppliers", "customers", "finance", "reports"],
     labels: {
       pos: "PDV / Novo pedido",
       orders: "Pedidos",
       kitchen: "Cozinha",
       tables: "Mesas",
+      scheduledOrders: "Encomendas",
       products: "Cardápio",
       stock: "Estoque e insumos",
       employees: "Equipe",
@@ -156,7 +161,7 @@ export const SEGMENT_PRESETS: Record<SegmentKey, SegmentPreset> = {
     homeSubtitle: "Serviços, clientes e caixa do dia, sem ferramentas que você não usa.",
     modules: ["pos", "services", "inventory", "employees", "reports"],
     groupOrder: ["catalog", "operation", "management", "supplies"],
-    itemOrder: ["services", "products", "categories", "pos", "sales", "cash", "customers", "finance", "reports", "stock"],
+    itemOrder: ["services", "scheduledOrders", "products", "categories", "pos", "sales", "cash", "customers", "finance", "reports", "stock"],
     labels: {
       pos: "Fechar atendimento",
       services: "Serviços",
@@ -164,6 +169,7 @@ export const SEGMENT_PRESETS: Record<SegmentKey, SegmentPreset> = {
       employees: "Profissionais",
       stock: "Estoque de revenda",
       sales: "Vendas",
+      scheduledOrders: "Pedidos programados",
     },
     previewMenu: ["Serviços", "Clientes", "Profissionais", "Fechar atendimento", "Produtos de revenda", "Caixa", "Financeiro"],
   },
@@ -178,7 +184,7 @@ export const SEGMENT_PRESETS: Record<SegmentKey, SegmentPreset> = {
     homeSubtitle: "Peças, acessórios, serviços de reparo e clientes no mesmo caixa.",
     modules: ["pos", "services", "inventory", "purchases", "labels", "employees", "reports"],
     groupOrder: ["catalog", "operation", "supplies", "management"],
-    itemOrder: ["products", "services", "categories", "pos", "sales", "cash", "stock", "purchases", "suppliers", "labels", "customers", "finance", "reports"],
+    itemOrder: ["products", "services", "scheduledOrders", "categories", "pos", "sales", "cash", "stock", "purchases", "suppliers", "labels", "customers", "finance", "reports"],
     labels: {
       pos: "Venda rápida",
       products: "Peças e acessórios",
@@ -186,6 +192,7 @@ export const SEGMENT_PRESETS: Record<SegmentKey, SegmentPreset> = {
       employees: "Técnicos",
       stock: "Estoque de peças",
       sales: "Vendas",
+      scheduledOrders: "Entregas programadas",
     },
     previewMenu: ["Peças e acessórios", "Clientes", "Venda rápida", "Serviços de reparo", "Compras", "Caixa", "Financeiro"],
   },
@@ -200,13 +207,14 @@ export const SEGMENT_PRESETS: Record<SegmentKey, SegmentPreset> = {
     homeSubtitle: "Peças, estoque por loja e venda rápida, na língua da sua loja.",
     modules: ["pos", "inventory", "purchases", "transfers", "labels", "employees", "reports"],
     groupOrder: ["catalog", "operation", "supplies", "management"],
-    itemOrder: ["products", "categories", "pos", "sales", "cash", "labels", "stock", "transfers", "purchases", "suppliers", "customers", "finance", "reports"],
+    itemOrder: ["products", "scheduledOrders", "categories", "pos", "sales", "cash", "labels", "stock", "transfers", "purchases", "suppliers", "customers", "finance", "reports"],
     labels: {
       pos: "Venda rápida",
       products: "Peças",
       employees: "Equipe",
       stock: "Estoque",
       sales: "Vendas",
+      scheduledOrders: "Encomendas",
     },
     previewMenu: ["Peças", "Venda rápida", "Clientes", "Etiquetas", "Estoque", "Caixa", "Financeiro"],
   },
@@ -222,13 +230,14 @@ export const SEGMENT_PRESETS: Record<SegmentKey, SegmentPreset> = {
     // Mercado é a base e a loja de regressão: nada some do menu atual.
     modules: ALL_MODULES,
     groupOrder: ["operation", "catalog", "supplies", "management"],
-    itemOrder: ["pos", "sales", "cash", "orders", "products", "services", "categories", "labels", "stock", "transfers", "inventory", "batches", "purchases", "suppliers", "customers", "finance", "reports"],
+    itemOrder: ["pos", "sales", "cash", "orders", "scheduledOrders", "products", "services", "categories", "labels", "stock", "transfers", "inventory", "batches", "purchases", "suppliers", "customers", "finance", "reports"],
     labels: {
       pos: "PDV",
       products: "Produtos",
       employees: "Funcionários",
       stock: "Estoque",
       sales: "Vendas",
+      scheduledOrders: "Pedidos programados",
     },
     previewMenu: ["PDV", "Vendas", "Caixa", "Produtos", "Estoque", "Clientes", "Financeiro"],
   },
@@ -297,6 +306,7 @@ export const NAV_ITEM_MODULE: Record<string, ModuleKey | null> = {
   orders: "orders",
   kitchen: "kitchen",
   tables: "tables",
+  scheduledOrders: "scheduledOrders",
   services: "services",
   stock: "inventory",
   inventory: "inventory",
@@ -323,4 +333,20 @@ export function segmentLabel(preset: SegmentPreset, itemKey: string, fallback: s
 export function sortByPresetOrder<T>(items: T[], order: string[], keyOf: (item: T) => string): T[] {
   const rank = new Map(order.map((key, index) => [key, index]));
   return [...items].sort((a, b) => (rank.get(keyOf(a)) ?? order.length) - (rank.get(keyOf(b)) ?? order.length));
+}
+
+/**
+ * Vocabulário do módulo de encomendas por segmento (título da página e menu).
+ * Restaurante/confeitaria e loja/moda falam "Encomendas"; mercado e
+ * salão/barbearia, "Pedidos programados"; assistência, "Entregas programadas".
+ * Fora do português, o termo é traduzido sem perder a distinção.
+ */
+export function scheduledOrdersLabel(segment: SegmentKey, locale = "pt-BR"): string {
+  const technical = segment === "TECHNICAL_SERVICE";
+  const scheduled = segment === "MARKET" || segment === "BEAUTY";
+  if (locale.startsWith("en")) return technical ? "Scheduled deliveries" : scheduled ? "Scheduled orders" : "Pre-orders";
+  if (locale.startsWith("es")) return technical ? "Entregas programadas" : scheduled ? "Pedidos programados" : "Encargos";
+  if (technical) return "Entregas programadas";
+  if (scheduled) return "Pedidos programados";
+  return "Encomendas";
 }

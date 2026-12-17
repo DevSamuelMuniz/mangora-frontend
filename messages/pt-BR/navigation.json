@@ -33,7 +33,8 @@
     "labels": "Etiquetas",
     "systemAdmin": "Admin do sistema",
     "kitchen": "Cozinha",
-    "tables": "Mesas"
+    "tables": "Mesas",
+    "scheduledOrders": "Encomendas"
   },
   "admin": "Administração"
 }

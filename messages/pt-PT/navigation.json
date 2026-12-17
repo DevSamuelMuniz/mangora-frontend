@@ -31,7 +31,8 @@
     "subscription": "Subscrição",
     "settings": "Configurações",
     "labels": "Etiquetas",
-    "systemAdmin": "Admin do sistema"
+    "systemAdmin": "Admin do sistema",
+    "scheduledOrders": "Encomendas"
   },
   "admin": "Administração"
 }

@@ -6,9 +6,11 @@ import {
   tableDisplayName,
   ticketFromOrder,
   ticketFromSale,
+  ticketFromScheduledOrder,
 } from "@/lib/kitchen-ticket";
 import type { Order } from "@/types/order";
 import type { Sale } from "@/types/sale";
+import type { ScheduledOrder } from "@/types/scheduled-order";
 
 function order(overrides: Partial<Order> = {}): Order {
   return {
@@ -104,5 +106,40 @@ describe("comanda da venda do PDV", () => {
     expect(ticket.items).toEqual([{ title: "2× Suco de laranja", details: [] }]);
     expect(ticket.notes).toBe("Sem gelo");
     expect(JSON.stringify(ticket)).not.toContain("18");
+  });
+});
+
+describe("comanda de encomenda", () => {
+  const scheduled: ScheduledOrder = {
+    id: "e1", code: "ENC-7", customerName: "Maria Silva", customerPhone: "(81) 99999-1234",
+    scheduledFor: "2026-12-18T15:00:00", fulfillment: "PICKUP", status: "CONFIRMED",
+    total: 200, depositPaid: 80, balanceDue: 120, notes: "Entregar na portaria",
+    checklist: [],
+    items: [
+      { id: "i1", description: "Bolo de cenoura", variation: "2kg, sem lactose", quantity: 1, unitPrice: 150, notes: "Escrito: Parabéns" },
+      { id: "i2", description: "Brigadeiro", quantity: 2, unitPrice: 25 },
+    ],
+  };
+
+  it("destino ENCOMENDA, data/hora grande, cliente/telefone e itens sem preço", () => {
+    const ticket = ticketFromScheduledOrder(scheduled);
+    expect(ticket.key).toBe("scheduled:e1:confirmed");
+    expect(ticket.destination).toBe("ENCOMENDA");
+    expect(ticket.highlight).toContain("18/12/2026");
+    expect(ticket.highlight).toContain("15:00");
+    expect(ticket.customerName).toBe("Maria Silva");
+    expect(ticket.customerPhone).toBe("(81) 99999-1234");
+    expect(ticket.items).toEqual([
+      { title: "1× Bolo de cenoura", details: ["2kg, sem lactose", "OBS: Escrito: Parabéns"] },
+      { title: "2× Brigadeiro", details: [] },
+    ]);
+    expect(ticket.footerLines).toEqual([]);
+    expect(JSON.stringify(ticket)).not.toContain("R$");
+    expect(JSON.stringify(ticket)).not.toContain("120");
+  });
+
+  it("restante só entra com showBalance ligado", () => {
+    const ticket = ticketFromScheduledOrder(scheduled, { showBalance: true, balanceLabel: "R$ 120,00" });
+    expect(ticket.footerLines).toEqual(["RESTANTE A PAGAR: R$ 120,00"]);
   });
 });

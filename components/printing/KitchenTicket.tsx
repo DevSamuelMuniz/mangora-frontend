@@ -51,8 +51,16 @@ export function KitchenTicket({ ticket, format }: { ticket: KitchenTicketData; f
         COMANDA · {ticket.orderLabel}
         {ticket.timeLabel ? ` · ${ticket.timeLabel}` : ""}
       </p>
+      {ticket.highlight && (
+        <p style={{ fontSize: a4 ? 34 : 24, fontWeight: 900, lineHeight: 1.1, margin: "6px 0 0" }}>
+          {ticket.highlight}
+        </p>
+      )}
       {ticket.customerName && (
-        <p style={{ fontSize: a4 ? 18 : 14, margin: "2px 0 0" }}>{ticket.customerName}</p>
+        <p style={{ fontSize: a4 ? 18 : 14, margin: "2px 0 0" }}>
+          {ticket.customerName}
+          {ticket.customerPhone ? ` · ${ticket.customerPhone}` : ""}
+        </p>
       )}
       <hr style={{ border: "none", borderTop: "2px dashed #000", margin: "10px 0" }} />
       {ticket.items.map((item, index) => (
@@ -78,6 +86,14 @@ export function KitchenTicket({ ticket, format }: { ticket: KitchenTicketData; f
           OBS: {ticket.notes}
         </p>
       )}
+      {(ticket.footerLines ?? []).map((line) => (
+        <p
+          key={line}
+          style={{ fontSize: a4 ? 20 : 16, fontWeight: 900, margin: "10px 0 0" }}
+        >
+          {line}
+        </p>
+      ))}
     </div>
   );
 }

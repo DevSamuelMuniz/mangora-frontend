@@ -11,6 +11,7 @@ const NAMESPACE_BY_FILE: Record<string, string> = {
   "account-security": "accountSecurity",
   "ai-manager": "aiManager",
   "public-pages": "publicPages",
+  "scheduled-orders": "scheduledOrders",
 };
 
 function flatten(value: unknown, prefix = ""): Record<string, string> {
