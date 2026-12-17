@@ -23,4 +23,8 @@ export type CompanySettings = {
       comanda e sem capacidade diária. */
   scheduledOrderAutoPrint?: boolean; scheduledOrderPrintFormat?: KitchenPrintFormat;
   scheduledOrderShowBalance?: boolean; scheduledOrderDailyCapacity?: number | null;
+  /** Link público de pedido (/pedido/[slug]): ligado/desligado, boas-vindas,
+      sinal %, capacidade, adicionais, opções/sabores, desvio personalizado e
+      WhatsApp da loja. O `slug` acima é o endereço editável do link. */
+  publicOrderConfig?: import("@/types/public-order").PublicOrderConfig | null;
 };

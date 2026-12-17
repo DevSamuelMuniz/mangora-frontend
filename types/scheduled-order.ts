@@ -13,7 +13,7 @@ export type ScheduledOrderStatus =
   | "DELIVERED"
   | "CANCELLED";
 
-export type ScheduledOrderFulfillment = "DELIVERY" | "PICKUP";
+export type ScheduledOrderFulfillment = "DELIVERY" | "PICKUP" | "ON_SITE";
 
 export type ScheduledOrderItem = {
   id: string;
@@ -51,6 +51,12 @@ export type ScheduledOrder = {
   items: ScheduledOrderItem[];
   /** Só na resposta do POST quando o dia passa da capacidade configurada. */
   capacityWarning?: string | boolean | null;
+  /** Origem do pedido (ex.: PUBLIC_LINK quando veio do link público). */
+  source?: string | null;
+  origin?: string | null;
+  /** Fluxo guiado do link público: respostas e desvio para conversa humana. */
+  answers?: import("@/types/public-order").PublicOrderAnswers | null;
+  needsHumanConversation?: boolean | null;
 };
 
 export type ScheduledOrderAgendaDay = {

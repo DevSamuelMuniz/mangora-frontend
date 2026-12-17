@@ -36,7 +36,7 @@ export function proxy(request: NextRequest) {
   if (isPublicMarketingPath(pathname)) headers.set("x-mangora-public-locale", locale ?? "pt-BR");
 
   const applyIndexing = (response: NextResponse) => {
-    if (!isPublicMarketingPath(pathname) && !pathname.startsWith("/loja/") && !pathname.startsWith("/opengraph-image")) response.headers.set("X-Robots-Tag", "noindex, nofollow");
+    if (!isPublicMarketingPath(pathname) && !pathname.startsWith("/loja/") && !pathname.startsWith("/pedido/") && !pathname.startsWith("/opengraph-image")) response.headers.set("X-Robots-Tag", "noindex, nofollow");
     return response;
   };
   if (!locale) return applyIndexing(NextResponse.next({ request: { headers } }));

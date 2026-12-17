@@ -142,7 +142,7 @@ export type WhatsappTemplateData = {
   storeName?: string | null;
   /** Data/hora já formatada para leitura (ex.: "18/12 às 15:00"). */
   whenLabel: string;
-  fulfillment: "DELIVERY" | "PICKUP";
+  fulfillment: "DELIVERY" | "PICKUP" | "ON_SITE";
   totalLabel: string;
   depositLabel: string;
   balanceLabel: string;

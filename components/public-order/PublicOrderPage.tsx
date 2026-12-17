@@ -1,0 +1,1468 @@
+"use client";
+
+import Link from "next/link";
+import { useMemo, useRef, useState } from "react";
+import {
+  ArrowLeft,
+  ArrowRight,
+  CalendarClock,
+  Check,
+  CheckCircle2,
+  ChevronRight,
+  ImageIcon,
+  LoaderCircle,
+  MessageCircle,
+  Minus,
+  Package,
+  Pencil,
+  Plus,
+  Search,
+  ShieldCheck,
+  ShoppingBag,
+  Sparkles,
+  Trash2,
+  Users,
+  X,
+} from "lucide-react";
+
+import BrandLogo from "@/components/brand/BrandLogo";
+import { useFormatters, useT } from "@/i18n/provider";
+import { apiRequest } from "@/lib/api/client";
+import {
+  CONFECTIONERY_EVENT_TYPES,
+  cartLineKey,
+  cartLineUnitPrice,
+  groupItemsByCategory,
+  isSingleChoiceGroup,
+  needsHumanConversation,
+  publicCartTotals,
+  publicOrderKind,
+  publicOrderVocabulary,
+  publicOrderWhatsappUrl,
+  type PublicCartLine,
+} from "@/lib/public-order";
+import type {
+  PublicOrderAnswers,
+  PublicOrderConfirmation,
+  PublicOrderFulfillment,
+  PublicOrderInput,
+  PublicOrderItem,
+  PublicStorePageData,
+} from "@/types/public-order";
+
+/**
+ * Link público de pedido da loja (sem login): fluxo guiado progressivo —
+ * tipo do pedido, perguntas condicionais uma etapa por vez, dados e
+ * revisão — com catálogo/opções/adicionais vindos da loja (nada fixo).
+ * Casamento/personalizado coleta o máximo útil e desvia para conversa
+ * humana com resumo pronto no WhatsApp, sem fechar preço sozinho.
+ * Sem pagamento online e sem WhatsApp automático.
+ */
+
+const inputClass =
+  "h-12 w-full rounded-2xl border border-[#193511]/15 bg-white px-4 text-base font-semibold text-[#161916] outline-none transition placeholder:font-medium placeholder:text-[#161916]/35 focus:border-[#F89E09] focus:ring-4 focus:ring-[#F89E09]/20";
+const labelClass = "block text-sm font-extrabold text-[#193511]";
+const displayFont = "font-[family-name:var(--font-bricolage)]";
+
+type DetailStepId = "whenGuests" | "cake" | "sweetsPhoto" | "device" | "whenFulfillment";
+
+export default function PublicOrderPage({ data }: { data: PublicStorePageData }) {
+  const t = useT();
+  const { formatCurrency, formatDateTime } = useFormatters();
+  const { store, config, items, addons } = data;
+  const kind = publicOrderKind(store.segment);
+  const vocab = publicOrderVocabulary(kind);
+  const isConfectionery = kind === "CONFECTIONERY";
+
+  const [step, setStep] = useState(0);
+  const [detailIndex, setDetailIndex] = useState(0);
+  const [eventType, setEventType] = useState<string | null>(null);
+  const [lines, setLines] = useState<PublicCartLine[]>([]);
+  const [addonQty, setAddonQty] = useState<Record<string, number>>({});
+  const [search, setSearch] = useState("");
+  const [category, setCategory] = useState<string | null>(null);
+  const [sheetItem, setSheetItem] = useState<PublicOrderItem | null>(null);
+
+  const [scheduledFor, setScheduledFor] = useState("");
+  const [guests, setGuests] = useState("");
+  const [answers, setAnswers] = useState<PublicOrderAnswers>({});
+  const [fulfillment, setFulfillment] = useState<PublicOrderFulfillment>(
+    vocab.fulfillments[0],
+  );
+  const [address, setAddress] = useState("");
+  const [customerName, setCustomerName] = useState("");
+  const [customerPhone, setCustomerPhone] = useState("");
+  const [notes, setNotes] = useState("");
+
+  const [error, setError] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+  const [confirmation, setConfirmation] = useState<PublicOrderConfirmation | null>(null);
+  const topRef = useRef<HTMLDivElement>(null);
+
+  const human = needsHumanConversation(kind, eventType);
+  const depositPercent = config.depositPercent ?? 0;
+  const selectedAddons = useMemo(
+    () =>
+      addons
+        .filter((addon) => (addonQty[addon.id] ?? 0) > 0)
+        .map((addon) => ({ addon, quantity: addonQty[addon.id] })),
+    [addons, addonQty],
+  );
+  const totals = useMemo(
+    () => publicCartTotals(lines, selectedAddons, depositPercent),
+    [lines, selectedAddons, depositPercent],
+  );
+
+  const detailSteps: DetailStepId[] = isConfectionery
+    ? ["whenGuests", "cake", "sweetsPhoto", "whenFulfillment"]
+    : kind === "TECHNICAL_SERVICE"
+      ? ["device", "whenFulfillment"]
+      : ["whenFulfillment"];
+  const detailStep = detailSteps[Math.min(detailIndex, detailSteps.length - 1)];
+
+  const categories = useMemo(() => groupItemsByCategory(items), [items]);
+  const visibleGroups = categories
+    .filter((group) => !category || group.category === category)
+    .map((group) => ({
+      ...group,
+      items: group.items.filter(
+        (item) =>
+          !search.trim() ||
+          `${item.name} ${item.description ?? ""}`
+            .toLocaleLowerCase("pt-BR")
+            .includes(search.trim().toLocaleLowerCase("pt-BR")),
+      ),
+    }))
+    .filter((group) => group.items.length > 0);
+
+  const eventLabel = eventType
+    ? t(`publicOrder.event.${eventType}.label`)
+    : null;
+  const whenLabel = scheduledFor ? formatDateTime(new Date(scheduledFor)) : null;
+  const fulfillmentLabel = t(
+    fulfillment === "DELIVERY"
+      ? "publicOrder.details.delivery"
+      : fulfillment === "PICKUP"
+        ? "publicOrder.details.pickup"
+        : "publicOrder.details.onSite",
+  );
+  const summaryData = {
+    storeName: store.name,
+    customerName,
+    eventLabel,
+    whenLabel,
+    guestsCount: guests ? Number(guests) : null,
+    linesLabel: lines.map(
+      (line) =>
+        `${line.quantity}× ${line.item.name}${line.options.length ? ` (${line.options.map((option) => option.label).join(", ")})` : ""}`,
+    ),
+    addonsLabel: selectedAddons.map(
+      (entry) => `${entry.quantity}× ${entry.addon.label}`,
+    ),
+    answers,
+    fulfillmentLabel,
+    address,
+    totalLabel: totals.total > 0 ? formatCurrency(totals.total) : null,
+    depositLabel: totals.deposit > 0 ? formatCurrency(totals.deposit) : null,
+    remainingLabel: totals.total > 0 ? formatCurrency(totals.remaining) : null,
+    needsHuman: human,
+  };
+  const whatsappFallbackUrl = publicOrderWhatsappUrl(store.whatsapp, summaryData);
+
+  function scrollTop() {
+    topRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+
+  function goTo(nextStep: number, nextDetail = 0) {
+    setError("");
+    setStep(nextStep);
+    setDetailIndex(nextDetail);
+    scrollTop();
+  }
+
+  function validateStep(current: number): string {
+    if (current === 0) {
+      if (isConfectionery && !eventType) return t("publicOrder.review.errorEvent");
+      if (!human && items.length > 0 && lines.length === 0 && selectedAddons.length === 0) {
+        return t("publicOrder.review.errorEmpty");
+      }
+    }
+    if (current === 1) {
+      if (vocab.whenRequired && !scheduledFor) return t("publicOrder.review.errorWhen");
+      if (fulfillment === "DELIVERY" && !address.trim()) {
+        return t("publicOrder.review.errorAddress");
+      }
+    }
+    if (current === 2) {
+      if (customerName.trim().length < 2) return t("publicOrder.review.errorName");
+      if (customerPhone.replace(/\D/g, "").length < 10) {
+        return t("publicOrder.review.errorPhone");
+      }
+    }
+    return "";
+  }
+
+  function next() {
+    if (step === 1 && detailIndex < detailSteps.length - 1) {
+      const problem =
+        detailStep === "whenGuests" && vocab.whenRequired && !scheduledFor
+          ? t("publicOrder.review.errorWhen")
+          : "";
+      if (problem) return setError(problem);
+      setError("");
+      setDetailIndex(detailIndex + 1);
+      scrollTop();
+      return;
+    }
+    const problem = validateStep(step);
+    if (problem) return setError(problem);
+    goTo(Math.min(3, step + 1));
+  }
+
+  function back() {
+    setError("");
+    if (step === 1 && detailIndex > 0) {
+      setDetailIndex(detailIndex - 1);
+      scrollTop();
+      return;
+    }
+    goTo(Math.max(0, step - 1), step === 2 ? detailSteps.length - 1 : 0);
+  }
+
+  function addLine(line: PublicCartLine) {
+    setLines((current) => {
+      const existing = current.find((entry) => entry.key === line.key);
+      if (!existing) return [...current, line];
+      return current.map((entry) =>
+        entry.key === line.key
+          ? { ...entry, quantity: entry.quantity + line.quantity, notes: line.notes || entry.notes }
+          : entry,
+      );
+    });
+    setSheetItem(null);
+    setError("");
+  }
+
+  function changeLineQty(key: string, delta: number) {
+    setLines((current) =>
+      current
+        .map((line) =>
+          line.key === key ? { ...line, quantity: Math.max(0, line.quantity + delta) } : line,
+        )
+        .filter((line) => line.quantity > 0),
+    );
+  }
+
+  async function submit() {
+    for (const current of [0, 1, 2]) {
+      const problem = validateStep(current);
+      if (problem) {
+        setError(problem);
+        goTo(current);
+        return;
+      }
+    }
+    const guestsCount = guests ? Number(guests) : null;
+    const payload: PublicOrderInput = {
+      customerName: customerName.trim(),
+      customerPhone: customerPhone.trim(),
+      items: lines.map((line) => ({
+        itemId: line.item.id,
+        name: line.item.name,
+        quantity: line.quantity,
+        unitPrice: cartLineUnitPrice(line),
+        options: line.options.map((option) => ({
+          label: option.label,
+          priceDelta: option.priceDelta,
+        })),
+        notes: line.notes?.trim() || null,
+      })),
+      addons: selectedAddons.map((entry) => ({
+        label: entry.addon.label,
+        price: entry.addon.price,
+        quantity: entry.quantity,
+      })),
+      scheduledFor: scheduledFor ? new Date(scheduledFor).toISOString() : null,
+      fulfillment,
+      address: fulfillment === "DELIVERY" ? address.trim() : null,
+      notes: notes.trim() || null,
+      guestsCount,
+      eventType,
+      inspirationPhotoUrl: answers.inspirationPhotoUrl?.trim() || null,
+      wantsSweets: answers.wantsSweets ?? null,
+      answers: { ...answers, eventType, guestsCount },
+      needsHumanConversation: human,
+    };
+    try {
+      setSubmitting(true);
+      setError("");
+      const result = await apiRequest<PublicOrderConfirmation>(
+        `/public/stores/${encodeURIComponent(store.slug)}/orders`,
+        { method: "POST", body: JSON.stringify(payload) },
+      );
+      setConfirmation(result);
+      scrollTop();
+    } catch {
+      setError(t("publicOrder.review.errorSubmit"));
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  if (!config.enabled) {
+    return (
+      <Shell storeName={store.name}>
+        <section className="mx-auto max-w-xl px-4 py-16 text-center">
+          <span className="mx-auto flex size-16 items-center justify-center rounded-3xl bg-[#193511] text-[#F89E09]">
+            <CalendarClock className="size-7" />
+          </span>
+          <h1 className={`mt-5 text-3xl font-extrabold text-[#193511] ${displayFont}`}>
+            {t("publicOrder.disabled.title")}
+          </h1>
+          <p className="mt-3 text-base leading-7 text-[#161916]/65">
+            {t("publicOrder.disabled.body")}
+          </p>
+          {whatsappFallbackUrl && (
+            <a
+              href={whatsappFallbackUrl}
+              target="_blank"
+              rel="noreferrer"
+              className="mt-6 inline-flex h-12 items-center gap-2 rounded-2xl bg-[#193511] px-5 font-extrabold text-white"
+            >
+              <MessageCircle className="size-5" /> {t("publicOrder.disabled.whatsapp")}
+            </a>
+          )}
+        </section>
+      </Shell>
+    );
+  }
+
+  if (confirmation) {
+    const whatsappUrl =
+      confirmation.whatsappUrl ??
+      publicOrderWhatsappUrl(store.whatsapp, { ...summaryData, code: confirmation.code });
+    return (
+      <Shell storeName={store.name}>
+        <section className="mx-auto max-w-xl px-4 py-12 text-center" role="status">
+          <CheckCircle2 className="mx-auto size-16 text-emerald-600" />
+          <h1 className={`mt-4 text-3xl font-extrabold text-[#193511] ${displayFont}`}>
+            {t(human ? "publicOrder.confirmation.humanTitle" : "publicOrder.confirmation.title")}
+          </h1>
+          <p className="mt-3 leading-7 text-[#161916]/65">
+            {t("publicOrder.confirmation.body")}
+          </p>
+          <p className="mt-4 inline-block rounded-2xl bg-[#193511] px-5 py-3 text-lg font-black tracking-wide text-[#FBF2E4]">
+            {t("publicOrder.confirmation.code", { code: confirmation.code })}
+          </p>
+          <dl className="mx-auto mt-6 grid max-w-md grid-cols-3 gap-2 text-center">
+            {[
+              [t("publicOrder.confirmation.total"), confirmation.total],
+              [t("publicOrder.confirmation.deposit"), confirmation.depositAmount],
+              [t("publicOrder.confirmation.remaining"), confirmation.remaining],
+            ].map(([label, value]) => (
+              <div key={String(label)} className="rounded-2xl bg-white p-3 shadow-sm">
+                <dt className="text-[11px] font-extrabold uppercase tracking-wide text-[#161916]/45">
+                  {label}
+                </dt>
+                <dd className="mt-1 font-black text-[#193511]">
+                  {formatCurrency(Number(value))}
+                </dd>
+              </div>
+            ))}
+          </dl>
+          <div className="mt-7 flex flex-col gap-2 sm:flex-row sm:justify-center">
+            {whatsappUrl && (
+              <a
+                href={whatsappUrl}
+                target="_blank"
+                rel="noreferrer"
+                className="flex h-12 items-center justify-center gap-2 rounded-2xl bg-emerald-600 px-5 font-extrabold text-white"
+              >
+                <MessageCircle className="size-5" /> {t("publicOrder.confirmation.whatsapp")}
+              </a>
+            )}
+            <Link
+              href={`/pedido/acompanhar/${encodeURIComponent(confirmation.code)}`}
+              className="flex h-12 items-center justify-center gap-2 rounded-2xl border-2 border-[#193511]/15 bg-white px-5 font-extrabold text-[#193511]"
+            >
+              {t("publicOrder.confirmation.track")} <ChevronRight className="size-4" />
+            </Link>
+          </div>
+          <p className="mt-5 text-sm font-semibold text-[#161916]/50">
+            {t("publicOrder.review.noPaymentOnline")}
+          </p>
+        </section>
+      </Shell>
+    );
+  }
+
+  const stepLabels = [
+    t("publicOrder.steps.choose"),
+    t("publicOrder.steps.details"),
+    t("publicOrder.steps.yourData"),
+    t("publicOrder.steps.review"),
+  ];
+  const progress =
+    ((step + (step === 1 ? (detailIndex + 1) / detailSteps.length : step > 1 ? 1 : 0)) / 4) * 100;
+
+  return (
+    <Shell storeName={store.name}>
+      <div ref={topRef} />
+      {/* Hero: nome da loja é o gancho; logo Mangora uma vez, pequena. */}
+      <header className="bg-[#193511] text-[#FBF2E4]">
+        <div className="mx-auto max-w-3xl px-4 pb-8 pt-5 sm:px-6">
+          <div className="flex items-center justify-between gap-3">
+            <span className="rounded-full bg-white/10 px-3 py-1 text-[11px] font-extrabold uppercase tracking-wider text-[#F89E09]">
+              {t(`publicOrder.segment.${kind}`)}
+            </span>
+            <span className="rounded-xl bg-white px-2 py-1">
+              <BrandLogo className="h-6" priority />
+            </span>
+          </div>
+          <div className="mt-6 flex items-start gap-4">
+            {store.logoUrl ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={store.logoUrl}
+                alt={store.name}
+                className="size-16 shrink-0 rounded-3xl object-cover ring-2 ring-[#F89E09]/60"
+              />
+            ) : (
+              <span
+                aria-hidden
+                className={`flex size-16 shrink-0 items-center justify-center rounded-3xl bg-[#F89E09] text-2xl font-extrabold text-[#193511] ${displayFont}`}
+              >
+                {store.name.trim().charAt(0).toUpperCase()}
+              </span>
+            )}
+            <div className="min-w-0">
+              <h1 className={`text-3xl font-extrabold leading-tight sm:text-4xl ${displayFont}`}>
+                {store.name}
+              </h1>
+              <p className="mt-1 text-sm font-bold uppercase tracking-wider text-[#F89E09]">
+                {t("publicOrder.hero.orderOnline")}
+              </p>
+            </div>
+          </div>
+          {config.welcomeMessage && (
+            <p className="mt-4 max-w-xl text-base leading-7 text-[#FBF2E4]/85">
+              {config.welcomeMessage}
+            </p>
+          )}
+          <ul className="mt-5 flex flex-wrap gap-2 text-xs font-extrabold">
+            {depositPercent > 0 && (
+              <li className="rounded-full bg-[#F89E09] px-3 py-1.5 text-[#193511]">
+                {t("publicOrder.hero.depositChip", { percent: depositPercent })}
+              </li>
+            )}
+            <li className="rounded-full bg-white/10 px-3 py-1.5">
+              {t("publicOrder.hero.noOnlinePayment")}
+            </li>
+            <li className="flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1.5">
+              <ShieldCheck className="size-3.5 text-[#F89E09]" />
+              {t("publicOrder.hero.storeConfirms")}
+            </li>
+            {config.capacityPerDay ? (
+              <li className="rounded-full bg-white/10 px-3 py-1.5">
+                {t("publicOrder.hero.capacityChip", { capacity: config.capacityPerDay })}
+              </li>
+            ) : null}
+          </ul>
+        </div>
+      </header>
+
+      {/* Progresso do fluxo guiado */}
+      <div className="sticky top-0 z-20 border-b border-[#193511]/10 bg-[#FBF2E4]/95 backdrop-blur">
+        <div className="mx-auto max-w-3xl px-4 py-3 sm:px-6">
+          <ol className="flex items-center gap-1" aria-label={t("publicOrder.steps.progress", { current: step + 1, total: 4 })}>
+            {stepLabels.map((label, index) => (
+              <li key={label} className="flex flex-1 items-center gap-1">
+                <button
+                  type="button"
+                  disabled={index > step}
+                  onClick={() => index < step && goTo(index)}
+                  aria-current={index === step ? "step" : undefined}
+                  className={`flex items-center gap-1.5 rounded-full px-2 py-1 text-[11px] font-extrabold sm:text-xs ${
+                    index === step
+                      ? "bg-[#193511] text-[#FBF2E4]"
+                      : index < step
+                        ? "text-[#193511]"
+                        : "text-[#161916]/35"
+                  }`}
+                >
+                  <span
+                    className={`flex size-5 items-center justify-center rounded-full text-[10px] ${
+                      index < step ? "bg-emerald-600 text-white" : "bg-[#F89E09]/25"
+                    }`}
+                  >
+                    {index < step ? <Check className="size-3" /> : index + 1}
+                  </span>
+                  <span className="hidden sm:inline">{label}</span>
+                </button>
+                {index < 3 && <span aria-hidden className="h-px flex-1 bg-[#193511]/15" />}
+              </li>
+            ))}
+          </ol>
+          <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-[#193511]/10" role="progressbar" aria-valuenow={Math.round(progress)} aria-valuemin={0} aria-valuemax={100}>
+            <div className="h-full rounded-full bg-[#F89E09] transition-all" style={{ width: `${progress}%` }} />
+          </div>
+        </div>
+      </div>
+
+      <main className="mx-auto max-w-3xl px-4 pb-36 pt-6 sm:px-6">
+        {error && (
+          <p role="alert" className="mb-4 rounded-2xl bg-red-50 px-4 py-3 text-sm font-bold text-red-800">
+            {error}
+          </p>
+        )}
+
+        {step === 0 && (
+          <>
+            {isConfectionery && (
+              <section aria-labelledby="event-title">
+                <h2 id="event-title" className={`text-2xl font-extrabold text-[#193511] ${displayFont}`}>
+                  {t("publicOrder.event.title")}
+                </h2>
+                <p className="mt-1 text-sm leading-6 text-[#161916]/60">
+                  {t("publicOrder.event.subtitle")}
+                </p>
+                <div className="mt-4 grid gap-2 sm:grid-cols-2" role="radiogroup" aria-labelledby="event-title">
+                  {CONFECTIONERY_EVENT_TYPES.map((option) => {
+                    const selected = eventType === option.value;
+                    return (
+                      <button
+                        key={option.value}
+                        type="button"
+                        role="radio"
+                        aria-checked={selected}
+                        onClick={() => {
+                          setEventType(option.value);
+                          setError("");
+                        }}
+                        className={`rounded-3xl border-2 p-4 text-left transition focus-visible:outline-3 focus-visible:outline-[#F89E09] ${
+                          selected
+                            ? "border-[#F89E09] bg-white shadow-lg shadow-[#F89E09]/15"
+                            : "border-[#193511]/10 bg-white/70 hover:border-[#F89E09]/60"
+                        }`}
+                      >
+                        <span className="flex items-center justify-between gap-2">
+                          <span className="font-black text-[#193511]">
+                            {t(`publicOrder.event.${option.value}.label`)}
+                          </span>
+                          <span className={`flex size-6 items-center justify-center rounded-full ${selected ? "bg-[#F89E09] text-[#193511]" : "bg-[#193511]/8 text-transparent"}`}>
+                            <Check className="size-4" />
+                          </span>
+                        </span>
+                        <span className="mt-1 block text-sm leading-5 text-[#161916]/55">
+                          {t(`publicOrder.event.${option.value}.hint`)}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+                {human && (
+                  <div className="mt-4 rounded-3xl bg-[#193511] p-5 text-[#FBF2E4]">
+                    <p className="flex items-center gap-2 font-black">
+                      <Sparkles className="size-5 text-[#F89E09]" />
+                      {t("publicOrder.event.humanTitle")}
+                    </p>
+                    <p className="mt-2 text-sm leading-6 text-[#FBF2E4]/85">
+                      {config.personalizedRedirectText || t("publicOrder.event.humanBody")}
+                    </p>
+                  </div>
+                )}
+              </section>
+            )}
+
+            <section aria-labelledby="catalog-title" className={isConfectionery ? "mt-10" : ""}>
+              <h2 id="catalog-title" className={`text-2xl font-extrabold text-[#193511] ${displayFont}`}>
+                {t(`publicOrder.vocab.${kind}.catalog`)}
+              </h2>
+              {items.length === 0 ? (
+                <div className="mt-4 rounded-3xl border-2 border-dashed border-[#193511]/15 bg-white/70 p-6 text-center">
+                  <Package className="mx-auto size-8 text-[#F89E09]" />
+                  <p className="mt-2 font-black text-[#193511]">{t("publicOrder.catalog.emptyTitle")}</p>
+                  <p className="mx-auto mt-1 max-w-md text-sm leading-6 text-[#161916]/60">
+                    {t("publicOrder.catalog.emptyBody")}
+                  </p>
+                </div>
+              ) : (
+                <>
+                  <label className="relative mt-4 block">
+                    <span className="sr-only">{t("publicOrder.catalog.search")}</span>
+                    <Search className="absolute left-4 top-1/2 size-5 -translate-y-1/2 text-[#161916]/35" />
+                    <input
+                      value={search}
+                      onChange={(event) => setSearch(event.target.value)}
+                      placeholder={t("publicOrder.catalog.search")}
+                      className={`${inputClass} pl-11`}
+                    />
+                  </label>
+                  {categories.length > 1 && (
+                    <div className="mt-3 flex gap-2 overflow-x-auto pb-1" role="group" aria-label={t(`publicOrder.vocab.${kind}.catalog`)}>
+                      {[null, ...categories.map((group) => group.category)].map((value) => (
+                        <button
+                          key={value ?? "all"}
+                          type="button"
+                          aria-pressed={category === value}
+                          onClick={() => setCategory(value)}
+                          className={`h-10 shrink-0 rounded-full px-4 text-sm font-extrabold ${
+                            category === value
+                              ? "bg-[#193511] text-[#FBF2E4]"
+                              : "border border-[#193511]/15 bg-white text-[#193511]"
+                          }`}
+                        >
+                          {value ?? t("publicOrder.catalog.all")}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                  {visibleGroups.map((group) => (
+                    <div key={group.category} className="mt-7">
+                      <h3 className="text-xs font-black uppercase tracking-[0.14em] text-[#849A55]">
+                        {group.category}
+                      </h3>
+                      <ul className="mt-3 grid gap-3 sm:grid-cols-2">
+                        {group.items.map((item) => {
+                          const inCart = lines
+                            .filter((line) => line.item.id === item.id)
+                            .reduce((sum, line) => sum + line.quantity, 0);
+                          return (
+                            <li key={item.id} className="overflow-hidden rounded-3xl bg-white shadow-sm ring-1 ring-[#193511]/8">
+                              {item.imageUrl ? (
+                                // eslint-disable-next-line @next/next/no-img-element
+                                <img src={item.imageUrl} alt="" className="h-40 w-full object-cover" loading="lazy" />
+                              ) : (
+                                <div aria-hidden className="flex h-24 items-center justify-center bg-gradient-to-br from-[#FBF2E4] to-[#F89E09]/25">
+                                  <Package className="size-8 text-[#F89E09]" />
+                                </div>
+                              )}
+                              <div className="p-4">
+                                <p className="font-black leading-snug text-[#161916]">{item.name}</p>
+                                {item.description && (
+                                  <p className="mt-1 line-clamp-2 text-sm leading-5 text-[#161916]/55">
+                                    {item.description}
+                                  </p>
+                                )}
+                                <div className="mt-3 flex items-center justify-between gap-2">
+                                  <strong className="text-lg font-black text-[#193511]">
+                                    {item.price > 0
+                                      ? formatCurrency(item.price)
+                                      : t("publicOrder.catalog.priceOnRequest")}
+                                  </strong>
+                                  <button
+                                    type="button"
+                                    onClick={() => setSheetItem(item)}
+                                    className="flex h-11 items-center gap-1.5 rounded-2xl bg-[#F89E09] px-4 text-sm font-black text-[#193511] transition hover:brightness-105 focus-visible:outline-3 focus-visible:outline-[#193511]"
+                                  >
+                                    <Plus className="size-4" />
+                                    {t(`publicOrder.vocab.${kind}.add`)}
+                                    {inCart > 0 && (
+                                      <span className="rounded-full bg-[#193511] px-2 py-0.5 text-xs text-[#FBF2E4]">
+                                        {inCart}
+                                      </span>
+                                    )}
+                                  </button>
+                                </div>
+                              </div>
+                            </li>
+                          );
+                        })}
+                      </ul>
+                    </div>
+                  ))}
+                </>
+              )}
+            </section>
+
+            {addons.length > 0 && (
+              <section aria-labelledby="addons-title" className="mt-10">
+                <h3 id="addons-title" className="text-lg font-black text-[#193511]">
+                  {t("publicOrder.cart.addonsTitle")}
+                </h3>
+                <ul className="mt-3 divide-y divide-[#193511]/8 rounded-3xl bg-white px-4 shadow-sm">
+                  {addons.map((addon) => (
+                    <li key={addon.id} className="flex items-center gap-3 py-3">
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate font-bold text-[#161916]">{addon.label}</p>
+                        <p className="text-sm font-semibold text-[#161916]/50">
+                          {formatCurrency(addon.price)}
+                        </p>
+                      </div>
+                      <QtyControl
+                        value={addonQty[addon.id] ?? 0}
+                        label={addon.label}
+                        decreaseLabel={t("publicOrder.catalog.decrease")}
+                        increaseLabel={t("publicOrder.catalog.increase")}
+                        onChange={(value) =>
+                          setAddonQty((current) => ({ ...current, [addon.id]: value }))
+                        }
+                      />
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            )}
+
+            {!human && whatsappFallbackUrl && (
+              <div className="mt-8 rounded-3xl bg-white p-5 shadow-sm">
+                <p className="text-sm leading-6 text-[#161916]/65">
+                  {config.personalizedRedirectText || t("publicOrder.event.personalizedFallback")}
+                </p>
+                <a
+                  href={whatsappFallbackUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="mt-3 inline-flex h-11 items-center gap-2 rounded-2xl bg-[#193511] px-4 font-extrabold text-white"
+                >
+                  <MessageCircle className="size-5" /> {t("publicOrder.event.talkToAttendant")}
+                </a>
+              </div>
+            )}
+          </>
+        )}
+
+        {step === 1 && (
+          <section aria-labelledby="details-title">
+            <h2 id="details-title" className={`text-2xl font-extrabold text-[#193511] ${displayFont}`}>
+              {t(`publicOrder.vocab.${kind}.details`)}
+            </h2>
+            {isConfectionery && (
+              <p className="mt-2 rounded-2xl bg-[#F89E09]/15 px-4 py-3 text-sm font-bold leading-6 text-[#193511]">
+                {t("publicOrder.details.missingInfoNotice")}
+              </p>
+            )}
+
+            {detailStep === "whenGuests" && (
+              <div className="mt-6 space-y-5">
+                <div>
+                  <label htmlFor="scheduledFor" className={labelClass}>
+                    {t(`publicOrder.vocab.${kind}.when`)}
+                  </label>
+                  <input
+                    id="scheduledFor"
+                    type="datetime-local"
+                    required={vocab.whenRequired}
+                    value={scheduledFor}
+                    onChange={(event) => setScheduledFor(event.target.value)}
+                    className={`${inputClass} mt-2`}
+                  />
+                </div>
+                <div>
+                  <label htmlFor="guests" className={labelClass}>
+                    <Users className="mr-1.5 inline size-4 text-[#F89E09]" />
+                    {t("publicOrder.details.guests")}
+                  </label>
+                  <input
+                    id="guests"
+                    type="number"
+                    inputMode="numeric"
+                    min={1}
+                    value={guests}
+                    onChange={(event) => setGuests(event.target.value)}
+                    className={`${inputClass} mt-2`}
+                  />
+                  <p className="mt-1.5 text-sm text-[#161916]/50">
+                    {t("publicOrder.details.guestsHint")}
+                  </p>
+                </div>
+              </div>
+            )}
+
+            {detailStep === "cake" && (
+              <div className="mt-6 grid gap-5 sm:grid-cols-2">
+                <AnswerField id="cakeFloors" label={t("publicOrder.details.cakeFloors")} placeholder={t("publicOrder.details.cakeFloorsPlaceholder")} value={answers.cakeFloors ?? ""} onChange={(value) => setAnswers({ ...answers, cakeFloors: value })} />
+                <AnswerField id="cakeSize" label={t("publicOrder.details.cakeSize")} placeholder={t("publicOrder.details.cakeSizePlaceholder")} value={answers.cakeSize ?? ""} onChange={(value) => setAnswers({ ...answers, cakeSize: value })} />
+                <AnswerField id="flavors" label={t("publicOrder.details.flavors")} placeholder={t("publicOrder.details.flavorsPlaceholder")} value={answers.flavors ?? ""} onChange={(value) => setAnswers({ ...answers, flavors: value })} />
+                <AnswerField id="fillings" label={t("publicOrder.details.fillings")} placeholder={t("publicOrder.details.fillingsPlaceholder")} value={answers.fillings ?? ""} onChange={(value) => setAnswers({ ...answers, fillings: value })} />
+                <AnswerField id="colorsTheme" label={t("publicOrder.details.colorsTheme")} placeholder={t("publicOrder.details.colorsThemePlaceholder")} value={answers.colorsTheme ?? ""} onChange={(value) => setAnswers({ ...answers, colorsTheme: value })} />
+                <AnswerField id="nameOnCake" label={t("publicOrder.details.nameOnCake")} placeholder={t("publicOrder.details.nameOnCakePlaceholder")} value={answers.nameOnCake ?? ""} onChange={(value) => setAnswers({ ...answers, nameOnCake: value })} />
+                {eventType === "BATIZADO" && (
+                  <fieldset className="sm:col-span-2">
+                    <legend className={labelClass}>{t("publicOrder.details.childGender")}</legend>
+                    <div className="mt-2 flex gap-2">
+                      {[
+                        ["menino", t("publicOrder.details.boy")],
+                        ["menina", t("publicOrder.details.girl")],
+                      ].map(([value, label]) => (
+                        <button
+                          key={value}
+                          type="button"
+                          aria-pressed={answers.childGender === value}
+                          onClick={() => setAnswers({ ...answers, childGender: value })}
+                          className={`h-12 flex-1 rounded-2xl border-2 font-extrabold ${
+                            answers.childGender === value
+                              ? "border-[#F89E09] bg-white text-[#193511]"
+                              : "border-[#193511]/12 bg-white/70 text-[#161916]/60"
+                          }`}
+                        >
+                          {label}
+                        </button>
+                      ))}
+                    </div>
+                  </fieldset>
+                )}
+              </div>
+            )}
+
+            {detailStep === "sweetsPhoto" && (
+              <div className="mt-6 space-y-6">
+                <fieldset>
+                  <legend className={labelClass}>{t("publicOrder.details.sweetsTitle")}</legend>
+                  <div className="mt-2 grid gap-2 sm:grid-cols-2">
+                    {[
+                      [false, t("publicOrder.details.onlyCake")],
+                      [true, t("publicOrder.details.cakeAndSweets")],
+                    ].map(([value, label]) => (
+                      <button
+                        key={String(value)}
+                        type="button"
+                        aria-pressed={answers.wantsSweets === value}
+                        onClick={() => setAnswers({ ...answers, wantsSweets: value as boolean })}
+                        className={`h-14 rounded-3xl border-2 px-4 text-left font-extrabold ${
+                          answers.wantsSweets === value
+                            ? "border-[#F89E09] bg-white text-[#193511] shadow-md shadow-[#F89E09]/15"
+                            : "border-[#193511]/12 bg-white/70 text-[#161916]/60"
+                        }`}
+                      >
+                        {label}
+                      </button>
+                    ))}
+                  </div>
+                </fieldset>
+                <div>
+                  <label htmlFor="inspiration" className={labelClass}>
+                    <ImageIcon className="mr-1.5 inline size-4 text-[#F89E09]" />
+                    {t("publicOrder.details.inspiration")}{" "}
+                    <span className="font-semibold text-[#161916]/45">{t("publicOrder.details.optional")}</span>
+                  </label>
+                  <input
+                    id="inspiration"
+                    type="url"
+                    inputMode="url"
+                    placeholder={t("publicOrder.details.inspirationPlaceholder")}
+                    value={answers.inspirationPhotoUrl ?? ""}
+                    onChange={(event) =>
+                      setAnswers({ ...answers, inspirationPhotoUrl: event.target.value })
+                    }
+                    className={`${inputClass} mt-2`}
+                  />
+                  <p className="mt-1.5 text-sm text-[#161916]/50">
+                    {t("publicOrder.details.inspirationHint")}
+                  </p>
+                  {answers.inspirationPhotoUrl?.startsWith("http") && (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={answers.inspirationPhotoUrl}
+                      alt=""
+                      className="mt-3 max-h-52 w-full rounded-3xl object-cover"
+                      onError={(event) => {
+                        event.currentTarget.style.display = "none";
+                      }}
+                    />
+                  )}
+                </div>
+              </div>
+            )}
+
+            {detailStep === "device" && (
+              <div className="mt-6">
+                <label htmlFor="deviceProblem" className={labelClass}>
+                  {t("publicOrder.details.deviceProblem")}
+                </label>
+                <textarea
+                  id="deviceProblem"
+                  rows={4}
+                  placeholder={t("publicOrder.details.deviceProblemPlaceholder")}
+                  value={answers.deviceProblem ?? ""}
+                  onChange={(event) =>
+                    setAnswers({ ...answers, deviceProblem: event.target.value })
+                  }
+                  className="mt-2 w-full resize-none rounded-2xl border border-[#193511]/15 bg-white p-4 text-base font-semibold outline-none focus:border-[#F89E09] focus:ring-4 focus:ring-[#F89E09]/20"
+                />
+              </div>
+            )}
+
+            {detailStep === "whenFulfillment" && (
+              <div className="mt-6 space-y-6">
+                {!isConfectionery && (
+                  <div>
+                    <label htmlFor="scheduledFor2" className={labelClass}>
+                      {t(`publicOrder.vocab.${kind}.when`)}{" "}
+                      {!vocab.whenRequired && (
+                        <span className="font-semibold text-[#161916]/45">
+                          {t("publicOrder.details.optional")}
+                        </span>
+                      )}
+                    </label>
+                    <input
+                      id="scheduledFor2"
+                      type="datetime-local"
+                      required={vocab.whenRequired}
+                      value={scheduledFor}
+                      onChange={(event) => setScheduledFor(event.target.value)}
+                      className={`${inputClass} mt-2`}
+                    />
+                  </div>
+                )}
+                {kind === "BEAUTY" && (
+                  <AnswerField
+                    id="professional"
+                    label={t("publicOrder.details.professional")}
+                    placeholder={t("publicOrder.details.professionalPlaceholder")}
+                    value={answers.professionalPreference ?? ""}
+                    onChange={(value) =>
+                      setAnswers({ ...answers, professionalPreference: value })
+                    }
+                  />
+                )}
+                <fieldset>
+                  <legend className={labelClass}>{t("publicOrder.details.fulfillment")}</legend>
+                  <div className="mt-2 grid gap-2 sm:grid-cols-3">
+                    {vocab.fulfillments.map((option) => (
+                      <button
+                        key={option}
+                        type="button"
+                        aria-pressed={fulfillment === option}
+                        onClick={() => setFulfillment(option)}
+                        className={`h-14 rounded-3xl border-2 px-3 font-extrabold ${
+                          fulfillment === option
+                            ? "border-[#F89E09] bg-white text-[#193511] shadow-md shadow-[#F89E09]/15"
+                            : "border-[#193511]/12 bg-white/70 text-[#161916]/60"
+                        }`}
+                      >
+                        {t(
+                          option === "DELIVERY"
+                            ? "publicOrder.details.delivery"
+                            : option === "PICKUP"
+                              ? "publicOrder.details.pickup"
+                              : "publicOrder.details.onSite",
+                        )}
+                      </button>
+                    ))}
+                  </div>
+                </fieldset>
+                {fulfillment === "DELIVERY" && (
+                  <div>
+                    <label htmlFor="address" className={labelClass}>
+                      {t("publicOrder.details.address")}
+                    </label>
+                    <input
+                      id="address"
+                      autoComplete="street-address"
+                      placeholder={t("publicOrder.details.addressPlaceholder")}
+                      value={address}
+                      onChange={(event) => setAddress(event.target.value)}
+                      className={`${inputClass} mt-2`}
+                    />
+                  </div>
+                )}
+              </div>
+            )}
+          </section>
+        )}
+
+        {step === 2 && (
+          <section aria-labelledby="data-title">
+            <h2 id="data-title" className={`text-2xl font-extrabold text-[#193511] ${displayFont}`}>
+              {t("publicOrder.steps.yourData")}
+            </h2>
+            <div className="mt-6 space-y-5">
+              <div>
+                <label htmlFor="customerName" className={labelClass}>
+                  {t("publicOrder.data.name")}
+                </label>
+                <input
+                  id="customerName"
+                  autoComplete="name"
+                  placeholder={t("publicOrder.data.namePlaceholder")}
+                  value={customerName}
+                  onChange={(event) => setCustomerName(event.target.value)}
+                  className={`${inputClass} mt-2`}
+                />
+              </div>
+              <div>
+                <label htmlFor="customerPhone" className={labelClass}>
+                  {t("publicOrder.data.phone")}
+                </label>
+                <input
+                  id="customerPhone"
+                  type="tel"
+                  inputMode="tel"
+                  autoComplete="tel"
+                  placeholder={t("publicOrder.data.phonePlaceholder")}
+                  value={customerPhone}
+                  onChange={(event) => setCustomerPhone(event.target.value)}
+                  className={`${inputClass} mt-2`}
+                />
+                <p className="mt-1.5 text-sm text-[#161916]/50">
+                  {t("publicOrder.data.privacyHint")}
+                </p>
+              </div>
+              <div>
+                <label htmlFor="notes" className={labelClass}>
+                  {t("publicOrder.data.notes")}{" "}
+                  <span className="font-semibold text-[#161916]/45">
+                    {t("publicOrder.details.optional")}
+                  </span>
+                </label>
+                <textarea
+                  id="notes"
+                  rows={3}
+                  placeholder={t("publicOrder.data.notesPlaceholder")}
+                  value={notes}
+                  onChange={(event) => setNotes(event.target.value)}
+                  className="mt-2 w-full resize-none rounded-2xl border border-[#193511]/15 bg-white p-4 text-base font-semibold outline-none focus:border-[#F89E09] focus:ring-4 focus:ring-[#F89E09]/20"
+                />
+              </div>
+            </div>
+          </section>
+        )}
+
+        {step === 3 && (
+          <section aria-labelledby="review-title">
+            <h2 id="review-title" className={`text-2xl font-extrabold text-[#193511] ${displayFont}`}>
+              {t("publicOrder.review.title")}
+            </h2>
+            <div className="mt-5 space-y-3">
+              <ReviewCard title={t("publicOrder.steps.choose")} editLabel={t("publicOrder.steps.edit")} onEdit={() => goTo(0)}>
+                {eventLabel && <p className="font-extrabold text-[#193511]">{eventLabel}</p>}
+                {lines.length === 0 && selectedAddons.length === 0 ? (
+                  <p className="text-sm text-[#161916]/55">{t("publicOrder.cart.empty")}</p>
+                ) : (
+                  <ul className="divide-y divide-[#193511]/8">
+                    {lines.map((line) => (
+                      <li key={line.key} className="flex items-center gap-2 py-2.5">
+                        <div className="min-w-0 flex-1">
+                          <p className="truncate text-sm font-bold">
+                            {line.quantity}× {line.item.name}
+                          </p>
+                          {line.options.length > 0 && (
+                            <p className="truncate text-xs font-semibold text-[#161916]/50">
+                              {line.options.map((option) => option.label).join(", ")}
+                            </p>
+                          )}
+                          {line.notes && (
+                            <p className="text-xs font-semibold text-amber-700">{line.notes}</p>
+                          )}
+                        </div>
+                        <strong className="text-sm font-black text-[#193511]">
+                          {formatCurrency(cartLineUnitPrice(line) * line.quantity)}
+                        </strong>
+                        <QtyControl
+                          value={line.quantity}
+                          label={line.item.name}
+                          decreaseLabel={t("publicOrder.catalog.decrease")}
+                          increaseLabel={t("publicOrder.catalog.increase")}
+                          onChange={(value) => changeLineQty(line.key, value - line.quantity)}
+                        />
+                        <button
+                          type="button"
+                          aria-label={`${t("publicOrder.cart.remove")} ${line.item.name}`}
+                          onClick={() => changeLineQty(line.key, -line.quantity)}
+                          className="rounded-lg p-2 text-[#161916]/35 hover:text-red-600"
+                        >
+                          <Trash2 className="size-4" />
+                        </button>
+                      </li>
+                    ))}
+                    {selectedAddons.map((entry) => (
+                      <li key={entry.addon.id} className="flex justify-between py-2.5 text-sm font-bold">
+                        <span>{entry.quantity}× {entry.addon.label}</span>
+                        <strong className="font-black text-[#193511]">
+                          {formatCurrency(entry.addon.price * entry.quantity)}
+                        </strong>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </ReviewCard>
+
+              <ReviewCard title={t("publicOrder.steps.details")} editLabel={t("publicOrder.steps.edit")} onEdit={() => goTo(1)}>
+                <ul className="space-y-1 text-sm font-semibold text-[#161916]/75">
+                  {whenLabel && <li>{whenLabel}</li>}
+                  {guests && <li>{t("publicOrder.details.guests")}: {guests}</li>}
+                  <li>
+                    {fulfillmentLabel}
+                    {fulfillment === "DELIVERY" && address ? ` — ${address}` : ""}
+                  </li>
+                  {answers.wantsSweets != null && (
+                    <li>{answers.wantsSweets ? t("publicOrder.details.cakeAndSweets") : t("publicOrder.details.onlyCake")}</li>
+                  )}
+                  {answers.colorsTheme && <li>{t("publicOrder.details.colorsTheme")}: {answers.colorsTheme}</li>}
+                  {answers.nameOnCake && <li>{t("publicOrder.details.nameOnCake")}: {answers.nameOnCake}</li>}
+                </ul>
+              </ReviewCard>
+
+              <ReviewCard title={t("publicOrder.steps.yourData")} editLabel={t("publicOrder.steps.edit")} onEdit={() => goTo(2)}>
+                <p className="text-sm font-bold">{customerName}</p>
+                <p className="text-sm font-semibold text-[#161916]/60">{customerPhone}</p>
+                {notes && <p className="mt-1 text-sm text-[#161916]/60">{notes}</p>}
+              </ReviewCard>
+
+              <div className="rounded-3xl bg-[#193511] p-5 text-[#FBF2E4]">
+                <dl className="space-y-2 text-sm font-bold">
+                  <div className="flex justify-between text-base">
+                    <dt>{t("publicOrder.cart.total")}</dt>
+                    <dd className="font-black">{formatCurrency(totals.total)}</dd>
+                  </div>
+                  {depositPercent > 0 && (
+                    <div className="flex justify-between text-[#F89E09]">
+                      <dt>{t("publicOrder.cart.deposit", { percent: depositPercent })}</dt>
+                      <dd className="font-black">{formatCurrency(totals.deposit)}</dd>
+                    </div>
+                  )}
+                  <div className="flex justify-between border-t border-white/15 pt-2">
+                    <dt>{t("publicOrder.cart.remaining")}</dt>
+                    <dd className="font-black">{formatCurrency(totals.remaining)}</dd>
+                  </div>
+                </dl>
+                <p className="mt-3 text-xs leading-5 text-[#FBF2E4]/70">
+                  {t("publicOrder.cart.estimatedNote")}
+                </p>
+              </div>
+
+              <p className="rounded-2xl bg-white px-4 py-3 text-sm font-semibold leading-6 text-[#161916]/65 shadow-sm">
+                {t("publicOrder.review.noPaymentOnline")} {t("publicOrder.review.whatsappAfter")}
+              </p>
+              {error && whatsappFallbackUrl && (
+                <a
+                  href={whatsappFallbackUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="flex h-12 items-center justify-center gap-2 rounded-2xl bg-emerald-600 font-extrabold text-white"
+                >
+                  <MessageCircle className="size-5" /> {t("publicOrder.event.talkToAttendant")}
+                </a>
+              )}
+            </div>
+          </section>
+        )}
+      </main>
+
+      {/* Barra fixa: total/sinal ao vivo + ação principal no polegar */}
+      <div className="fixed inset-x-0 bottom-0 z-30 border-t border-[#193511]/10 bg-white/97 shadow-[0_-8px_30px_rgba(25,53,17,0.12)] backdrop-blur">
+        <div className="mx-auto flex max-w-3xl items-center gap-3 px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-6">
+          {(step > 0 || detailIndex > 0) && (
+            <button
+              type="button"
+              onClick={back}
+              className="flex h-12 shrink-0 items-center gap-1 rounded-2xl border-2 border-[#193511]/12 px-3 font-extrabold text-[#193511]"
+            >
+              <ArrowLeft className="size-4" />
+              <span className="hidden sm:inline">{t("publicOrder.steps.back")}</span>
+            </button>
+          )}
+          <div className="min-w-0 flex-1" aria-live="polite">
+            <p className="flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-wide text-[#161916]/45">
+              <ShoppingBag className="size-3.5" />
+              {t("publicOrder.cart.itemsCount", { count: totals.count })}
+            </p>
+            <p className="truncate text-lg font-black leading-tight text-[#193511]">
+              {formatCurrency(totals.total)}
+              {depositPercent > 0 && totals.total > 0 && (
+                <span className="ml-2 text-xs font-extrabold text-[#849A55]">
+                  {t("publicOrder.cart.deposit", { percent: depositPercent })}:{" "}
+                  {formatCurrency(totals.deposit)}
+                </span>
+              )}
+            </p>
+          </div>
+          {step < 3 ? (
+            <button
+              type="button"
+              onClick={next}
+              className="flex h-12 shrink-0 items-center gap-2 rounded-2xl bg-[#F89E09] px-5 font-black text-[#193511] shadow-lg shadow-[#F89E09]/30 transition hover:brightness-105 focus-visible:outline-3 focus-visible:outline-[#193511]"
+            >
+              {t("publicOrder.steps.continue")} <ArrowRight className="size-4" />
+            </button>
+          ) : (
+            <button
+              type="button"
+              disabled={submitting}
+              onClick={() => void submit()}
+              className="flex h-12 shrink-0 items-center gap-2 rounded-2xl bg-[#193511] px-5 font-black text-[#FBF2E4] shadow-lg transition disabled:opacity-60"
+            >
+              {submitting ? (
+                <LoaderCircle className="size-5 animate-spin" />
+              ) : (
+                <Check className="size-5 text-[#F89E09]" />
+              )}
+              {submitting
+                ? t("publicOrder.review.sending")
+                : t(human ? "publicOrder.review.submitHuman" : "publicOrder.review.submit")}
+            </button>
+          )}
+        </div>
+      </div>
+
+      {sheetItem && (
+        <ItemSheet
+          item={sheetItem}
+          onClose={() => setSheetItem(null)}
+          onAdd={addLine}
+        />
+      )}
+    </Shell>
+  );
+}
+
+function Shell({ storeName, children }: { storeName: string; children: React.ReactNode }) {
+  return (
+    <div className="min-h-screen bg-[#FBF2E4] font-[family-name:var(--font-manrope)] text-[#161916]">
+      {children}
+      <footer className="border-t border-[#193511]/10 py-6 text-center text-xs font-semibold text-[#161916]/45">
+        {storeName} · Mangora
+      </footer>
+    </div>
+  );
+}
+
+function AnswerField({
+  id,
+  label,
+  placeholder,
+  value,
+  onChange,
+}: {
+  id: string;
+  label: string;
+  placeholder: string;
+  value: string;
+  onChange: (value: string) => void;
+}) {
+  return (
+    <div>
+      <label htmlFor={id} className={labelClass}>
+        {label}
+      </label>
+      <input
+        id={id}
+        placeholder={placeholder}
+        value={value}
+        onChange={(event) => onChange(event.target.value)}
+        className={`${inputClass} mt-2`}
+      />
+    </div>
+  );
+}
+
+function QtyControl({
+  value,
+  label,
+  decreaseLabel,
+  increaseLabel,
+  onChange,
+}: {
+  value: number;
+  label: string;
+  decreaseLabel: string;
+  increaseLabel: string;
+  onChange: (value: number) => void;
+}) {
+  return (
+    <span className="flex shrink-0 items-center rounded-2xl border border-[#193511]/12 bg-[#FBF2E4] p-1">
+      <button
+        type="button"
+        aria-label={`${decreaseLabel} ${label}`}
+        disabled={value === 0}
+        onClick={() => onChange(Math.max(0, value - 1))}
+        className="flex size-9 items-center justify-center rounded-xl font-black text-[#193511] disabled:opacity-30"
+      >
+        <Minus className="size-4" />
+      </button>
+      <span className="w-7 text-center text-sm font-black" aria-live="polite">
+        {value}
+      </span>
+      <button
+        type="button"
+        aria-label={`${increaseLabel} ${label}`}
+        onClick={() => onChange(value + 1)}
+        className="flex size-9 items-center justify-center rounded-xl bg-[#F89E09] font-black text-[#193511]"
+      >
+        <Plus className="size-4" />
+      </button>
+    </span>
+  );
+}
+
+function ReviewCard({
+  title,
+  editLabel,
+  onEdit,
+  children,
+}: {
+  title: string;
+  editLabel: string;
+  onEdit: () => void;
+  children: React.ReactNode;
+}) {
+  return (
+    <section className="rounded-3xl bg-white p-5 shadow-sm">
+      <div className="flex items-center justify-between gap-2">
+        <h3 className="text-xs font-black uppercase tracking-[0.14em] text-[#849A55]">{title}</h3>
+        <button
+          type="button"
+          onClick={onEdit}
+          className="flex items-center gap-1 rounded-full bg-[#FBF2E4] px-3 py-1.5 text-xs font-extrabold text-[#193511]"
+        >
+          <Pencil className="size-3" /> {editLabel}
+        </button>
+      </div>
+      <div className="mt-3">{children}</div>
+    </section>
+  );
+}
+
+/** Folha do item: opções/sabores por grupo, quantidade e observação. */
+function ItemSheet({
+  item,
+  onClose,
+  onAdd,
+}: {
+  item: PublicOrderItem;
+  onClose: () => void;
+  onAdd: (line: PublicCartLine) => void;
+}) {
+  const t = useT();
+  const { formatCurrency } = useFormatters();
+  const [selected, setSelected] = useState<string[]>([]);
+  const [quantity, setQuantity] = useState(1);
+  const [notes, setNotes] = useState("");
+
+  const groups = useMemo(() => {
+    const map = new Map<string, PublicOrderItem["options"]>();
+    for (const option of item.options) {
+      const group = option.group?.trim() || t("publicOrder.cart.addonsTitle");
+      map.set(group, [...(map.get(group) ?? []), option]);
+    }
+    return [...map.entries()];
+  }, [item.options, t]);
+
+  const chosen = item.options.filter((option) => selected.includes(option.id));
+  const unitPrice =
+    item.price + chosen.reduce((sum, option) => sum + option.priceDelta, 0);
+
+  function toggle(optionId: string, group: string) {
+    setSelected((current) => {
+      if (current.includes(optionId)) return current.filter((id) => id !== optionId);
+      if (isSingleChoiceGroup(group)) {
+        const groupIds = item.options
+          .filter((option) => (option.group?.trim() || "") === group)
+          .map((option) => option.id);
+        return [...current.filter((id) => !groupIds.includes(id)), optionId];
+      }
+      return [...current, optionId];
+    });
+  }
+
+  return (
+    <div
+      className="fixed inset-0 z-40 flex items-end justify-center bg-[#193511]/55 p-0 sm:items-center sm:p-4"
+      role="dialog"
+      aria-modal="true"
+      aria-label={item.name}
+      onClick={onClose}
+    >
+      <div
+        className="max-h-[92dvh] w-full max-w-lg overflow-y-auto rounded-t-[2rem] bg-[#FBF2E4] p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] shadow-2xl sm:rounded-[2rem]"
+        onClick={(event) => event.stopPropagation()}
+      >
+        <div className="flex items-start justify-between gap-3">
+          <div>
+            <h3 className={`text-xl font-extrabold text-[#193511] ${displayFont}`}>{item.name}</h3>
+            {item.description && (
+              <p className="mt-1 text-sm leading-5 text-[#161916]/60">{item.description}</p>
+            )}
+            <p className="mt-2 text-lg font-black text-[#193511]">
+              {item.price > 0 ? formatCurrency(item.price) : t("publicOrder.catalog.priceOnRequest")}
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label={t("publicOrder.catalog.close")}
+            className="rounded-full bg-white p-2.5 text-[#193511] shadow-sm"
+          >
+            <X className="size-5" />
+          </button>
+        </div>
+
+        {groups.length > 0 && (
+          <p className="mt-4 text-xs font-black uppercase tracking-[0.14em] text-[#849A55]">
+            {t("publicOrder.catalog.optionsTitle")}
+          </p>
+        )}
+        {groups.map(([group, options]) => (
+          <fieldset key={group} className="mt-4">
+            <legend className={labelClass}>{group}</legend>
+            <div className="mt-2 flex flex-wrap gap-2">
+              {options.map((option) => {
+                const active = selected.includes(option.id);
+                return (
+                  <button
+                    key={option.id}
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() => toggle(option.id, group)}
+                    className={`min-h-11 rounded-2xl border-2 px-3.5 py-2 text-left text-sm font-extrabold transition ${
+                      active
+                        ? "border-[#F89E09] bg-white text-[#193511] shadow-md shadow-[#F89E09]/20"
+                        : "border-[#193511]/12 bg-white/70 text-[#161916]/65"
+                    }`}
+                  >
+                    {option.label}
+                    {option.priceDelta !== 0 && (
+                      <span className="ml-1.5 font-black text-[#849A55]">
+                        {option.priceDelta > 0 ? "+" : ""}
+                        {formatCurrency(option.priceDelta)}
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+          </fieldset>
+        ))}
+
+        <div className="mt-5">
+          <label htmlFor="item-notes" className={labelClass}>
+            {t("publicOrder.catalog.itemNotes")}
+          </label>
+          <input
+            id="item-notes"
+            placeholder={t("publicOrder.catalog.itemNotesPlaceholder")}
+            value={notes}
+            onChange={(event) => setNotes(event.target.value)}
+            className={`${inputClass} mt-2`}
+          />
+        </div>
+
+        <div className="mt-6 flex items-center gap-3">
+          <QtyControl
+            value={quantity}
+            label={item.name}
+            decreaseLabel={t("publicOrder.catalog.decrease")}
+            increaseLabel={t("publicOrder.catalog.increase")}
+            onChange={(value) => setQuantity(Math.max(1, value))}
+          />
+          <button
+            type="button"
+            onClick={() =>
+              onAdd({
+                key: cartLineKey(item.id, selected),
+                item,
+                quantity,
+                options: chosen,
+                notes: notes.trim() || undefined,
+              })
+            }
+            className="flex h-12 flex-1 items-center justify-center gap-2 rounded-2xl bg-[#193511] px-4 font-black text-[#FBF2E4]"
+          >
+            {t("publicOrder.catalog.confirmItem")} · {formatCurrency(unitPrice * quantity)}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
