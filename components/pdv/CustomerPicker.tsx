@@ -14,11 +14,13 @@ type CustomerPickerProps = {
 };
 
 /**
- * Cliente no início do pedido, com busca por nome, telefone ou documento.
- * Quem já foi identificado não precisa ser procurado de novo no pagamento.
+ * Cliente direto no card do PDV, sem modal: input apertadinho busca quem
+ * já existe e as sugestões abrem por cima (absolute), então o carrinho
+ * não é espremido nem empurrado. Modal fica só para criar cliente novo.
  */
 export default function CustomerPicker({ customers, requireCustomer, customerId, onCustomer, onNewCustomer }: CustomerPickerProps) {
     const [search, setSearch] = useState("");
+    const [focused, setFocused] = useState(false);
     const activeCustomers = customers.filter((customer) => customer.active);
     const query = search.trim().toLocaleLowerCase("pt-BR");
     const digits = search.replace(/\D/g, "");
@@ -29,8 +31,9 @@ export default function CustomerPicker({ customers, requireCustomer, customerId,
                   .includes(query) ||
               (digits.length >= 4 && `${customer.document ?? ""}${customer.phone ?? ""}`.replace(/\D/g, "").includes(digits)),
           )
-        : activeCustomers;
-    const selected = activeCustomers.find((customer) => customer.id === customerId);
+        : [];
+    const selected = activeCustomers.find((customer) => customer.id === customerId) ?? null;
+    const showSuggestions = focused && Boolean(query);
 
     function handleSearch(value: string) {
         setSearch(value);
@@ -44,79 +47,98 @@ export default function CustomerPicker({ customers, requireCustomer, customerId,
         }
     }
 
+    function pick(customer: Customer) {
+        onCustomer(customer.id);
+        setSearch("");
+        setFocused(false);
+    }
+
     return (
-        <div className="rounded-2xl border-2 border-pdv-line bg-pdv-panel p-4">
-            <div className="flex items-center justify-between">
-                <p className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-pdv-fg/70">
+        <div className="relative shrink-0 rounded-2xl border border-pdv-line bg-pdv-panel px-2.5 py-2">
+            <div className="flex items-center justify-between gap-2">
+                <label htmlFor="pdv-customer-search" className="font-mono text-[9px] font-bold uppercase tracking-[0.18em] text-pdv-fg/50">
                     Cliente {requireCustomer ? "(obrigatório)" : "(opcional)"}
-                </p>
-                <button type="button" onClick={onNewCustomer} className="flex h-7 items-center gap-1 rounded-lg border border-pdv-line bg-pdv-line px-2 text-[10px] font-bold text-pdv-fg transition hover:border-orange-400/50">
+                </label>
+                <button type="button" onClick={onNewCustomer} className="flex h-6 items-center gap-1 rounded-lg border border-pdv-line bg-pdv-line px-1.5 text-[10px] font-bold text-pdv-fg transition hover:border-orange-400/50">
                     <UserPlus className="size-3" /> Novo cliente
                 </button>
             </div>
-
-            {selected && !search ? (
-                <div className="mt-2 flex items-center justify-between gap-2 rounded-xl bg-pdv-gold/10 px-3 py-2.5">
-                    <span className="min-w-0">
-                        <p className="truncate text-xs font-bold text-pdv-fg">{selected.tradeName || selected.name}</p>
-                        <p className="font-mono text-[10px] text-pdv-fg/50">
-                            {formatDocument(selected.document, selected.type === "COMPANY" ? "COMPANY" : "INDIVIDUAL")}
-                            {selected.phone ? ` · ${formatPhone(selected.phone)}` : ""}
-                        </p>
-                    </span>
-                    <button type="button" onClick={() => onCustomer("")} aria-label="Remover cliente" className="flex size-7 shrink-0 items-center justify-center rounded-md text-pdv-fg/50 transition hover:bg-pdv-line hover:text-pdv-fg">
+            <div className="relative mt-1">
+                <Search className="pointer-events-none absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-pdv-fg/40" />
+                <input
+                    id="pdv-customer-search"
+                    type="text"
+                    value={search || (selected ? selected.tradeName || selected.name : "")}
+                    onChange={(event) => handleSearch(event.target.value)}
+                    onFocus={(event) => {
+                        setFocused(true);
+                        if (selected && !search) event.target.select();
+                    }}
+                    onBlur={() => window.setTimeout(() => setFocused(false), 120)}
+                    onKeyDown={(event) => {
+                        if (event.key === "Escape") {
+                            setSearch("");
+                            setFocused(false);
+                        }
+                        if (event.key === "Enter" && filtered.length === 1) {
+                            event.preventDefault();
+                            pick(filtered[0]);
+                        }
+                    }}
+                    placeholder="Consumidor final — buscar nome, telefone ou CPF…"
+                    aria-label="Buscar cliente"
+                    role="combobox" aria-expanded={showSuggestions} aria-controls="pdv-customer-suggestions"
+                    autoComplete="off"
+                    className={`h-9 w-full rounded-xl border bg-pdv-input pl-8 pr-8 text-[13px] font-semibold text-pdv-input-fg outline-none placeholder:font-normal placeholder:text-pdv-input-fg/40 focus:border-pdv-gold ${
+                        requireCustomer && !selected ? "border-orange-400/70" : "border-pdv-line"
+                    }`}
+                />
+                {(search || selected) && (
+                    <button
+                        type="button"
+                        onMouseDown={(event) => event.preventDefault()}
+                        onClick={() => {
+                            setSearch("");
+                            if (selected) onCustomer("");
+                        }}
+                        aria-label={selected && !search ? "Remover cliente" : "Limpar busca de cliente"}
+                        className="absolute right-1.5 top-1/2 flex size-6 -translate-y-1/2 items-center justify-center rounded-md text-pdv-fg/50 transition hover:bg-pdv-line hover:text-pdv-fg"
+                    >
                         <X className="size-3.5" />
                     </button>
-                </div>
-            ) : (
-                <>
-                    <div className="relative mt-2">
-                        <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-pdv-fg/40" />
-                        <input
-                            type="text"
-                            value={search}
-                            onChange={(event) => handleSearch(event.target.value)}
-                            placeholder="Buscar por nome, telefone ou CPF/CNPJ…"
-                            aria-label="Buscar cliente"
-                            className="h-11 w-full rounded-xl border border-pdv-line bg-pdv-input pl-9 pr-9 text-sm font-semibold text-pdv-input-fg outline-none placeholder:font-normal placeholder:text-pdv-input-fg/40 focus:border-pdv-gold"
-                        />
-                        {search && (
-                            <button type="button" onClick={() => setSearch("")} aria-label="Limpar busca de cliente" className="absolute right-2 top-1/2 flex size-7 -translate-y-1/2 items-center justify-center rounded-md text-pdv-fg/50 transition hover:bg-pdv-line hover:text-pdv-fg">
-                                <X className="size-3.5" />
+                )}
+            </div>
+            {showSuggestions && (
+                <div id="pdv-customer-suggestions" role="listbox" className="absolute inset-x-2.5 top-full z-30 mt-1 max-h-52 overflow-y-auto rounded-xl border border-pdv-line bg-pdv-panel shadow-2xl shadow-black/40">
+                    {filtered.length ? (
+                        filtered.map((customer) => (
+                            <button
+                                key={customer.id}
+                                type="button"
+                                onMouseDown={(event) => event.preventDefault()}
+                                onClick={() => pick(customer)}
+                                aria-pressed={customerId === customer.id}
+                                className={`flex w-full items-center justify-between gap-2 border-b border-pdv-line/70 px-3 py-2 text-left transition last:border-b-0 hover:bg-pdv-line ${customerId === customer.id ? "bg-pdv-gold/10" : ""}`}
+                            >
+                                <span className="min-w-0">
+                                    <span className="block truncate text-xs font-bold text-pdv-fg">{customer.tradeName || customer.name}</span>
+                                    <span className="block font-mono text-[10px] text-pdv-fg/50">
+                                        {formatDocument(customer.document, customer.type === "COMPANY" ? "COMPANY" : "INDIVIDUAL")}
+                                        {customer.phone ? ` · ${formatPhone(customer.phone)}` : ""}
+                                    </span>
+                                </span>
+                                <CheckCircle2 className="size-4 shrink-0 text-pdv-gold" />
                             </button>
-                        )}
-                    </div>
-                    {query ? (
-                        filtered.length ? (
-                            <div className="mt-2 max-h-52 overflow-y-auto rounded-xl border border-pdv-line">
-                                {filtered.map((customer) => (
-                                    <button
-                                        key={customer.id}
-                                        type="button"
-                                        onClick={() => { onCustomer(customer.id); setSearch(""); }}
-                                        aria-pressed={customerId === customer.id}
-                                        className={`flex w-full items-center justify-between gap-2 border-b border-pdv-line/70 px-3 py-2.5 text-left transition last:border-b-0 hover:bg-pdv-line ${customerId === customer.id ? "bg-pdv-gold/10" : ""}`}
-                                    >
-                                        <span className="min-w-0">
-                                            <p className="truncate text-xs font-bold text-pdv-fg">{customer.tradeName || customer.name}</p>
-                                            <p className="font-mono text-[10px] text-pdv-fg/50">
-                                                {formatDocument(customer.document, customer.type === "COMPANY" ? "COMPANY" : "INDIVIDUAL")}
-                                                {customer.phone ? ` · ${formatPhone(customer.phone)}` : ""}
-                                            </p>
-                                        </span>
-                                        <CheckCircle2 className="size-4 shrink-0 text-pdv-gold" />
-                                    </button>
-                                ))}
-                            </div>
-                        ) : (
-                            <p className="mt-2 rounded-xl border border-pdv-line bg-pdv-field px-3 py-3 text-center font-mono text-[10px] text-pdv-fg/50">
-                                Nenhum cliente encontrado para &ldquo;{search}&rdquo;
-                            </p>
-                        )
+                        ))
                     ) : (
-                        <p className="mt-2 font-mono text-[10px] text-pdv-fg/40">Sem cliente = consumidor final.</p>
+                        <div className="flex items-center justify-between gap-2 px-3 py-2.5">
+                            <p className="min-w-0 truncate font-mono text-[10px] text-pdv-fg/50">Nenhum cliente para &ldquo;{search}&rdquo;</p>
+                            <button type="button" onMouseDown={(event) => event.preventDefault()} onClick={onNewCustomer} className="shrink-0 text-[11px] font-black text-orange">
+                                Criar novo
+                            </button>
+                        </div>
                     )}
-                </>
+                </div>
             )}
         </div>
     );

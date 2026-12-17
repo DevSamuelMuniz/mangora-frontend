@@ -7,7 +7,7 @@ import { useFormatters } from "@/i18n/provider";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { useT } from "@/i18n/provider";
-import { ArrowLeft, ChevronRight, Eraser, UserRound, X } from "lucide-react";
+import { ArrowLeft, Eraser, X } from "lucide-react";
 
 import { useCreateSale, usePosOptions } from "@/features/sales/hooks/useSales";
 import { useCompanySettings } from "@/features/settings/hooks/useSettings";
@@ -138,9 +138,8 @@ export default function PdvScreen({ session }: { session: AuthSession }) {
     const [customerDocument, setCustomerDocument] = useState("");
     const [receivedAmount, setReceivedAmount] = useState("");
     const [newCustomerOpen, setNewCustomerOpen] = useState(false);
-    // Cliente fica num botão de uma linha; a busca abre em modal para não
-    // espremer o carrinho da coluna central (principalmente com mesa).
-    const [customerPickerOpen, setCustomerPickerOpen] = useState(false);
+    // Cliente: input apertadinho inline no card, sugestões por cima do
+    // carrinho; modal só para criar cliente novo.
     const [quickCustomers, setQuickCustomers] = useState<Customer[]>([]);
     const [saleResult, setSaleResult] = useState<Sale | null>(null);
     // Coluna de contas abertas: filtro, conta em fechamento e como ela
@@ -175,7 +174,7 @@ export default function PdvScreen({ session }: { session: AuthSession }) {
         const isTyping = (target: EventTarget | null) =>
             target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement || target instanceof HTMLSelectElement;
         const onKey = (event: KeyboardEvent) => {
-            if (settleTarget || customerPickerOpen || newCustomerOpen) return;
+            if (settleTarget || newCustomerOpen) return;
             if (event.key === "F2" || (event.key === "/" && !isTyping(event.target))) {
                 event.preventDefault();
                 if (step !== "items") setStep("items");
@@ -485,29 +484,14 @@ export default function PdvScreen({ session }: { session: AuthSession }) {
             onDiscount={setDiscountInput}
         />
     );
-    const selectedCustomer = dropdownCustomers.find((customer) => customer.id === customerId) ?? null;
-    const customerTrigger = (
-        <button
-            type="button"
-            onClick={() => setCustomerPickerOpen(true)}
-            aria-haspopup="dialog"
-            className={`flex h-11 w-full shrink-0 items-center gap-2.5 rounded-2xl border bg-pdv-panel px-3.5 text-left transition hover:border-orange-400/60 ${
-                company?.requireCustomer && !selectedCustomer ? "border-orange-400/70" : "border-pdv-line"
-            }`}
-        >
-            <UserRound className="size-4 shrink-0 text-pdv-fg/60" />
-            <span className="min-w-0 flex-1">
-                <span className="block font-mono text-[9px] font-bold uppercase tracking-[0.18em] text-pdv-fg/50">
-                    Cliente {company?.requireCustomer ? "(obrigatório)" : "(opcional)"}
-                </span>
-                <span className="block truncate text-[13px] font-bold leading-tight text-pdv-fg">
-                    {selectedCustomer ? selectedCustomer.tradeName || selectedCustomer.name : "Consumidor final"}
-                </span>
-            </span>
-            <span className="flex shrink-0 items-center gap-0.5 text-[11px] font-black text-orange">
-                {selectedCustomer ? "Trocar" : "Identificar"} <ChevronRight className="size-3.5" />
-            </span>
-        </button>
+    const customerPicker = (
+        <CustomerPicker
+            customers={dropdownCustomers}
+            requireCustomer={Boolean(company?.requireCustomer)}
+            customerId={customerId}
+            onCustomer={setCustomerId}
+            onNewCustomer={() => setNewCustomerOpen(true)}
+        />
     );
     const stepActions = (
         <div className="flex shrink-0 gap-2">
@@ -668,7 +652,7 @@ export default function PdvScreen({ session }: { session: AuthSession }) {
                         </section>
                         <aside className="flex min-h-0 flex-col gap-3">
                             {servicePanel}
-                            {customerTrigger}
+                            {customerPicker}
                             {cartPanel}
                             {tableMode ? (
                                 <button type="button" onClick={launchOnTable} disabled={!cart.length || !selectedTable || createOrder.isPending} className="flex h-12 w-full shrink-0 items-center justify-center gap-2 rounded-2xl bg-orange font-[family-name:var(--font-bricolage)] text-base font-black text-white shadow-lg shadow-orange-950/50 transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-40">
@@ -707,7 +691,7 @@ export default function PdvScreen({ session }: { session: AuthSession }) {
                             />
                         </section>
                         <aside className="flex min-h-0 flex-col gap-3">
-                            {customerTrigger}
+                            {customerPicker}
                             {cartPanel}
                             {stepActions}
                         </aside>
@@ -761,26 +745,6 @@ export default function PdvScreen({ session }: { session: AuthSession }) {
                 />
             )}
             {printer.printArea}
-            {customerPickerOpen && (
-                <div
-                    className="fixed inset-0 z-[90] flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm"
-                    onMouseDown={(event) => { if (event.target === event.currentTarget) setCustomerPickerOpen(false); }}
-                >
-                    <div role="dialog" aria-modal="true" aria-label="Identificar cliente" className="w-full max-w-md">
-                        <div className="mb-2 flex items-center justify-between px-1">
-                            <p className="font-[family-name:var(--font-bricolage)] text-base font-black text-white">Identificar cliente</p>
-                            <button type="button" onClick={() => setCustomerPickerOpen(false)} aria-label="Fechar" className="flex size-9 items-center justify-center rounded-xl bg-white/10 text-white transition hover:bg-white/20"><X className="size-4" /></button>
-                        </div>
-                        <CustomerPicker
-                            customers={dropdownCustomers}
-                            requireCustomer={Boolean(company?.requireCustomer)}
-                            customerId={customerId}
-                            onCustomer={(id) => { setCustomerId(id); if (id) setCustomerPickerOpen(false); }}
-                            onNewCustomer={() => { setCustomerPickerOpen(false); setNewCustomerOpen(true); }}
-                        />
-                    </div>
-                </div>
-            )}
             {newCustomerOpen && (
                 <NewCustomerModal onCreated={(customer) => { setQuickCustomers((prev) => [...prev, customer]); setCustomerId(customer.id); setNewCustomerOpen(false); }} onClose={() => setNewCustomerOpen(false)} />
             )}
