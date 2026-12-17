@@ -18,7 +18,10 @@ export type Order = {
   /** Fase 1B: mesa/comanda, taxa, snapshot de endereço, troco e motoboy.
       Opcionais no tipo para payload antigo/mock não quebrar; a API atual
       sempre envia (deliveryFee número, demais string|null, changeFor número|null). */
-  tableLabel?: string | null; deliveryFee?: number;
+  tableLabel?: string | null;
+  /** Mesa cadastrada do salão (módulo tables); tableLabel guarda o nome dela. */
+  tableId?: string | null; table?: { id: string; name: string } | null;
+  deliveryFee?: number;
   deliveryStreet?: string | null; deliveryNumber?: string | null;
   deliveryDistrict?: string | null; deliveryCity?: string | null;
   deliveryReference?: string | null; changeFor?: number | null;

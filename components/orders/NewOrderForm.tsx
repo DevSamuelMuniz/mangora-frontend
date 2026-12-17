@@ -15,6 +15,12 @@ import { brazilDateKey, brazilDateTimeToIso } from "@/lib/timezone";
 import { computeOrderTotal, parseMoneyInput, validateOrderFulfillment } from "@/lib/order-fulfillment";
 import { useCreateOrder } from "@/features/orders/hooks/useOrders";
 import { useSaleOptions } from "@/features/sales/hooks/useSales";
+import { useCompanySettings } from "@/features/settings/hooks/useSettings";
+import { useTables } from "@/features/tables/hooks/useTables";
+import { normalizeSegment, resolveModules } from "@/lib/segments";
+import { ticketFromOrder } from "@/lib/kitchen-ticket";
+import { useKitchenTicketPrinter } from "@/components/printing/KitchenTicket";
+import TablePicker from "@/components/tables/TablePicker";
 
 type CartItem = { product: Product; quantity: number };
 const channels = Object.keys(orderChannelLabels) as OrderChannel[];
@@ -27,6 +33,16 @@ export default function NewOrderForm() {
   const router = useRouter();
   const { data: options, isLoading: loadingOptions, error: optionsError } = useSaleOptions();
   const createOrder = useCreateOrder();
+  const { data: company } = useCompanySettings();
+  const printer = useKitchenTicketPrinter();
+  // Grade de mesas só no restaurante com o módulo ligado; sem mesas
+  // cadastradas, o campo de texto livre continua valendo.
+  const segment = normalizeSegment(company?.presetSegment ?? company?.segment);
+  const tablesEnabled = segment === "RESTAURANT" && resolveModules(segment, company?.modules).has("tables");
+  const { data: tables } = useTables(tablesEnabled);
+  const activeTables = (tables ?? []).filter((table) => table.active);
+  const [selectedTableId, setSelectedTableId] = useState<string | null>(null);
+  const selectedTable = activeTables.find((table) => table.id === selectedTableId) ?? null;
   const loading = createOrder.isPending;
   // Pizza montada exige composição (tamanho/sabor) e o backend rejeita o
   // item sem ela: fora desta lista, montada é lançada pelo PDV.
@@ -91,7 +107,7 @@ export default function NewOrderForm() {
     setError("");
     if (!customerId) return setError(t("orders.form.errors.customer"));
     if (!items.length) return setError(t("orders.form.errors.empty"));
-    const tableLabel = String(formData.get("tableLabel") ?? "").trim();
+    const tableLabel = selectedTable?.name ?? String(formData.get("tableLabel") ?? "").trim();
     const deliveryStreet = String(formData.get("deliveryStreet") ?? "").trim();
     const deliveryDistrict = String(formData.get("deliveryDistrict") ?? "").trim();
     const changeFor = changeForInput.trim() ? parseMoneyInput(changeForInput) : null;
@@ -100,11 +116,11 @@ export default function NewOrderForm() {
     );
     if (fulfillmentError) return setError(fulfillmentError);
     try {
-      await createOrder.mutateAsync({
+      const created = await createOrder.mutateAsync({
         customerId,
         channel: formData.get("channel"),
         fulfillment,
-        ...(fulfillment === "ON_SITE" ? { tableLabel } : {}),
+        ...(fulfillment === "ON_SITE" ? (selectedTable ? { tableId: selectedTable.id, tableLabel } : { tableLabel }) : {}),
         ...(fulfillment === "DELIVERY" ? {
           deliveryFee,
           deliveryStreet,
@@ -120,6 +136,11 @@ export default function NewOrderForm() {
         notes: String(formData.get("notes") ?? "") || undefined,
         items: items.map((item) => ({ productId: item.product.id, quantity: item.quantity })),
       });
+      // Comanda automática: imprime antes de sair da tela (o diálogo de
+      // impressão é do sistema; navegar antes cancelaria a comanda).
+      if (company?.kitchenAutoPrint) {
+        await printer.autoPrint(ticketFromOrder(created), company.kitchenPrintFormat ?? "THERMAL_80");
+      }
       router.push(`/pedidos?toast=${encodeURIComponent(t("orders.form.created"))}`);
     } catch (requestError) {
       setError(requestError instanceof Error ? requestError.message : t("orders.form.errors.save"));
@@ -138,7 +159,7 @@ export default function NewOrderForm() {
               <Field label="Cliente" id="customerId" className="sm:col-span-2"><select id="customerId" name="customerId" required defaultValue="" className={inputClassName}><option value="" disabled>Selecione o cliente</option>{customers.map((customer) => <option key={customer.id} value={customer.id}>{customer.tradeName || customer.name}</option>)}</select></Field>
               <Field label="Canal" id="channel"><select id="channel" name="channel" defaultValue="COUNTER" className={inputClassName}>{channels.map((channel) => <option key={channel} value={channel}>{orderChannelLabels[channel]}</option>)}</select></Field>
               <Field label="Tipo de pedido" id="fulfillment"><select id="fulfillment" name="fulfillment" value={fulfillment} onChange={(event) => setFulfillment(event.target.value as FulfillmentMethod)} className={inputClassName}>{fulfillments.map((method) => <option key={method} value={method}>{fulfillmentLabels[method]}</option>)}</select></Field>
-              {fulfillment === "ON_SITE" && <Field label="Mesa/comanda" id="tableLabel"><input id="tableLabel" name="tableLabel" required maxLength={60} placeholder="Ex.: Mesa 4" className={inputClassName} /></Field>}
+              {fulfillment === "ON_SITE" && (activeTables.length ? <div className="sm:col-span-2"><p className="mb-1.5 text-xs font-bold text-slate-700">Clique na mesa do cliente</p><TablePicker tables={activeTables} selectedId={selectedTableId} onSelect={(table) => setSelectedTableId(table.id)} formatCurrency={(value) => formatCurrency(value, locale)} />{!selectedTable && <p className="mt-1.5 text-[11px] font-semibold text-orange-700">Escolha a mesa para a comanda sair com o número dela.</p>}</div> : <Field label="Mesa/comanda" id="tableLabel"><input id="tableLabel" name="tableLabel" required maxLength={60} placeholder="Ex.: Mesa 4" className={inputClassName} /></Field>)}
               {fulfillment === "DELIVERY" && <>
                 <Field label="Rua de entrega" id="deliveryStreet"><input id="deliveryStreet" name="deliveryStreet" required maxLength={160} placeholder="Rua, avenida..." className={inputClassName} /></Field>
                 <Field label="Número" id="deliveryNumber"><input id="deliveryNumber" name="deliveryNumber" maxLength={30} placeholder="123" className={inputClassName} /></Field>
@@ -164,6 +185,7 @@ export default function NewOrderForm() {
 
         <aside className="xl:sticky xl:top-20"><div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5"><h2 className="text-sm font-bold text-slate-950">{t("orders.form.summarySection")}</h2><div className="mt-4 space-y-3 border-y border-slate-100 py-4"><div className="flex justify-between text-xs text-slate-500"><span>Itens</span><strong>{items.reduce((sum, item) => sum + item.quantity, 0)}</strong></div><div className="flex justify-between text-xs text-slate-500"><span>Subtotal</span><strong>{formatCurrency(subtotal, locale)}</strong></div>{fulfillment === "DELIVERY" && <div className="flex justify-between text-xs text-slate-500"><span>Taxa de entrega</span><strong>{formatCurrency(deliveryFee, locale)}</strong></div>}<div className="flex justify-between text-xs text-slate-500"><span>Total</span><strong>{formatCurrency(total, locale)}</strong></div></div>{errorMessage && <div role="alert" className="mt-4 rounded-xl border border-red-200 bg-red-50 p-3 text-xs font-semibold text-red-700">{errorMessage}</div>}<button type="submit" disabled={loading || loadingOptions} className="mt-4 flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-orange-600 to-amber-600 px-4 text-sm font-bold text-white disabled:opacity-60">{loading ? <><LoaderCircle className="size-4 animate-spin" />{t("orders.actions.saving")}</> : <><Save className="size-4" />Salvar pedido</>}</button><p className="mt-3 text-center text-[9px] text-slate-400">{t("orders.form.itemsHint")}</p></div></aside>
       </form>
+      {printer.printArea}
     </section>
   );
 }

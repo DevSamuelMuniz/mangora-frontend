@@ -52,6 +52,7 @@ describe("resolveModules", () => {
     expect(market.has("transfers")).toBe(true);
     expect(market.has("pizzaBuilder")).toBe(false);
     expect(market.has("kitchen")).toBe(false);
+    expect(market.has("tables")).toBe(false);
   });
 
   it("montador de pizza só liga no preset restaurante", () => {
@@ -61,6 +62,17 @@ describe("resolveModules", () => {
     expect(resolveModules("FASHION").has("kitchen")).toBe(false);
     expect(resolveModules("BEAUTY").has("pizzaBuilder")).toBe(false);
     expect(resolveModules("FASHION").has("pizzaBuilder")).toBe(false);
+  });
+
+  it("mesas só ligam no preset restaurante", () => {
+    expect(resolveModules("RESTAURANT").has("tables")).toBe(true);
+    for (const segment of ["BEAUTY", "TECHNICAL_SERVICE", "FASHION", "MARKET"] as const) {
+      expect(resolveModules(segment).has("tables")).toBe(false);
+    }
+    const restaurant = getSegmentPreset("RESTAURANT");
+    expect(restaurant.itemOrder.indexOf("tables")).toBe(restaurant.itemOrder.indexOf("kitchen") + 1);
+    expect(isNavItemVisible("tables", resolveModules("RESTAURANT"))).toBe(true);
+    expect(isNavItemVisible("tables", resolveModules("MARKET"))).toBe(false);
   });
 
   it("lista de chaves da API é a lista efetiva", () => {

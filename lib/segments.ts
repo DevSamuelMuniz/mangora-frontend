@@ -30,7 +30,8 @@ export type ModuleKey =
   | "employees"
   | "reports"
   | "pizzaBuilder"
-  | "kitchen";
+  | "kitchen"
+  | "tables";
 
 export const MODULE_KEYS: ModuleKey[] = [
   "pos",
@@ -45,6 +46,7 @@ export const MODULE_KEYS: ModuleKey[] = [
   "reports",
   "pizzaBuilder",
   "kitchen",
+  "tables",
 ];
 
 export const MODULE_LABELS: Record<ModuleKey, { label: string; hint: string }> = {
@@ -60,6 +62,7 @@ export const MODULE_LABELS: Record<ModuleKey, { label: string; hint: string }> =
   reports: { label: "Relatórios", hint: "Relatórios de vendas e operação" },
   pizzaBuilder: { label: "Montador de pizza", hint: "Tamanho, meio a meio, borda e adicionais no PDV" },
   kitchen: { label: "Cozinha / KDS", hint: "Fila de preparo e comanda de cozinha" },
+  tables: { label: "Mesas", hint: "Mesas do salão e conta por mesa" },
 };
 
 const SEGMENT_ALIASES: Record<string, SegmentKey> = {
@@ -114,8 +117,8 @@ export type SegmentPreset = {
   previewMenu: string[];
 };
 
-// Base de mercado: tudo que já existia, sem o montador (só restaurante).
-const ALL_MODULES: ModuleKey[] = MODULE_KEYS.filter((key) => key !== "pizzaBuilder" && key !== "kitchen");
+// Base de mercado: tudo que já existia, sem montador/cozinha/mesas (só restaurante).
+const ALL_MODULES: ModuleKey[] = MODULE_KEYS.filter((key) => key !== "pizzaBuilder" && key !== "kitchen" && key !== "tables");
 
 export const SEGMENT_PRESETS: Record<SegmentKey, SegmentPreset> = {
   RESTAURANT: {
@@ -127,13 +130,14 @@ export const SEGMENT_PRESETS: Record<SegmentKey, SegmentPreset> = {
     primaryAction: { label: "Novo pedido", href: "/pdv" },
     homeTitle: "Sua operação de pedidos",
     homeSubtitle: "Pedidos, cardápio e caixa no mesmo lugar, na língua do seu restaurante.",
-    modules: ["pos", "orders", "inventory", "purchases", "employees", "reports", "pizzaBuilder", "kitchen"],
+    modules: ["pos", "orders", "inventory", "purchases", "employees", "reports", "pizzaBuilder", "kitchen", "tables"],
     groupOrder: ["operation", "catalog", "supplies", "management"],
-    itemOrder: ["orders", "kitchen", "pos", "sales", "cash", "products", "categories", "stock", "purchases", "suppliers", "customers", "finance", "reports"],
+    itemOrder: ["orders", "kitchen", "tables", "pos", "sales", "cash", "products", "categories", "stock", "purchases", "suppliers", "customers", "finance", "reports"],
     labels: {
       pos: "PDV / Novo pedido",
       orders: "Pedidos",
       kitchen: "Cozinha",
+      tables: "Mesas",
       products: "Cardápio",
       stock: "Estoque e insumos",
       employees: "Equipe",
@@ -292,6 +296,7 @@ export const NAV_ITEM_MODULE: Record<string, ModuleKey | null> = {
   pos: "pos",
   orders: "orders",
   kitchen: "kitchen",
+  tables: "tables",
   services: "services",
   stock: "inventory",
   inventory: "inventory",

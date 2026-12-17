@@ -1,5 +1,8 @@
 export type SettingsTab = "company" | "preferences" | "sales" | "notifications" | "security";
 
+/** Formato do papel da comanda de cozinha. */
+export type KitchenPrintFormat = "THERMAL_80" | "A4";
+
 export type CompanySettings = {
   id: string; tradeName: string; legalName: string | null; slug: string; segment: string; presetSegment?: string; modules?: import("@/lib/segments").RawModules; moduleOverrides?: Record<string, boolean>;
   email: string | null; phone: string | null; document: string | null; postalCode: string | null;
@@ -12,4 +15,7 @@ export type CompanySettings = {
   monthlyReportEnabled: boolean; monthlyReportEmail: string | null;
   requirePasswordForRecords: boolean; requirePasswordForStock: boolean; requirePasswordForSaleReturns: boolean;
   sessionTimeout: number; loginAttempts: number; status: "ACTIVE" | "SUSPENDED";
+  /** Impressão automática da comanda ao lançar pedido/venda (restaurante).
+      Opcionais: payload antigo sem os campos = desligado, papel 80mm. */
+  kitchenAutoPrint?: boolean; kitchenPrintFormat?: KitchenPrintFormat;
 };

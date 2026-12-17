@@ -33,6 +33,7 @@ import {
   WalletCards,
   X,
   ChefHat,
+  UtensilsCrossed,
   type LucideIcon,
 } from "lucide-react";
 import { roleLabels, type AuthSession, type MembershipRole } from "@/lib/auth/types";
@@ -69,6 +70,7 @@ const navigationGroups: NavigationGroup[] = [
     { key: "cash", href: "/caixa", icon: Banknote, roles: ["OWNER", "ADMIN", "MANAGER", "CASHIER"], simple: true },
     { key: "orders", href: "/pedidos", icon: FileText },
     { key: "kitchen", href: "/cozinha", icon: ChefHat },
+    { key: "tables", href: "/mesas", icon: UtensilsCrossed },
   ] },
   { key: "catalog", icon: Package, items: [
     { key: "products", href: "/produtos", icon: Package, simple: true },

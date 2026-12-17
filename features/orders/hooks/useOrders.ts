@@ -47,6 +47,8 @@ export function useCreateOrder() {
             void Promise.all([
                 queryClient.invalidateQueries({ queryKey: ordersQueryKey }),
                 queryClient.invalidateQueries({ queryKey: stockQueryKey }),
+                // Pedido de mesa ocupa a mesa e entra na conta aberta dela.
+                queryClient.invalidateQueries({ queryKey: ["tables"] }),
             ]);
         },
     });
@@ -58,7 +60,10 @@ export function useOrderStatus() {
         mutationFn: ({ id, status }) =>
             apiRequest<Order>(`/orders/${id}/status`, { method: "PATCH", body: JSON.stringify({ status }) }),
         onSuccess: () => {
-            void queryClient.invalidateQueries({ queryKey: ordersQueryKey });
+            void Promise.all([
+                queryClient.invalidateQueries({ queryKey: ordersQueryKey }),
+                queryClient.invalidateQueries({ queryKey: ["tables"] }),
+            ]);
         },
     });
 }
@@ -73,6 +78,7 @@ export function useCancelOrder() {
             void Promise.all([
                 queryClient.invalidateQueries({ queryKey: ordersQueryKey }),
                 queryClient.invalidateQueries({ queryKey: stockQueryKey }),
+                queryClient.invalidateQueries({ queryKey: ["tables"] }),
             ]);
         },
     });
@@ -90,6 +96,7 @@ export function useConvertOrder() {
                 queryClient.invalidateQueries({ queryKey: salesQueryKey }),
                 queryClient.invalidateQueries({ queryKey: stockQueryKey }),
                 queryClient.invalidateQueries({ queryKey: financialQueryKey }),
+                queryClient.invalidateQueries({ queryKey: ["tables"] }),
                 queryClient.invalidateQueries({ queryKey: ["analytics"] }),
             ]);
         },
