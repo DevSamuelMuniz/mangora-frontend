@@ -117,7 +117,7 @@ export default function PaymentStep({
     const methodButtons = (part: PaymentPart, index: number) => (
         <div>
             <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label={`Forma de pagamento ${index + 1}`}>
-                {PRIMARY_METHODS.map(({ method, label, icon: Icon }, methodIndex) => {
+                {PRIMARY_METHODS.map(({ method, label, icon: Icon }) => {
                     const selected = part.method === method;
                     return (
                         <button
@@ -134,7 +134,6 @@ export default function PaymentStep({
                         >
                             <Icon className="size-5" />
                             {label}
-                            {isSingle && <span className={`font-mono text-[9px] font-bold ${selected ? "text-white/70" : "text-pdv-fg/40"}`}>tecla {methodIndex + 1}</span>}
                         </button>
                     );
                 })}
@@ -286,7 +285,6 @@ export default function PaymentStep({
             >
                 {paying ? <><LoaderCircle className="size-5 animate-spin" />Finalizando venda...</> : <>Confirmar pagamento — {formatCurrency(total)}</>}
             </button>
-            <p className="text-center font-mono text-[10px] text-pdv-fg/40">Uma confirmação só: conferiu o resumo ao lado, confirmou, acabou. F4 também confirma.</p>
         </div>
     );
 }

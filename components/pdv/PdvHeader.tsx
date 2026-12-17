@@ -1,7 +1,5 @@
 "use client";
 
-import { useFormatters } from "@/i18n/provider";
-
 import { ArrowLeft, Check, ChevronDown, Maximize, Minimize, Moon, Sprout, Sun } from "lucide-react";
 import { useT } from "@/i18n/provider";
 import Link from "next/link";
@@ -22,11 +20,11 @@ const THEMES: { id: PdvTheme; label: string; icon: typeof Moon }[] = [
 ];
 
 /**
- * Cabeçalho do terminal: marca + empresa atual, relógio, status do caixa,
- * seletor de tema (verde / claro / escuro) e tela cheia (kiosk).
+ * Cabeçalho do terminal, baixo para sobrar tela para a venda: marca +
+ * loja, selo do caixa clicável, tema (verde / claro / escuro), voltar
+ * e tela cheia (kiosk). Sem relógio/data nem cidade: informação fria.
  */
 export default function PdvHeader({ session, theme, onThemeChange }: { session: AuthSession; theme: PdvTheme; onThemeChange: (theme: PdvTheme) => void }) {
-  const { formatDateLong, formatTime } = useFormatters();
     const { data: company } = useCompanySettings();
     const { data: registerOverview, isLoading: registerLoading } = useCashRegister();
     const register = registerOverview?.register ?? null;
@@ -59,35 +57,22 @@ export default function PdvHeader({ session, theme, onThemeChange }: { session: 
     const currentTheme = THEMES.find((item) => item.id === theme) ?? THEMES[0];
     const CurrentIcon = currentTheme.icon;
 
-    const clock = new Date();
-    const dateLabel = formatDateLong(clock);
-    const timeLabel = formatTime(clock);
-
     const t = useT();
     return (
-        <header className="flex items-center justify-between gap-4 border-b border-pdv-line bg-pdv-panel px-5 py-3">
+        <header className="flex items-center justify-between gap-4 border-b border-pdv-line bg-pdv-panel px-5 py-2">
             <div className="flex min-w-0 items-center gap-4">
                 <Link href="/" aria-label={t("landing.nav.home")} className="shrink-0">
                     <BrandLogo className="h-8" />
                 </Link>
                 <div className="min-w-0">
-                    <p className="hidden items-center gap-2 text-[10px] font-bold uppercase md:flex tracking-[0.14em] text-orange-400">
+                    <p className="hidden truncate text-sm font-black text-pdv-fg md:block">
                         {company?.tradeName ?? session.company.tradeName}
-                        {company?.city && company.state && (
-                            <span className="text-pdv-fg/70">· {company.city} - {company.state}</span>
-                        )}
                     </p>
-                    <h1 className="sr-only font-[family-name:var(--font-bricolage)] text-lg md:not-sr-only md:truncate font-black tracking-tight text-pdv-fg">
-                        Terminal de vendas
-                    </h1>
+                    <h1 className="sr-only">Terminal de vendas</h1>
                 </div>
             </div>
 
             <div className="flex items-center gap-2.5">
-                <div className="hidden rounded-xl bg-pdv-line px-4 py-2 text-right md:block">
-                    <p className="font-mono text-[10px] text-pdv-fg/80">{dateLabel}</p>
-                    <p className="font-[family-name:var(--font-bricolage)] text-lg font-black leading-none text-pdv-fg">{timeLabel}</p>
-                </div>
                 {/* Selo do caixa clicável; carregando não pisca "Fechado". */}
                 <Link
                     href="/caixa"

@@ -27,7 +27,6 @@ import CartPanel, { type CartItem, type DiscountMode } from "./CartPanel";
 import CustomerPicker from "./CustomerPicker";
 import PaymentStep from "./PaymentPanel";
 import DoneStep from "./DoneStep";
-import SalePreview from "./SalePreview";
 import OpenAccountsRail from "./OpenAccountsRail";
 import SettleDialog from "./SettleDialog";
 import { usePosCharges, type PosChargesFilter } from "@/features/pos-settlements/hooks/usePosSettlements";
@@ -48,7 +47,7 @@ import { usePizzaCatalog } from "@/features/pizza-builder/hooks/usePizzaBuilder"
 import { useCreateOrder } from "@/features/orders/hooks/useOrders";
 import { useTables } from "@/features/tables/hooks/useTables";
 import { destinationForFulfillment, tableDisplayName, ticketFromOrder, ticketFromSale } from "@/lib/kitchen-ticket";
-import { KITCHEN_PRINT_HINT, useKitchenTicketPrinter } from "@/components/printing/KitchenTicket";
+import { useKitchenTicketPrinter } from "@/components/printing/KitchenTicket";
 import TablePicker from "@/components/tables/TablePicker";
 import type { Product } from "@/types/product";
 
@@ -266,8 +265,6 @@ export default function PdvScreen({ session }: { session: AuthSession }) {
         const known = new Set(customers.map((customer) => customer.id));
         return [...quickCustomers.filter((customer) => !known.has(customer.id)), ...customers];
     }, [customers, quickCustomers]);
-    const selectedCustomer = dropdownCustomers.find((customer) => customer.id === customerId);
-    const selectedCustomerName = selectedCustomer ? selectedCustomer.tradeName || selectedCustomer.name : t("pdv.payment.consumer");
 
     function addProduct(product: Product) {
         // Pizza abre o montador; bebida/produto comum entra direto, como sempre.
@@ -559,11 +556,6 @@ export default function PdvScreen({ session }: { session: AuthSession }) {
                     className="w-full resize-none rounded-xl border border-pdv-line bg-pdv-bg px-3 py-2.5 text-sm text-pdv-fg outline-none placeholder:text-pdv-fg/40 focus:border-orange"
                 />
             </label>
-            {company?.kitchenAutoPrint && (
-                <p className="text-[11px] font-semibold leading-4 text-pdv-fg/50">
-                    Comanda automática ligada ({company.kitchenPrintFormat === "A4" ? "folha A4" : "térmica 80mm"}). {KITCHEN_PRINT_HINT}
-                </p>
-            )}
         </section>
     ) : null;
 
@@ -635,12 +627,11 @@ export default function PdvScreen({ session }: { session: AuthSession }) {
                     <div className={saleGridClass("min-h-0 flex-1 gap-4 lg:grid-cols-[minmax(0,1fr)_360px] xl:grid-cols-[minmax(0,1fr)_380px_300px]")}>
                         <section className="flex min-h-0 flex-col gap-4">
                             <ScanBar value={scanInput} onChange={handleScanInput} onEnter={handleScan} onClear={() => { setScanInput(""); keepScanFocus(); }} ref={scanRef} />
-                            <div className="flex items-center justify-between">
+                            {scanInput && (
                                 <p className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-pdv-fg/60">
-                                    {scanInput ? t("pdv.scan.resultsFor", { term: scanInput }) : t("pdv.steps.catalog")}
+                                    {t("pdv.scan.resultsFor", { term: scanInput })}
                                 </p>
-                                <span className="rounded-full bg-pdv-line px-2.5 py-1 font-mono text-[10px] font-bold text-pdv-fg/60">{availableProducts.length} produto(s)</span>
-                            </div>
+                            )}
                             <div className="flex flex-wrap gap-1.5">
                                 {categories.map((item) => (
                                     <button
@@ -675,7 +666,6 @@ export default function PdvScreen({ session }: { session: AuthSession }) {
                                 </button>
                             )}
                             {stepActions}
-                            <p className="text-center font-mono text-[10px] text-pdv-fg/40">F4 fecha a venda · o resumo continua editável no pagamento</p>
                         </aside>
                         {railAside}
                     </div>
@@ -702,7 +692,6 @@ export default function PdvScreen({ session }: { session: AuthSession }) {
                             {customerPicker}
                             {cartPanel}
                             {stepActions}
-                            <SalePreview cart={cart} subtotal={subtotal} discount={discountValue} total={total} customerName={selectedCustomerName} payments={parsedParts} customerDocument={customerDocument || undefined} received={cashChange?.received} change={cashChange?.change} />
                         </aside>
                         {railAside}
                     </div>
@@ -717,12 +706,6 @@ export default function PdvScreen({ session }: { session: AuthSession }) {
                     </div>
                 )}
             </div>
-
-            <footer className="flex flex-wrap items-center justify-center gap-x-5 gap-y-1 border-t border-pdv-line bg-pdv-panel px-4 py-2 font-mono text-[10px] font-semibold text-pdv-fg/60">
-                {step === "items" && "F2 ou / buscar · +/− quantidade do último item · F4 fechar venda · Esc limpar busca"}
-                {step === "checkout" && "F4 confirmar pagamento · Esc voltar aos itens · 1–4 forma de pagamento"}
-                {step === "done" && "Venda finalizada"}
-            </footer>
 
             {builder && pizzaCatalog && (
                 <PizzaBuilderModal
