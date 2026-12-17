@@ -1,0 +1,267 @@
+{
+  "loading": "Carregando a página da loja…",
+  "hero": {
+    "orderOnline": "Pedido online",
+    "depositChip": "Sinal de {percent}% para reservar",
+    "noOnlinePayment": "Sem pagamento online",
+    "storeConfirms": "A loja confirma com você",
+    "capacityChip": "Até {capacity} pedidos por dia"
+  },
+  "steps": {
+    "choose": "Escolha",
+    "details": "Detalhes",
+    "yourData": "Seus dados",
+    "review": "Revisão",
+    "progress": "Passo {current} de {total}",
+    "back": "Voltar",
+    "continue": "Continuar",
+    "edit": "Editar"
+  },
+  "segment": {
+    "RESTAURANT": "Restaurante e delivery",
+    "CONFECTIONERY": "Confeitaria e encomendas",
+    "BEAUTY": "Salão e barbearia",
+    "TECHNICAL_SERVICE": "Assistência técnica",
+    "FASHION": "Loja e moda",
+    "MARKET": "Mercado e varejo"
+  },
+  "vocab": {
+    "RESTAURANT": {
+      "catalog": "Cardápio",
+      "add": "Adicionar",
+      "details": "Para quando é o pedido?",
+      "when": "Data e hora do pedido"
+    },
+    "CONFECTIONERY": {
+      "catalog": "Kits e encomendas",
+      "add": "Quero este",
+      "details": "Detalhes da sua encomenda",
+      "when": "Data e hora do evento/entrega"
+    },
+    "BEAUTY": {
+      "catalog": "Serviços",
+      "add": "Escolher",
+      "details": "Seu horário",
+      "when": "Dia e horário que você prefere"
+    },
+    "TECHNICAL_SERVICE": {
+      "catalog": "Serviços e peças",
+      "add": "Solicitar",
+      "details": "Sobre o aparelho",
+      "when": "Quando você quer trazer/deixar"
+    },
+    "FASHION": {
+      "catalog": "Produtos",
+      "add": "Adicionar",
+      "details": "Entrega ou retirada",
+      "when": "Data que você precisa"
+    },
+    "MARKET": {
+      "catalog": "Produtos",
+      "add": "Adicionar",
+      "details": "Entrega ou retirada",
+      "when": "Data e hora que você precisa"
+    }
+  },
+  "event": {
+    "title": "O que você está planejando?",
+    "subtitle": "Escolha o tipo e a gente só pergunta o que importa para ele — sem formulário gigante.",
+    "KIT_SIMPLES": {
+      "label": "Kit simples / promoção",
+      "hint": "Pronto para montar em poucos passos"
+    },
+    "BATIZADO": {
+      "label": "Batizado",
+      "hint": "Com nome, cor e detalhes do bebê"
+    },
+    "ANIVERSARIO": {
+      "label": "Aniversário",
+      "hint": "Tema, idade e convidados"
+    },
+    "CASAMENTO_PERSONALIZADO": {
+      "label": "Casamento / personalizado",
+      "hint": "Você conta tudo e um atendente fecha com você"
+    },
+    "humanTitle": "Esse é do tipo que merece conversa",
+    "humanBody": "Conte os detalhes nos próximos passos e a gente já deixa tudo resumido para um atendente fechar valor e disponibilidade com você — sem tentar fechar preço sozinho aqui.",
+    "personalizedFallback": "Quer algo totalmente personalizado? Fale com um atendente e a gente monta junto com você.",
+    "talkToAttendant": "Falar com atendente"
+  },
+  "catalog": {
+    "search": "Buscar",
+    "all": "Tudo",
+    "emptyTitle": "Catálogo em preparação",
+    "emptyBody": "A loja ainda não publicou itens aqui. Você pode contar o que precisa nos próximos passos ou falar com um atendente.",
+    "priceOnRequest": "Valor a combinar",
+    "optionsTitle": "Monte do seu jeito",
+    "quantity": "Quantidade",
+    "itemNotes": "Observação deste item",
+    "itemNotesPlaceholder": "Ex.: sem cebola, nome no bolo, cor preferida…",
+    "confirmItem": "Adicionar ao pedido",
+    "close": "Fechar",
+    "increase": "Aumentar",
+    "decrease": "Diminuir"
+  },
+  "cart": {
+    "title": "Seu pedido",
+    "empty": "Nada por aqui ainda. Escolha um item para começar.",
+    "total": "Total estimado",
+    "deposit": "Sinal para reservar ({percent}%)",
+    "remaining": "Restante",
+    "addonsTitle": "Adicionais",
+    "remove": "Remover",
+    "itemsCount": "{count} item(ns)",
+    "estimatedNote": "Valores estimados: a loja confirma disponibilidade e valor final antes de reservar."
+  },
+  "details": {
+    "missingInfoNotice": "Sem essas informações a loja não consegue informar valores, tamanhos nem disponibilidade — por isso perguntamos agora, rapidinho.",
+    "when": "Data e hora",
+    "guests": "Quantidade de convidados",
+    "guestsHint": "Ajuda a loja a indicar o tamanho certo.",
+    "cakeFloors": "Andares",
+    "cakeFloorsPlaceholder": "Ex.: 2 andares",
+    "cakeSize": "Tamanho / peso",
+    "cakeSizePlaceholder": "Ex.: 2,5 kg, serve 30 pessoas",
+    "flavors": "Sabores que você gosta",
+    "flavorsPlaceholder": "Conte os sabores preferidos",
+    "fillings": "Recheios",
+    "fillingsPlaceholder": "Conte os recheios preferidos",
+    "colorsTheme": "Cores / tema",
+    "colorsThemePlaceholder": "Ex.: branco e dourado, tema jardim",
+    "nameOnCake": "Nome no bolo",
+    "nameOnCakePlaceholder": "Nome como deve aparecer",
+    "childGender": "Menino ou menina?",
+    "boy": "Menino",
+    "girl": "Menina",
+    "sweetsTitle": "Só o bolo ou bolo + doces?",
+    "onlyCake": "Só o bolo",
+    "cakeAndSweets": "Bolo + doces",
+    "inspiration": "Foto de inspiração (link)",
+    "inspirationHint": "Cole o link de uma foto de referência (Pinterest, Instagram, Drive…).",
+    "inspirationPlaceholder": "https://…",
+    "professional": "Profissional de preferência",
+    "professionalPlaceholder": "Nome ou 'sem preferência'",
+    "deviceProblem": "Aparelho e problema",
+    "deviceProblemPlaceholder": "Ex.: celular X, tela quebrada, não carrega…",
+    "fulfillment": "Entrega, retirada ou no local?",
+    "delivery": "Entrega",
+    "pickup": "Retirada na loja",
+    "onSite": "No local",
+    "address": "Endereço de entrega",
+    "addressPlaceholder": "Rua, número, bairro e referência",
+    "optional": "(opcional)"
+  },
+  "data": {
+    "name": "Seu nome",
+    "namePlaceholder": "Como a loja te chama",
+    "phone": "Telefone / WhatsApp",
+    "phonePlaceholder": "(00) 00000-0000",
+    "notes": "Observações",
+    "notesPlaceholder": "Algo mais que a loja precisa saber?",
+    "privacyHint": "Seu telefone vai só para a loja confirmar este pedido."
+  },
+  "review": {
+    "title": "Confira antes de enviar",
+    "submit": "Enviar pedido para a loja",
+    "submitHuman": "Enviar e falar com atendente",
+    "sending": "Enviando…",
+    "noPaymentOnline": "Nada é cobrado aqui: sem pagamento online. A loja confirma disponibilidade, sinal e valor final com você.",
+    "whatsappAfter": "Depois de enviar, você pode abrir o WhatsApp da loja com tudo já preenchido.",
+    "errorEvent": "Escolha o tipo de evento/pedido para continuar.",
+    "errorEmpty": "Escolha pelo menos um item — ou fale com um atendente para algo personalizado.",
+    "errorName": "Informe seu nome.",
+    "errorPhone": "Informe um telefone/WhatsApp válido.",
+    "errorWhen": "Informe a data e a hora.",
+    "errorAddress": "Informe o endereço de entrega.",
+    "errorSubmit": "Não foi possível enviar agora. Confira os dados e tente de novo — ou fale com a loja no WhatsApp com o resumo pronto."
+  },
+  "confirmation": {
+    "title": "Pedido enviado!",
+    "humanTitle": "Solicitação enviada!",
+    "body": "A loja recebeu e confirma disponibilidade e sinal com você. Guarde seu código:",
+    "code": "Código {code}",
+    "total": "Total estimado",
+    "deposit": "Sinal",
+    "remaining": "Restante",
+    "track": "Acompanhar pedido",
+    "whatsapp": "Abrir WhatsApp da loja",
+    "newOrder": "Montar outro pedido"
+  },
+  "disabled": {
+    "title": "Pedidos online pausados",
+    "body": "Esta loja pausou o link de pedidos por enquanto. Fale direto com a equipe para combinar seu pedido.",
+    "whatsapp": "Falar com a loja"
+  },
+  "notFound": {
+    "title": "Loja não encontrada",
+    "body": "Confira se o link está certinho — ele pode ter mudado. Se recebeu de alguém, peça o link atualizado.",
+    "home": "Conhecer o Mangora"
+  },
+  "tracking": {
+    "title": "Acompanhar pedido",
+    "code": "Pedido {code}",
+    "store": "Loja",
+    "when": "Data/hora",
+    "items": "Itens",
+    "total": "Total",
+    "deposit": "Sinal",
+    "remaining": "Restante",
+    "whatsapp": "Falar com a loja",
+    "backToStore": "Voltar para a loja",
+    "hint": "O status muda quando a loja avança seu pedido.",
+    "notFoundTitle": "Pedido não encontrado",
+    "notFoundBody": "Confira o código do pedido — ele veio na confirmação do envio.",
+    "status": {
+      "QUOTE": "Recebido / orçamento",
+      "CONFIRMED": "Confirmado",
+      "IN_PRODUCTION": "Em produção",
+      "READY": "Pronto",
+      "DELIVERED": "Entregue",
+      "CANCELLED": "Cancelado"
+    }
+  },
+  "owner": {
+    "title": "Link público de pedido",
+    "subtitle": "Um link só da sua loja para o cliente montar o pedido sem login — ideal para a saudação automática do WhatsApp Business. Catálogo, opções e adicionais são os seus, editáveis aqui e nos produtos/serviços.",
+    "enabled": "Link ligado",
+    "disabled": "Link desligado",
+    "slug": "Endereço do link",
+    "slugHint": "Só letras minúsculas, números e hífen. Trocar muda o link que você já compartilhou.",
+    "slugInvalid": "Use pelo menos 3 caracteres: letras minúsculas, números e hífen.",
+    "linkLabel": "Seu link",
+    "copy": "Copiar link",
+    "copied": "Link copiado!",
+    "open": "Abrir",
+    "welcome": "Mensagem de boas-vindas",
+    "welcomePlaceholder": "Ex.: Oi! Monte seu pedido em menos de 2 minutos e a gente confirma por aqui.",
+    "depositPercent": "Sinal sugerido (%)",
+    "capacity": "Capacidade por dia",
+    "capacityHint": "Vazio = sem limite informado ao cliente.",
+    "whatsappNumber": "WhatsApp da loja",
+    "whatsappHint": "É para onde o botão do cliente abre a conversa. O número não aparece como texto na página.",
+    "personalizedText": "Texto do desvio personalizado/casamento",
+    "personalizedPlaceholder": "Ex.: Casamento ou algo totalmente personalizado? Conte os detalhes e um atendente fecha com você.",
+    "addonsTitle": "Adicionais do link",
+    "addonsHint": "Extras que o cliente pode somar (ex.: topo, embalagem presente, taxa de entrega).",
+    "addonLabel": "Nome do adicional",
+    "addonPrice": "Preço",
+    "addAddon": "Adicionar adicional",
+    "optionsTitle": "Opções e sabores",
+    "optionsHint": "Perguntas por item/categoria (ex.: grupo Sabor, Adicionais). Sem categoria, vale para todos os itens.",
+    "optionLabel": "Opção",
+    "optionGroup": "Grupo (ex.: Sabor)",
+    "optionPriceDelta": "Diferença de preço",
+    "optionCategory": "Categoria (opcional)",
+    "addOption": "Adicionar opção",
+    "remove": "Remover",
+    "save": "Salvar link público",
+    "saving": "Salvando…",
+    "saved": "Link público salvo.",
+    "saveError": "Não foi possível salvar o link público.",
+    "greetingTitle": "Saudação para o WhatsApp Business",
+    "greetingHint": "Cole como mensagem de saudação automática: curta, com o link fazendo as perguntas por você.",
+    "greetingCopy": "Copiar saudação",
+    "greetingCopied": "Saudação copiada!",
+    "catalogNote": "Os itens e fotos vêm dos seus produtos/serviços cadastrados — nada é fixo: edite lá e o link acompanha."
+  }
+}

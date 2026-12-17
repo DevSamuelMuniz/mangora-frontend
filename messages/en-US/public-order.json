@@ -1,0 +1,267 @@
+{
+  "loading": "Loading the store page…",
+  "hero": {
+    "orderOnline": "Order online",
+    "depositChip": "{percent}% deposit to reserve",
+    "noOnlinePayment": "No online payment",
+    "storeConfirms": "The store confirms with you",
+    "capacityChip": "Up to {capacity} orders per day"
+  },
+  "steps": {
+    "choose": "Choose",
+    "details": "Details",
+    "yourData": "Your details",
+    "review": "Review",
+    "progress": "Step {current} of {total}",
+    "back": "Back",
+    "continue": "Continue",
+    "edit": "Edit"
+  },
+  "segment": {
+    "RESTAURANT": "Restaurant & delivery",
+    "CONFECTIONERY": "Bakery & custom cakes",
+    "BEAUTY": "Salon & barbershop",
+    "TECHNICAL_SERVICE": "Repair service",
+    "FASHION": "Store & fashion",
+    "MARKET": "Market & retail"
+  },
+  "vocab": {
+    "RESTAURANT": {
+      "catalog": "Menu",
+      "add": "Add",
+      "details": "When is this order for?",
+      "when": "Order date and time"
+    },
+    "CONFECTIONERY": {
+      "catalog": "Kits & custom orders",
+      "add": "I want this",
+      "details": "Your order details",
+      "when": "Event/delivery date and time"
+    },
+    "BEAUTY": {
+      "catalog": "Services",
+      "add": "Choose",
+      "details": "Your appointment",
+      "when": "Preferred day and time"
+    },
+    "TECHNICAL_SERVICE": {
+      "catalog": "Services & parts",
+      "add": "Request",
+      "details": "About the device",
+      "when": "When will you bring it in?"
+    },
+    "FASHION": {
+      "catalog": "Products",
+      "add": "Add",
+      "details": "Delivery or pickup",
+      "when": "Date you need it"
+    },
+    "MARKET": {
+      "catalog": "Products",
+      "add": "Add",
+      "details": "Delivery or pickup",
+      "when": "Date and time you need it"
+    }
+  },
+  "event": {
+    "title": "What are you planning?",
+    "subtitle": "Pick the type and we only ask what matters for it — no giant form.",
+    "KIT_SIMPLES": {
+      "label": "Simple kit / promo",
+      "hint": "Ready in a few steps"
+    },
+    "BATIZADO": {
+      "label": "Baptism",
+      "hint": "Name, color and baby details"
+    },
+    "ANIVERSARIO": {
+      "label": "Birthday",
+      "hint": "Theme, age and guests"
+    },
+    "CASAMENTO_PERSONALIZADO": {
+      "label": "Wedding / custom",
+      "hint": "Tell us everything and an attendant closes it with you"
+    },
+    "humanTitle": "This one deserves a conversation",
+    "humanBody": "Share the details in the next steps and we will summarize everything for an attendant to confirm price and availability with you.",
+    "personalizedFallback": "Want something fully custom? Talk to an attendant and we will build it together.",
+    "talkToAttendant": "Talk to an attendant"
+  },
+  "catalog": {
+    "search": "Search",
+    "all": "All",
+    "emptyTitle": "Catalog coming soon",
+    "emptyBody": "The store has not published items here yet. Describe what you need in the next steps or talk to an attendant.",
+    "priceOnRequest": "Price on request",
+    "optionsTitle": "Make it yours",
+    "quantity": "Quantity",
+    "itemNotes": "Note for this item",
+    "itemNotesPlaceholder": "E.g.: no onion, name on the cake, preferred color…",
+    "confirmItem": "Add to order",
+    "close": "Close",
+    "increase": "Increase",
+    "decrease": "Decrease"
+  },
+  "cart": {
+    "title": "Your order",
+    "empty": "Nothing here yet. Pick an item to start.",
+    "total": "Estimated total",
+    "deposit": "Deposit to reserve ({percent}%)",
+    "remaining": "Remaining",
+    "addonsTitle": "Add-ons",
+    "remove": "Remove",
+    "itemsCount": "{count} item(s)",
+    "estimatedNote": "Estimated values: the store confirms availability and final price before reserving."
+  },
+  "details": {
+    "missingInfoNotice": "Without this information the store cannot quote prices, sizes or availability — that is why we ask now, quickly.",
+    "when": "Date and time",
+    "guests": "Number of guests",
+    "guestsHint": "Helps the store suggest the right size.",
+    "cakeFloors": "Tiers",
+    "cakeFloorsPlaceholder": "E.g.: 2 tiers",
+    "cakeSize": "Size / weight",
+    "cakeSizePlaceholder": "E.g.: 2.5 kg, serves 30",
+    "flavors": "Flavors you like",
+    "flavorsPlaceholder": "Your favorite flavors",
+    "fillings": "Fillings",
+    "fillingsPlaceholder": "Your favorite fillings",
+    "colorsTheme": "Colors / theme",
+    "colorsThemePlaceholder": "E.g.: white and gold, garden theme",
+    "nameOnCake": "Name on the cake",
+    "nameOnCakePlaceholder": "Name as it should appear",
+    "childGender": "Boy or girl?",
+    "boy": "Boy",
+    "girl": "Girl",
+    "sweetsTitle": "Cake only or cake + sweets?",
+    "onlyCake": "Cake only",
+    "cakeAndSweets": "Cake + sweets",
+    "inspiration": "Inspiration photo (link)",
+    "inspirationHint": "Paste a reference photo link (Pinterest, Instagram, Drive…).",
+    "inspirationPlaceholder": "https://…",
+    "professional": "Preferred professional",
+    "professionalPlaceholder": "Name or 'no preference'",
+    "deviceProblem": "Device and problem",
+    "deviceProblemPlaceholder": "E.g.: phone X, broken screen…",
+    "fulfillment": "Delivery, pickup or on site?",
+    "delivery": "Delivery",
+    "pickup": "Pickup at the store",
+    "onSite": "On site",
+    "address": "Delivery address",
+    "addressPlaceholder": "Street, number, neighborhood",
+    "optional": "(optional)"
+  },
+  "data": {
+    "name": "Your name",
+    "namePlaceholder": "How the store calls you",
+    "phone": "Phone / WhatsApp",
+    "phonePlaceholder": "(00) 00000-0000",
+    "notes": "Notes",
+    "notesPlaceholder": "Anything else the store should know?",
+    "privacyHint": "Your phone goes only to the store to confirm this order."
+  },
+  "review": {
+    "title": "Check before sending",
+    "submit": "Send order to the store",
+    "submitHuman": "Send and talk to an attendant",
+    "sending": "Sending…",
+    "noPaymentOnline": "Nothing is charged here: no online payment. The store confirms availability, deposit and final price with you.",
+    "whatsappAfter": "After sending, you can open the store WhatsApp with everything filled in.",
+    "errorEvent": "Choose the event/order type to continue.",
+    "errorEmpty": "Pick at least one item — or talk to an attendant for something custom.",
+    "errorName": "Enter your name.",
+    "errorPhone": "Enter a valid phone/WhatsApp.",
+    "errorWhen": "Enter the date and time.",
+    "errorAddress": "Enter the delivery address.",
+    "errorSubmit": "Could not send right now. Check the details and try again — or message the store on WhatsApp with the ready summary."
+  },
+  "confirmation": {
+    "title": "Order sent!",
+    "humanTitle": "Request sent!",
+    "body": "The store received it and will confirm availability and deposit with you. Keep your code:",
+    "code": "Code {code}",
+    "total": "Estimated total",
+    "deposit": "Deposit",
+    "remaining": "Remaining",
+    "track": "Track order",
+    "whatsapp": "Open store WhatsApp",
+    "newOrder": "Start another order"
+  },
+  "disabled": {
+    "title": "Online orders paused",
+    "body": "This store paused its order link for now. Talk directly to the team to arrange your order.",
+    "whatsapp": "Talk to the store"
+  },
+  "notFound": {
+    "title": "Store not found",
+    "body": "Check the link — it may have changed. If someone sent it to you, ask for the updated link.",
+    "home": "Discover Mangora"
+  },
+  "tracking": {
+    "title": "Track order",
+    "code": "Order {code}",
+    "store": "Store",
+    "when": "Date/time",
+    "items": "Items",
+    "total": "Total",
+    "deposit": "Deposit",
+    "remaining": "Remaining",
+    "whatsapp": "Talk to the store",
+    "backToStore": "Back to the store",
+    "hint": "Status changes when the store moves your order forward.",
+    "notFoundTitle": "Order not found",
+    "notFoundBody": "Check the order code from your confirmation.",
+    "status": {
+      "QUOTE": "Received / quote",
+      "CONFIRMED": "Confirmed",
+      "IN_PRODUCTION": "In production",
+      "READY": "Ready",
+      "DELIVERED": "Delivered",
+      "CANCELLED": "Cancelled"
+    }
+  },
+  "owner": {
+    "title": "Public order link",
+    "subtitle": "Your store's own link for customers to build an order without login — perfect for the WhatsApp Business greeting. Catalog, options and add-ons are yours, editable here and in products/services.",
+    "enabled": "Link on",
+    "disabled": "Link off",
+    "slug": "Link address",
+    "slugHint": "Lowercase letters, numbers and hyphens only. Changing it changes the shared link.",
+    "slugInvalid": "Use at least 3 characters: lowercase letters, numbers and hyphens.",
+    "linkLabel": "Your link",
+    "copy": "Copy link",
+    "copied": "Link copied!",
+    "open": "Open",
+    "welcome": "Welcome message",
+    "welcomePlaceholder": "E.g.: Hi! Build your order in under 2 minutes and we confirm here.",
+    "depositPercent": "Suggested deposit (%)",
+    "capacity": "Capacity per day",
+    "capacityHint": "Empty = no limit shown to customers.",
+    "whatsappNumber": "Store WhatsApp",
+    "whatsappHint": "Where the customer button opens the chat. The number is never shown as text.",
+    "personalizedText": "Custom/wedding redirect text",
+    "personalizedPlaceholder": "E.g.: Wedding or fully custom? Share the details and an attendant closes it with you.",
+    "addonsTitle": "Link add-ons",
+    "addonsHint": "Extras customers can add (e.g.: topper, gift wrap, delivery fee).",
+    "addonLabel": "Add-on name",
+    "addonPrice": "Price",
+    "addAddon": "Add add-on",
+    "optionsTitle": "Options and flavors",
+    "optionsHint": "Questions per item/category (e.g.: Flavor, Add-ons groups). No category = all items.",
+    "optionLabel": "Option",
+    "optionGroup": "Group (e.g.: Flavor)",
+    "optionPriceDelta": "Price difference",
+    "optionCategory": "Category (optional)",
+    "addOption": "Add option",
+    "remove": "Remove",
+    "save": "Save public link",
+    "saving": "Saving…",
+    "saved": "Public link saved.",
+    "saveError": "Could not save the public link.",
+    "greetingTitle": "WhatsApp Business greeting",
+    "greetingHint": "Paste as the automatic greeting: short, with the link asking the questions for you.",
+    "greetingCopy": "Copy greeting",
+    "greetingCopied": "Greeting copied!",
+    "catalogNote": "Items and photos come from your registered products/services — nothing is fixed: edit there and the link follows."
+  }
+}

@@ -90,5 +90,9 @@
     "READY": "Pronto",
     "DELIVERED": "Entregue",
     "CANCELLED": "Cancelado"
-  }
+  },
+  "publicOrigin": "Link público",
+  "approvePublic": "Aprovar pedido",
+  "refusePublic": "Recusar",
+  "needsHuman": "Precisa de conversa"
 }
