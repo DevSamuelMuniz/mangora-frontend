@@ -18,4 +18,9 @@ export type CompanySettings = {
   /** Impressão automática da comanda ao lançar pedido/venda (restaurante).
       Opcionais: payload antigo sem os campos = desligado, papel 80mm. */
   kitchenAutoPrint?: boolean; kitchenPrintFormat?: KitchenPrintFormat;
+  /** Encomendas/pedidos programados (módulo scheduledOrders). Opcionais:
+      payload antigo = impressão automática ligada, 80mm, sem restante na
+      comanda e sem capacidade diária. */
+  scheduledOrderAutoPrint?: boolean; scheduledOrderPrintFormat?: KitchenPrintFormat;
+  scheduledOrderShowBalance?: boolean; scheduledOrderDailyCapacity?: number | null;
 };
