@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import { redirect } from "next/navigation";
 
 import PdvScreen from "@/components/pdv/PdvScreen";
@@ -14,5 +15,5 @@ export default async function PdvPage() {
     if (!session) redirect("/login");
     if (session.company.accessBlocked) redirect("/assinatura/cobrancas");
 
-    return <PrintScopeProvider key={session.company.id} companyId={session.company.id}><PdvScreen session={session} /></PrintScopeProvider>;
+    return <PrintScopeProvider key={session.company.id} companyId={session.company.id}><Suspense><PdvScreen session={session} /></Suspense></PrintScopeProvider>;
 }

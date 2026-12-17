@@ -5,6 +5,7 @@ import { updateBillingAccess } from "@/lib/billing/access";
 import { useFormatters } from "@/i18n/provider";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import { useT } from "@/i18n/provider";
 import { ArrowLeft, Eraser, X } from "lucide-react";
 
@@ -40,6 +41,11 @@ import {
     type PizzaSelection,
 } from "@/lib/pizza-builder";
 import { usePizzaCatalog } from "@/features/pizza-builder/hooks/usePizzaBuilder";
+import { useCreateOrder } from "@/features/orders/hooks/useOrders";
+import { useTables } from "@/features/tables/hooks/useTables";
+import { destinationForFulfillment, tableDisplayName, ticketFromOrder, ticketFromSale } from "@/lib/kitchen-ticket";
+import { KITCHEN_PRINT_HINT, useKitchenTicketPrinter } from "@/components/printing/KitchenTicket";
+import TablePicker from "@/components/tables/TablePicker";
 import type { Product } from "@/types/product";
 
 /**
@@ -49,6 +55,8 @@ import type { Product } from "@/types/product";
  * Voltar, Cancelar e Limpar existem em todas as etapas.
  */
 type Step = "items" | "checkout" | "done";
+/** Atendimento do restaurante: balcão, mesa do salão, retirada ou delivery. */
+type ServiceMode = "COUNTER" | "TABLE" | "PICKUP" | "DELIVERY";
 type PaymentPart = { method: PaymentMethod; amount: string };
 const DEFERRED: PaymentMethod[] = ["CHECK", "STORE_CREDIT"];
 
@@ -71,6 +79,20 @@ export default function PdvScreen({ session }: { session: AuthSession }) {
         [segment, company?.modules, session.company.modules],
     );
     const pizzaBuilderEnabled = segment === "RESTAURANT" && modules.has("pizzaBuilder");
+    // Mesas + comanda: só restaurante. Mercado e os demais segmentos veem
+    // o PDV exatamente como antes (sem seletor, sem busca de mesas).
+    const tablesEnabled = segment === "RESTAURANT" && modules.has("tables");
+    const restaurantService = segment === "RESTAURANT" && (tablesEnabled || modules.has("kitchen"));
+    const { data: tables } = useTables(tablesEnabled);
+    const createOrder = useCreateOrder();
+    const printer = useKitchenTicketPrinter();
+    // ?mesa=<id> (tela de Mesas, "Lançar itens") já abre no atendimento Mesa.
+    const mesaParam = useSearchParams().get("mesa");
+    const [serviceMode, setServiceMode] = useState<ServiceMode>(mesaParam ? "TABLE" : "COUNTER");
+    const [selectedTableId, setSelectedTableId] = useState<string | null>(mesaParam);
+    const [orderNotes, setOrderNotes] = useState("");
+    const selectedTable = (tables ?? []).find((table) => table.id === selectedTableId) ?? null;
+    const tableMode = tablesEnabled && serviceMode === "TABLE";
     const { data: pizzaCatalog, isError: pizzaCatalogError, refetch: refetchPizzaCatalog } = usePizzaCatalog(pizzaBuilderEnabled);
     const [builder, setBuilder] = useState<{
         product: Product;
@@ -125,6 +147,7 @@ export default function PdvScreen({ session }: { session: AuthSession }) {
     useEffect(() => {
         if (step === "items") keepScanFocus();
     }, [step, keepScanFocus]);
+
 
     // Atalhos do terminal. Nunca interceptam digitação em campo de texto:
     // desconto, quantidade e cliente digitam em paz, sem o foco fugir.
@@ -313,7 +336,44 @@ export default function PdvScreen({ session }: { session: AuthSession }) {
 
     function goToCheckout() {
         if (!cart.length) return toast.error(t("pdv.errors.emptyCart"));
+        // Na mesa não há fechamento agora: lança o pedido na conta dela.
+        if (tableMode) return launchOnTable();
         setStep("checkout");
+    }
+
+    /** Lança os itens como pedido aberto na mesa; a conta fecha depois, em Mesas. */
+    function launchOnTable() {
+        if (!cart.length) return toast.error(t("pdv.errors.emptyCart"));
+        if (!selectedTable) return toast.error("Clique na mesa do cliente para lançar os itens.");
+        const table = selectedTable;
+        void createOrder
+            .mutateAsync({
+                ...(customerId ? { customerId } : { customerName: tableDisplayName(table.name) }),
+                channel: "COUNTER",
+                fulfillment: "ON_SITE",
+                tableId: table.id,
+                tableLabel: table.name,
+                scheduledAt: new Date().toISOString(),
+                discount: Math.round(discountValue * 100) / 100,
+                notes: orderNotes.trim() || undefined,
+                items: cart.map((item) => ({
+                    productId: item.product.id,
+                    quantity: item.quantity,
+                    ...(item.compositionInput ? { composition: item.compositionInput } : {}),
+                })),
+            })
+            .then((order) => {
+                toast.success(`Pedido #${order.number} lançado na ${tableDisplayName(table.name)}. A conta continua aberta na mesa.`);
+                setCart([]);
+                setDiscountInput("");
+                setOrderNotes("");
+                setScanInput("");
+                keepScanFocus();
+                if (company?.kitchenAutoPrint) {
+                    void printer.autoPrint(ticketFromOrder(order), company.kitchenPrintFormat ?? "THERMAL_80");
+                }
+            })
+            .catch((cause: unknown) => toast.error(cause instanceof Error ? cause.message : "Não foi possível lançar o pedido na mesa."));
     }
 
     /** Uma confirmação só: valida e envia a venda direto do fechamento. */
@@ -347,6 +407,17 @@ export default function PdvScreen({ session }: { session: AuthSession }) {
                 track("sale_completed", { value: sale.total, currency: "BRL", payment_method: sale.paymentMethod, items: sale.items.length, code: sale.code });
                 setSaleResult(sale);
                 setStep("done");
+                // Comanda automática da venda concluída, com o destino do atendimento.
+                if (restaurantService && company?.kitchenAutoPrint) {
+                    const destination =
+                        serviceMode === "TABLE"
+                            ? destinationForFulfillment("ON_SITE", selectedTable?.name)
+                            : destinationForFulfillment(serviceMode);
+                    void printer.autoPrint(
+                        ticketFromSale(sale, destination, orderNotes),
+                        company.kitchenPrintFormat ?? "THERMAL_80",
+                    );
+                }
             })
             .catch((cause: unknown) => toast.error(cause instanceof Error ? cause.message : t("pdv.errors.saleFailed")));
     }
@@ -373,6 +444,7 @@ export default function PdvScreen({ session }: { session: AuthSession }) {
         setScanInput("");
         setCustomerDocument("");
         setReceivedAmount("");
+        setOrderNotes("");
         setParts([{ method: company?.defaultPayment ?? "PIX", amount: "" }]);
         setSaleResult(null);
         setStep("items");
@@ -419,6 +491,63 @@ export default function PdvScreen({ session }: { session: AuthSession }) {
         </div>
     );
 
+
+    const serviceModes: { mode: ServiceMode; label: string }[] = [
+        { mode: "COUNTER", label: "Balcão" },
+        ...(tablesEnabled ? [{ mode: "TABLE" as ServiceMode, label: "Mesa" }] : []),
+        { mode: "PICKUP", label: "Retirada" },
+        { mode: "DELIVERY", label: "Delivery" },
+    ];
+    const servicePanel = restaurantService ? (
+        <section aria-label="Atendimento" className="flex flex-col gap-3 rounded-2xl border border-pdv-line bg-pdv-panel p-4">
+            <p className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-pdv-fg/60">Atendimento</p>
+            <div className={`grid gap-1.5 ${tablesEnabled ? "grid-cols-4" : "grid-cols-3"}`} role="group" aria-label="Tipo de atendimento">
+                {serviceModes.map(({ mode, label }) => (
+                    <button
+                        key={mode}
+                        type="button"
+                        aria-pressed={serviceMode === mode}
+                        onClick={() => setServiceMode(mode)}
+                        className={`h-11 rounded-xl text-xs font-black transition ${serviceMode === mode ? "bg-orange text-white" : "bg-pdv-line text-pdv-fg/70 hover:text-pdv-fg"}`}
+                    >
+                        {label}
+                    </button>
+                ))}
+            </div>
+            {tableMode && (
+                (tables ?? []).some((table) => table.active) ? (
+                    <TablePicker
+                        tables={tables ?? []}
+                        selectedId={selectedTableId}
+                        onSelect={(table) => setSelectedTableId(table.id)}
+                        formatCurrency={(value) => formatCurrency(value)}
+                        variant="pdv"
+                    />
+                ) : (
+                    <p className="rounded-xl bg-pdv-line px-3 py-2.5 text-xs font-semibold text-pdv-fg/70">
+                        Nenhuma mesa cadastrada ainda. Cadastre em <a href="/mesas" className="font-black text-orange underline">Mesas</a> (ex.: 10 mesas) e volte para clicar na mesa do cliente.
+                    </p>
+                )
+            )}
+            <label className="flex flex-col gap-1.5">
+                <span className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-pdv-fg/60">Observação do pedido</span>
+                <textarea
+                    value={orderNotes}
+                    onChange={(event) => setOrderNotes(event.target.value)}
+                    rows={2}
+                    maxLength={1000}
+                    placeholder="Ex.: sem cebola, ponto da carne, entregar na varanda…"
+                    className="w-full resize-none rounded-xl border border-pdv-line bg-pdv-bg px-3 py-2.5 text-sm text-pdv-fg outline-none placeholder:text-pdv-fg/40 focus:border-orange"
+                />
+            </label>
+            {company?.kitchenAutoPrint && (
+                <p className="text-[11px] font-semibold leading-4 text-pdv-fg/50">
+                    Comanda automática ligada ({company.kitchenPrintFormat === "A4" ? "folha A4" : "térmica 80mm"}). {KITCHEN_PRINT_HINT}
+                </p>
+            )}
+        </section>
+    ) : null;
+
     return (
         <div data-theme={theme} className="mangora-pdv flex min-h-screen flex-col bg-pdv-bg font-[family-name:var(--font-manrope)] text-pdv-fg">
             <PdvHeader session={session} theme={theme} onThemeChange={changeTheme} />
@@ -451,11 +580,22 @@ export default function PdvScreen({ session }: { session: AuthSession }) {
                             <ProductGrid products={availableProducts} favorites={favorites} loading={loadingOptions} cartCounts={cartCounts} builderProductIds={builderProductIds} onAdd={addProduct} onChangeQuantity={changeQuantity} />
                         </section>
                         <aside className="flex flex-col gap-4">
+                            {servicePanel}
                             {customerPicker}
                             {cartPanel}
-                            <button type="button" onClick={goToCheckout} disabled={!cart.length} className="flex h-14 w-full items-center justify-center gap-2 rounded-2xl bg-orange font-[family-name:var(--font-bricolage)] text-base font-black text-white shadow-lg shadow-orange-950/50 transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-40">
-                                Fechar venda — {formatCurrency(total)}
-                            </button>
+                            {tableMode ? (
+                                <button type="button" onClick={launchOnTable} disabled={!cart.length || !selectedTable || createOrder.isPending} className="flex h-14 w-full items-center justify-center gap-2 rounded-2xl bg-orange font-[family-name:var(--font-bricolage)] text-base font-black text-white shadow-lg shadow-orange-950/50 transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-40">
+                                    {createOrder.isPending
+                                        ? "Lançando…"
+                                        : selectedTable
+                                          ? `Lançar na ${tableDisplayName(selectedTable.name)} — ${formatCurrency(total)}`
+                                          : "Clique na mesa do cliente"}
+                                </button>
+                            ) : (
+                                <button type="button" onClick={goToCheckout} disabled={!cart.length} className="flex h-14 w-full items-center justify-center gap-2 rounded-2xl bg-orange font-[family-name:var(--font-bricolage)] text-base font-black text-white shadow-lg shadow-orange-950/50 transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-40">
+                                    Fechar venda — {formatCurrency(total)}
+                                </button>
+                            )}
                             {stepActions}
                             <p className="text-center font-mono text-[10px] text-pdv-fg/40">F4 fecha a venda · o resumo continua editável no pagamento</p>
                         </aside>
@@ -508,6 +648,7 @@ export default function PdvScreen({ session }: { session: AuthSession }) {
                     onClose={() => setBuilder(null)}
                 />
             )}
+            {printer.printArea}
             {newCustomerOpen && (
                 <NewCustomerModal onCreated={(customer) => { setQuickCustomers((prev) => [...prev, customer]); setCustomerId(customer.id); setNewCustomerOpen(false); }} onClose={() => setNewCustomerOpen(false)} />
             )}
