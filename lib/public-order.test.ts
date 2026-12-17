@@ -1,0 +1,175 @@
+import { describe, expect, it } from "vitest";
+
+import {
+  cartLineKey,
+  groupItemsByCategory,
+  isPublicOrderSource,
+  isSingleChoiceGroup,
+  isValidPublicSlug,
+  needsHumanConversation,
+  normalizePublicStore,
+  normalizePublicTracking,
+  publicCartTotals,
+  publicOrderKind,
+  publicOrderVocabulary,
+  publicOrderWhatsappMessage,
+  slugifyPublicOrder,
+  whatsappGreetingText,
+  type PublicCartLine,
+} from "@/lib/public-order";
+import type { PublicOrderItem } from "@/types/public-order";
+
+// Exemplo genérico de teste (catálogo real é sempre o da loja, editável).
+const kit: PublicOrderItem = {
+  id: "kit-1",
+  name: "Kit festa (exemplo)",
+  price: 200,
+  category: "Kits",
+  kind: "KIT",
+  options: [
+    { id: "s1", label: "Sabor A", priceDelta: 0, group: "Sabor" },
+    { id: "t1", label: "Topo personalizado", priceDelta: 35, group: "Adicionais" },
+  ],
+};
+
+describe("vocabulário por segmento", () => {
+  it("confeitaria tem fluxo próprio e restaurante fala cardápio", () => {
+    expect(publicOrderKind("CONFECTIONERY")).toBe("CONFECTIONERY");
+    expect(publicOrderKind("BAKERY")).toBe("CONFECTIONERY");
+    expect(publicOrderKind("RESTAURANT")).toBe("RESTAURANT");
+    expect(publicOrderKind("BARBERSHOP")).toBe("BEAUTY");
+    expect(publicOrderKind("TECHNICAL_ASSISTANCE")).toBe("TECHNICAL_SERVICE");
+    expect(publicOrderKind("desconhecido")).toBe("MARKET");
+    expect(publicOrderVocabulary("RESTAURANT").catalog).toBe("Cardápio");
+    expect(publicOrderVocabulary("BEAUTY").fulfillments).toEqual(["ON_SITE"]);
+    expect(publicOrderVocabulary("CONFECTIONERY").whenRequired).toBe(true);
+  });
+
+  it("casamento/personalizado desvia para conversa humana", () => {
+    expect(needsHumanConversation("CONFECTIONERY", "CASAMENTO_PERSONALIZADO")).toBe(true);
+    expect(needsHumanConversation("CONFECTIONERY", "BATIZADO")).toBe(false);
+    expect(needsHumanConversation("RESTAURANT", "CASAMENTO_PERSONALIZADO")).toBe(false);
+  });
+});
+
+describe("carrinho com sinal e restante", () => {
+  it("soma opções, adicionais e calcula sinal pelo percentual da loja", () => {
+    const line: PublicCartLine = {
+      key: cartLineKey(kit.id, ["s1", "t1"]),
+      item: kit,
+      quantity: 2,
+      options: kit.options,
+    };
+    const totals = publicCartTotals(
+      [line],
+      [{ addon: { id: "a1", label: "Caixa presente", price: 20 }, quantity: 1 }],
+      50,
+    );
+    expect(totals.itemsTotal).toBe(470);
+    expect(totals.total).toBe(490);
+    expect(totals.deposit).toBe(245);
+    expect(totals.remaining).toBe(245);
+    expect(totals.count).toBe(3);
+  });
+
+  it("sem sinal configurado, restante é o total", () => {
+    const totals = publicCartTotals(
+      [{ key: "k", item: kit, quantity: 1, options: [] }],
+      [],
+      null,
+    );
+    expect(totals.deposit).toBe(0);
+    expect(totals.remaining).toBe(200);
+  });
+
+  it("agrupa por categoria preservando ordem e detecta escolha única", () => {
+    const groups = groupItemsByCategory([
+      kit,
+      { ...kit, id: "x", category: "Doces" },
+      { ...kit, id: "y", category: null },
+    ]);
+    expect(groups.map((group) => group.category)).toEqual(["Kits", "Doces", "Destaques"]);
+    expect(isSingleChoiceGroup("Sabor")).toBe(true);
+    expect(isSingleChoiceGroup("Adicionais")).toBe(false);
+    expect(isSingleChoiceGroup(null)).toBe(false);
+  });
+});
+
+describe("slug, saudação e resumo de WhatsApp", () => {
+  it("slugifica e valida o endereço do link", () => {
+    expect(slugifyPublicOrder("Doces da Ana — Festas!")).toBe("doces-da-ana-festas");
+    expect(isValidPublicSlug("doces-da-ana")).toBe(true);
+    expect(isValidPublicSlug("ab")).toBe(false);
+    expect(isValidPublicSlug("Doces Ana")).toBe(false);
+  });
+
+  it("saudação curta leva o link e não vira textão", () => {
+    const text = whatsappGreetingText("Doces da Ana", "https://www.mangora.com.br/pedido/doces-da-ana");
+    expect(text).toContain("https://www.mangora.com.br/pedido/doces-da-ana");
+    expect(text.length).toBeLessThan(320);
+  });
+
+  it("resumo do casamento leva as respostas para o atendente", () => {
+    const message = publicOrderWhatsappMessage({
+      storeName: "Doces da Ana",
+      customerName: "Maria",
+      eventLabel: "Casamento / personalizado",
+      whenLabel: "20/12/2026 19:00",
+      guestsCount: 120,
+      linesLabel: [],
+      answers: {
+        cakeFloors: "3 andares",
+        flavors: "Sabor A",
+        colorsTheme: "Branco e dourado",
+        wantsSweets: true,
+        inspirationPhotoUrl: "https://exemplo.com/foto.jpg",
+      },
+      needsHuman: true,
+    });
+    expect(message).toContain("Convidados: 120");
+    expect(message).toContain("Andares: 3 andares");
+    expect(message).toContain("bolo + doces");
+    expect(message).toContain("fechar os detalhes");
+  });
+});
+
+describe("normalização das respostas da API", () => {
+  it("aceita o contrato novo", () => {
+    const data = normalizePublicStore({
+      store: { name: "Loja", slug: "loja", segment: "CONFECTIONERY", whatsapp: "81999998888" },
+      config: { enabled: true, welcomeMessage: "Oi!", depositPercent: 50 },
+      items: [{ id: "1", name: "Kit", price: "150.5", options: [{ label: "Sabor A", priceDelta: 0, group: "Sabor" }] }],
+      addons: [{ id: "a", label: "Topo", price: 30 }],
+    });
+    expect(data?.store.name).toBe("Loja");
+    expect(data?.items[0].price).toBe(150.5);
+    expect(data?.items[0].options[0].group).toBe("Sabor");
+    expect(data?.addons[0].label).toBe("Topo");
+  });
+
+  it("aceita o formato antigo da vitrine /loja sem quebrar", () => {
+    const data = normalizePublicStore({
+      company: { tradeName: "Pizzaria", slug: "pizzaria", description: "Pizza boa" },
+      products: [{ id: "p1", name: "Pizza", price: 60, category: "Pizzas" }],
+    });
+    expect(data?.store.name).toBe("Pizzaria");
+    expect(data?.config.enabled).toBe(true);
+    expect(data?.items[0].name).toBe("Pizza");
+  });
+
+  it("rastreio tolera campos alternativos e origem pública", () => {
+    const tracking = normalizePublicTracking({
+      code: "ABC123",
+      status: "CONFIRMED",
+      total: 200,
+      depositPaid: 100,
+      items: [{ description: "Kit", quantity: 1 }],
+      store: { name: "Loja", slug: "loja" },
+    });
+    expect(tracking?.remaining).toBe(100);
+    expect(tracking?.items[0].name).toBe("Kit");
+    expect(isPublicOrderSource({ source: "PUBLIC_LINK" })).toBe(true);
+    expect(isPublicOrderSource({ origin: "MANUAL" })).toBe(false);
+    expect(isPublicOrderSource({})).toBe(false);
+  });
+});
