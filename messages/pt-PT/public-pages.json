@@ -112,6 +112,11 @@
     "subtitle": "A ligação é pessoal, de uso único e expira em 30 minutos. Use letra maiúscula, minúscula e número."
   },
   "support": {
+    "metaTitle": "Suporte",
+    "metaDescription": "Fale com o suporte da Mangora e esclareça dúvidas sobre a sua conta, planos e operação do negócio.",
+    "eyebrow": "Suporte",
+    "title": "Como podemos ajudar?",
+    "description": "Encontre os canais de atendimento da Mangora e o que preparar antes de pedir ajuda para resolver mais depressa.",
     "beforeTitle": "Antes de pedir ajuda",
     "beforeCopy": "Verifique a sua ligação, atualize a página e confirme se os dados obrigatórios foram preenchidos.",
     "beforeItems": [

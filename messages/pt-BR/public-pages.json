@@ -112,6 +112,11 @@
     "subtitle": "O link é pessoal, de uso único e expira em 30 minutos. Use letra maiúscula, minúscula e número."
   },
   "support": {
+    "metaTitle": "Suporte",
+    "metaDescription": "Fale com o suporte da Mangora e tire dúvidas sobre sua conta, planos e operação do negócio.",
+    "eyebrow": "Suporte",
+    "title": "Como podemos ajudar?",
+    "description": "Encontre os canais de atendimento da Mangora e o que preparar antes de pedir ajuda para resolver mais rápido.",
     "beforeTitle": "Antes de solicitar ajuda",
     "beforeCopy": "Verifique sua conexão, atualize a página e confirme se os dados obrigatórios foram preenchidos.",
     "beforeItems": [
