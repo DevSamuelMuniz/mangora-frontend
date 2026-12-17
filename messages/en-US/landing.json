@@ -175,7 +175,7 @@
     "period": "For the first {months} months",
     "cta": "See discounted plans",
     "automatic": "Applied automatically, no coupon, to the monthly price. Regular prices after {months} months. Every plan includes 7 days free, no card. Contact sales for Enterprise.",
-    "regular": "Then: {price}/month",
+    "regular": "Then: {price}/month per store",
     "pricePeriod": "for {months} months",
     "unavailable": "Check the current price at checkout.",
     "planTitle": "{percent}% OFF. For {months} months.",

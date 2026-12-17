@@ -112,6 +112,11 @@
     "subtitle": "The link is personal, single-use and expires in 30 minutes. Use an uppercase letter, a lowercase letter and a number."
   },
   "support": {
+    "metaTitle": "Support",
+    "metaDescription": "Contact Mangora support with questions about your account, plans and business operations.",
+    "eyebrow": "Support",
+    "title": "How can we help?",
+    "description": "Find Mangora support channels and what to prepare before asking for help so we can solve it faster.",
     "beforeTitle": "Before asking for help",
     "beforeCopy": "Check your connection, refresh the page and confirm that the required fields were filled in.",
     "beforeItems": [
