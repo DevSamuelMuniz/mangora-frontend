@@ -22,8 +22,10 @@ export function useTables(enabled = true) {
     queryKey: tablesQueryKey,
     queryFn: () => apiRequest<RestaurantTable[]>("/tables"),
     enabled,
-    // Salão muda rápido no pico: a grade acompanha sem reload manual.
-    refetchInterval: 30_000,
+    // Salão muda rápido no pico: a grade acompanha sem reload manual,
+    // no mesmo ritmo de 15s da coluna de contas abertas do PDV.
+    refetchInterval: 15_000,
+    refetchIntervalInBackground: true,
     refetchOnWindowFocus: "always",
   });
 }

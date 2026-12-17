@@ -45,16 +45,14 @@ type CartPanelProps = {
 /** Carrinho do terminal: itens + totais sobre a barra creme tipo "recibo". */
 export default function CartPanel({ cart, subtotal, discountValue, maxDiscount, total, discountMode, discountInput, onDiscountMode, onQuantity, onEdit, onDiscount }: CartPanelProps) {
   const { formatCurrency } = useFormatters();
-    const itemCount = cart.reduce((sum, item) => sum + item.quantity, 0);
 
     const t = useT();
     return (
         <div className="flex flex-col overflow-hidden rounded-2xl bg-cream text-ink shadow-2xl shadow-black/30">
-            <div className="flex items-center justify-between border-b-2 border-dashed border-ink/15 px-4 py-3">
+            <div className="border-b-2 border-dashed border-ink/15 px-4 py-3">
                 <h2 className="flex items-center gap-2 font-[family-name:var(--font-bricolage)] text-sm font-black uppercase tracking-wide">
                     <ShoppingCart className="size-4 text-orange" /> Carrinho
                 </h2>
-                <span className="rounded-full bg-ink px-2.5 py-1 font-mono text-[10px] font-bold text-cream">{itemCount} item(ns)</span>
             </div>
 
             <div className="max-h-48 space-y-1.5 overflow-y-auto px-3 py-3">
