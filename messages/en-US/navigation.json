@@ -32,7 +32,8 @@
     "settings": "Settings",
     "labels": "Labels",
     "systemAdmin": "System admin",
-    "kitchen": "Kitchen"
+    "kitchen": "Kitchen",
+    "tables": "Tables"
   },
   "admin": "Administration"
 }
