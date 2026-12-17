@@ -101,11 +101,11 @@ export default function ScheduledOrdersBoard() {
       : undefined;
 
   const days = useMemo(() => {
-    const source = agenda?.days ?? [];
+    const source = Array.isArray(agenda?.days) ? agenda.days : [];
     return source
       .map((day) => ({
         ...day,
-        orders: day.orders
+        orders: (Array.isArray(day.orders) ? day.orders : [])
           .filter((order) => statusFilter === "ALL" || order.status === statusFilter)
           .sort(
             (a, b) =>
@@ -167,7 +167,7 @@ export default function ScheduledOrdersBoard() {
     try {
       await changeChecklist.mutateAsync({
         id: order.id,
-        checklist: order.checklist.map((item, i) => (i === index ? { ...item, ...patch } : item)),
+        checklist: (Array.isArray(order.checklist) ? order.checklist : []).map((item, i) => (i === index ? { ...item, ...patch } : item)),
       });
     } catch (cause) {
       fail(cause);
@@ -180,8 +180,8 @@ export default function ScheduledOrdersBoard() {
       await changeChecklist.mutateAsync({
         id: order.id,
         checklist: [
-          ...order.checklist,
-          { id: `tmp-${order.checklist.length}-${label.trim().toLowerCase().replace(/\s+/g, "-")}`, label: label.trim(), done: false, assigneeId: order.assigneeId ?? null },
+          ...(Array.isArray(order.checklist) ? order.checklist : []),
+          { id: `tmp-${(Array.isArray(order.checklist) ? order.checklist : []).length}-${label.trim().toLowerCase().replace(/\s+/g, "-")}`, label: label.trim(), done: false, assigneeId: order.assigneeId ?? null },
         ],
       });
       toast.success(t("scheduledOrders.checklistUpdated"));
@@ -470,7 +470,7 @@ export default function ScheduledOrdersBoard() {
                         </div>
 
                         <ul className="mt-3 space-y-1 text-sm font-semibold text-slate-800">
-                          {order.items.map((item) => (
+                          {(Array.isArray(order.items) ? order.items : []).map((item) => (
                             <li key={item.id}>
                               {item.quantity}× {item.description}
                               {item.variation ? <span className="text-slate-500"> ({item.variation})</span> : null}
@@ -500,13 +500,13 @@ export default function ScheduledOrdersBoard() {
                           <h3 className="text-xs font-black uppercase tracking-wide text-slate-500">
                             {t("scheduledOrders.checklist")}
                           </h3>
-                          {order.checklist.length === 0 ? (
+                          {(Array.isArray(order.checklist) ? order.checklist : []).length === 0 ? (
                             <p className="mt-1 text-xs font-semibold text-slate-400">
                               {t("scheduledOrders.checklistEmpty")}
                             </p>
                           ) : (
                             <ul className="mt-2 space-y-2">
-                              {order.checklist.map((item, index) => (
+                              {(Array.isArray(order.checklist) ? order.checklist : []).map((item, index) => (
                                 <li key={item.id} className="flex flex-wrap items-center gap-2">
                                   <label className="flex flex-1 items-center gap-2 text-sm font-semibold text-slate-800">
                                     <input

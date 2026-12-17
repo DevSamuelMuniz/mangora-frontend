@@ -220,9 +220,39 @@ export function isSingleChoiceGroup(group: string | null | undefined): boolean {
   return !/adicion|extra|complement|topo|acompanh/i.test(group);
 }
 
+/**
+ * Normaliza a config do dono vinda da API. O backend guarda opções como
+ * mapas itemOptions/categoryOptions (objetos por item/categoria); a tela
+ * edita uma lista única. Sem isto, `.map` em objeto derrubava /encomendas.
+ */
+export function normalizePublicOrderConfigOptions(config: unknown): {
+  addons: PublicOrderAddon[];
+  itemOptions: import("@/types/public-order").PublicOrderConfigItemOption[];
+} {
+  const raw = (config && typeof config === "object" ? config : {}) as Record<string, unknown>;
+  const addons = Array.isArray(raw.addons)
+    ? raw.addons.filter((a): a is PublicOrderAddon => Boolean(a && typeof a === "object")).map((a) => ({ ...a }))
+    : [];
+  const options: import("@/types/public-order").PublicOrderConfigItemOption[] = [];
+  const pushAll = (value: unknown, extra: Record<string, unknown>) => {
+    if (!Array.isArray(value)) return;
+    for (const option of value) {
+      if (option && typeof option === "object") options.push({ ...(option as object), ...extra } as never);
+    }
+  };
+  if (Array.isArray(raw.itemOptions)) pushAll(raw.itemOptions, {});
+  else if (raw.itemOptions && typeof raw.itemOptions === "object") {
+    for (const [itemId, value] of Object.entries(raw.itemOptions as Record<string, unknown>)) pushAll(value, { itemId });
+  }
+  if (raw.categoryOptions && typeof raw.categoryOptions === "object" && !Array.isArray(raw.categoryOptions)) {
+    for (const [category, value] of Object.entries(raw.categoryOptions as Record<string, unknown>)) pushAll(value, { category });
+  }
+  return { addons, itemOptions: options };
+}
+
 /** Slug do link público: minúsculas, números e hífen. */
-export function slugifyPublicOrder(value: string): string {
-  return value
+export function slugifyPublicOrder(value: string | null | undefined): string {
+  return (typeof value === "string" ? value : "")
     .normalize("NFD")
     .replace(/[̀-ͯ]/g, "")
     .toLowerCase()
@@ -243,8 +273,8 @@ export function publicOrderUrl(origin: string, slug: string): string {
  * Saudação curta para a mensagem automática do WhatsApp Business: o link
  * carrega as perguntas que a loja fazia na mão, sem textão na conversa.
  */
-export function whatsappGreetingText(storeName: string, link: string): string {
-  const name = storeName.trim() || "nossa loja";
+export function whatsappGreetingText(storeName: string | null | undefined, link: string): string {
+  const name = (typeof storeName === "string" ? storeName : "").trim() || "nossa loja";
   return `Olá! Aqui é da ${name}. Para montar seu pedido rapidinho (com data, detalhes e valores), é só abrir nosso link: ${link} — leva menos de 2 minutos e a gente confirma por aqui. Se preferir, pode me contar por mensagem mesmo.`;
 }
 

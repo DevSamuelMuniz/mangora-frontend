@@ -56,6 +56,7 @@ export function formatPercentage(ratio: number, locale: FormatLocale = DEFAULT_L
 /** Data longa com capitalização inicial: "sexta-feira, 30 de agosto". */
 export function formatDateLong(date: Date | string, locale: FormatLocale = DEFAULT_LOCALE, timeZone = BRAZIL_TIME_ZONE): string {
     const value = typeof date === "string" ? new Date(date) : date;
+    if (!value || Number.isNaN(value.getTime())) return "—";
     const formatted = bundle(locale, timeZone).dateLong.format(value);
     return formatted.charAt(0).toUpperCase() + formatted.slice(1);
 }
@@ -63,18 +64,21 @@ export function formatDateLong(date: Date | string, locale: FormatLocale = DEFAU
 /** Data curta: 30/08/2026. */
 export function formatDate(date: Date | string, locale: FormatLocale = DEFAULT_LOCALE, timeZone = BRAZIL_TIME_ZONE): string {
     const value = typeof date === "string" ? new Date(date) : date;
+    if (!value || Number.isNaN(value.getTime())) return "—";
     return bundle(locale, timeZone).dateShort.format(value);
 }
 
 /** Data e hora: 30/08/2026 14:05. */
 export function formatDateTime(date: Date | string, locale: FormatLocale = DEFAULT_LOCALE, timeZone = BRAZIL_TIME_ZONE): string {
     const value = typeof date === "string" ? new Date(date) : date;
+    if (!value || Number.isNaN(value.getTime())) return "—";
     return bundle(locale, timeZone).dateTime.format(value);
 }
 
 /** Hora: 14:05. */
 export function formatTime(date: Date | string, locale: FormatLocale = DEFAULT_LOCALE, timeZone = BRAZIL_TIME_ZONE): string {
     const value = typeof date === "string" ? new Date(date) : date;
+    if (!value || Number.isNaN(value.getTime())) return "—";
     return bundle(locale, timeZone).time.format(value);
 }
 
