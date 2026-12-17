@@ -31,7 +31,10 @@
     "priceUpdated": "Price updated",
     "priceCurrent": "Calculated on the current company",
     "noCharge": "No charge",
-    "toDefine": "To be defined"
+    "toDefine": "To be defined",
+    "trialTerms": "7 days free, no card, with this plan's limits. Afterwards, the monthly price is only charged with your confirmation.",
+    "promotion": "{percent}% OFF promotion for {months} months on the monthly price, separate from the 7 days free.",
+    "startFree": "Free for 7 days"
   },
   "provider": {
     "title": "Subscription and plans",
@@ -96,7 +99,8 @@
     "cancelledReverted": "Cancellation reverted — access guaranteed until the end of the cycle. To continue later, start a new checkout.",
     "availablePlans": "Available plans · {market}",
     "choosePlan": "Choose the ideal plan",
-    "couponAppliedLong": "Coupon applied: first monthly payment of {first}. The following ones will be {recurring}."
+    "couponAppliedLong": "Coupon applied: first monthly payment of {first}. The following ones will be {recurring}.",
+    "plansIntro": "Every plan includes the complete system for your type of business. What changes is how many people and stores fit. Start, Business and Premium begin with 7 days free, no card, with the chosen plan's limits; billing only starts afterwards, with your confirmation."
   },
   "pendingPayment": {
     "eyebrow": "PAYMENT OVERDUE",
@@ -210,7 +214,7 @@
     "owners": "owners",
     "employees": "employees",
     "units": "stores",
-    "perUnit": "Per store, per month. Activated after payment.",
+    "perUnit": "Per store, per month, after the 7 days free. No automatic charge during the trial.",
     "choose": "Choose plan",
     "firstDue": "First due date",
     "coupon": "Coupon (optional)",
