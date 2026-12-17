@@ -39,6 +39,8 @@ import { normalizeSegment, scheduledOrdersLabel } from "@/lib/segments";
 import { useKitchenTicketPrinter } from "@/components/printing/KitchenTicket";
 import { useToast } from "@/components/ui/toast";
 import ScheduledOrderForm from "@/components/scheduled-orders/ScheduledOrderForm";
+import PublicOrderSettings from "@/components/public-order/PublicOrderSettings";
+import { isPublicOrderSource } from "@/lib/public-order";
 import type { KitchenPrintFormat } from "@/types/settings";
 import type {
   ScheduledOrder,
@@ -312,6 +314,8 @@ export default function ScheduledOrdersBoard() {
         </div>
       </section>
 
+      <PublicOrderSettings />
+
       {formOrder !== undefined && (
         <ScheduledOrderForm
           key={formOrder?.id ?? "new"}
@@ -448,8 +452,20 @@ export default function ScheduledOrdersBoard() {
                               <p className="text-xs font-semibold text-slate-500">{order.deliveryAddress}</p>
                             )}
                           </div>
-                          <span className={`rounded-full px-3 py-1 text-xs font-black ${statusStyles[order.status]}`}>
-                            {t(`scheduledOrders.status.${order.status}`)}
+                          <span className="flex flex-wrap justify-end gap-1.5">
+                            {isPublicOrderSource(order) && (
+                              <span className="rounded-full bg-orange-600 px-3 py-1 text-xs font-black text-white">
+                                {t("scheduledOrders.publicOrigin")}
+                              </span>
+                            )}
+                            {order.needsHumanConversation && (
+                              <span className="rounded-full bg-purple-100 px-3 py-1 text-xs font-black text-purple-800">
+                                {t("scheduledOrders.needsHuman")}
+                              </span>
+                            )}
+                            <span className={`rounded-full px-3 py-1 text-xs font-black ${statusStyles[order.status]}`}>
+                              {t(`scheduledOrders.status.${order.status}`)}
+                            </span>
                           </span>
                         </div>
 
@@ -539,7 +555,28 @@ export default function ScheduledOrdersBoard() {
                         </div>
 
                         <div className="mt-4 flex flex-wrap gap-2">
-                          {next && (
+                          {isPublicOrderSource(order) && order.status === "QUOTE" && (
+                            <>
+                              <button
+                                type="button"
+                                disabled={busy}
+                                onClick={() => void handleStatus(order, "CONFIRMED")}
+                                className="flex h-10 items-center gap-2 rounded-xl bg-emerald-600 px-3 text-sm font-black text-white hover:bg-emerald-700 disabled:opacity-50"
+                              >
+                                <Check className="size-4" />
+                                {t("scheduledOrders.approvePublic")}
+                              </button>
+                              <button
+                                type="button"
+                                disabled={busy}
+                                onClick={() => void handleStatus(order, "CANCELLED")}
+                                className="h-10 rounded-xl border border-red-200 px-3 text-sm font-black text-red-600 hover:bg-red-50 disabled:opacity-50"
+                              >
+                                {t("scheduledOrders.refusePublic")}
+                              </button>
+                            </>
+                          )}
+                          {next && !(isPublicOrderSource(order) && order.status === "QUOTE") && (
                             <button
                               type="button"
                               disabled={busy}
