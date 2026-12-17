@@ -28,6 +28,17 @@ describe("preço visível do catálogo na landing", () => {
     expect(screen.queryByText(/consulte/i)).toBeNull();
   });
 
+  it("fora de campanha mostra o sufixo /mês por loja uma vez", () => {
+    const { container } = renderPrice({ planCode: "START", fallback: formatCatalogPrice(6000), fallbackAmountCents: 6000, monthSuffix: "/mês por loja" });
+    expect(container.textContent).toMatch(/R\$\s?60\s*\/mês por loja/);
+  });
+
+  it("em campanha não duplica o sufixo ao lado do preço regular", () => {
+    const { container } = renderPrice({ planCode: "START", fallback: formatCatalogPrice(6000), fallbackAmountCents: 6000, promotion: { percent: 25, months: 3 }, monthSuffix: "/mês por loja" });
+    expect(container.textContent).not.toContain("/mês /mês");
+    expect(container.querySelector(".lp2-plan__month")).toBeNull();
+  });
+
   it("em campanha sem resposta da API, risca o original e mostra o desconto do catálogo", () => {
     const { container } = renderPrice({ planCode: "BUSINESS", fallback: formatCatalogPrice(12900), fallbackAmountCents: 12900, promotion: { percent: 25, months: 3 } });
     expect(container.querySelector("del")?.textContent).toMatch(/R\$\s?129/);

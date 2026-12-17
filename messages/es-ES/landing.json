@@ -175,7 +175,7 @@
     "period": "Los primeros {months} meses",
     "cta": "Ver planes con descuento",
     "automatic": "Oferta automática, sin cupón, sobre la mensualidad. Precio normal después de {months} meses. Todos los planes tienen 7 días gratis sin tarjeta. Enterprise bajo consulta.",
-    "regular": "Después: {price}/mes",
+    "regular": "Después: {price}/mes por tienda",
     "pricePeriod": "por {months} meses",
     "unavailable": "Consulta el precio actualizado al contratar.",
     "planTitle": "{percent}% OFF. Por {months} meses.",
