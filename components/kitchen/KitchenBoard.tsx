@@ -13,7 +13,10 @@ import {
   waitingMinutes,
 } from "@/lib/kitchen";
 import { orderFulfillmentDetail } from "@/lib/order-fulfillment";
-import { fulfillmentLabels, type Order } from "@/types/order";
+import { destinationForFulfillment, ticketFromOrder } from "@/lib/kitchen-ticket";
+import { useCompanySettings } from "@/features/settings/hooks/useSettings";
+import { useKitchenTicketPrinter } from "@/components/printing/KitchenTicket";
+import { fulfillmentLabels } from "@/types/order";
 
 /**
  * Cozinha/KDS: a mesma fila da comanda, em colunas grandes para ler de
@@ -23,22 +26,14 @@ import { fulfillmentLabels, type Order } from "@/types/order";
 export default function KitchenBoard() {
   const { data: orders, isLoading, error } = useKitchenQueue();
   const orderStatus = useOrderStatus();
+  const { data: company } = useCompanySettings();
+  const printer = useKitchenTicketPrinter();
   const [now, setNow] = useState(() => new Date());
-  const [printing, setPrinting] = useState<Order | null>(null);
 
   useEffect(() => {
     const timer = setInterval(() => setNow(new Date()), 30_000);
     return () => clearInterval(timer);
   }, []);
-
-  useEffect(() => {
-    if (!printing) return;
-    const timer = setTimeout(() => {
-      window.print();
-      setPrinting(null);
-    }, 50);
-    return () => clearTimeout(timer);
-  }, [printing]);
 
   const groups = groupKitchenQueue(orders ?? []);
 
@@ -89,10 +84,12 @@ export default function KitchenBoard() {
                   <article key={order.id} className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
                     <header className="flex items-start justify-between gap-2">
                       <div>
-                        <p className="text-lg font-black text-slate-950">#{order.number}</p>
+                        <p className="text-2xl font-black leading-tight text-slate-950">
+                          {destinationForFulfillment(order.fulfillment, order.table?.name ?? order.tableLabel)}
+                        </p>
                         <p className="text-xs font-bold text-slate-500">
-                          {fulfillmentLabels[order.fulfillment]}
-                          {detail ? ` · ${detail}` : ""}
+                          Pedido #{order.number} · {fulfillmentLabels[order.fulfillment]}
+                          {order.fulfillment === "DELIVERY" && detail ? ` · ${detail}` : ""}
                         </p>
                         <p className="text-xs text-slate-500">{order.customerName}</p>
                       </div>
@@ -126,10 +123,10 @@ export default function KitchenBoard() {
                       )}
                       <button
                         type="button"
-                        onClick={() => setPrinting(order)}
+                        onClick={() => void printer.print([ticketFromOrder(order)], company?.kitchenPrintFormat ?? "THERMAL_80")}
                         className="flex h-11 items-center gap-1.5 rounded-xl border border-slate-200 px-3 text-sm font-bold text-slate-700 transition hover:bg-slate-50"
                       >
-                        <Printer className="size-4" /> Comanda
+                        <Printer className="size-4" /> Reimprimir comanda
                       </button>
                     </div>
                   </article>
@@ -140,23 +137,7 @@ export default function KitchenBoard() {
         ))}
       </div>
 
-      {printing && (
-        <div className="hidden print:block" aria-hidden>
-          <div style={{ fontFamily: "monospace", width: "72mm", color: "#000" }}>
-            <p style={{ fontSize: 20, fontWeight: 900 }}>COMANDA #{printing.number}</p>
-            <p>{fulfillmentLabels[printing.fulfillment]}{orderFulfillmentDetail(printing) ? ` · ${orderFulfillmentDetail(printing)}` : ""}</p>
-            <p>{printing.customerName}</p>
-            <hr />
-            {kitchenItemLines(printing).map((lines, index) => (
-              <div key={index} style={{ marginBottom: 8 }}>
-                <p style={{ fontSize: 16, fontWeight: 900 }}>{lines[0]}</p>
-                {lines.slice(1).map((line) => <p key={line}>{line}</p>)}
-              </div>
-            ))}
-            {printing.notes && <p style={{ fontWeight: 900 }}>{printing.notes}</p>}
-          </div>
-        </div>
-      )}
+      {printer.printArea}
     </div>
   );
 }
