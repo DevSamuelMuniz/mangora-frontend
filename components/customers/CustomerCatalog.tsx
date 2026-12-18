@@ -30,9 +30,9 @@ import { useCustomerPurchases } from "@/features/customers/hooks/useCustomers";
 import { useCustomers, useDeleteCustomer } from "@/features/customers/hooks/useCustomers";
 import { FilterSelect } from "@/components/shared/FilterSelect";
 import { PageButton } from "@/components/shared/PageButton";
-import { SummaryCard } from "@/components/shared/SummaryCard";
+import { FilterBar, PageHeader, StatStrip, filterInputClassName, primaryActionClassName } from "@/components/shared/PageLayout";
 
-const PAGE_SIZE = 6;
+const PAGE_SIZE = 12;
 type StatusFilter = "all" | "active" | "inactive";
 
 export default function CustomerCatalog() {
@@ -91,28 +91,30 @@ export default function CustomerCatalog() {
   return (
     <>
       <section>
-        <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
-          <div><p className="text-[11px] font-bold uppercase tracking-[0.14em] text-orange-600">{t("customers.details.relationship")}</p><h1 className="mt-1 text-2xl font-black tracking-tight text-slate-950 sm:text-3xl">{t("customers.title")}</h1><p className="mt-1 text-xs text-slate-500">{t("customers.subtitle")}</p></div>
-          <Link href="/clientes?acao=novo" className="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-orange-600 to-amber-600 px-4 text-sm font-bold text-white shadow-lg shadow-orange-200 transition hover:-translate-y-0.5 hover:shadow-xl"><UserPlus className="size-4" />Novo cliente</Link>
-        </div>
+        <PageHeader eyebrow={t("customers.details.relationship")} title={t("customers.title")} subtitle={t("customers.subtitle")}>
+          <Link href="/clientes?acao=novo" className={primaryActionClassName}>
+            <UserPlus className="size-4" />
+            Novo cliente
+          </Link>
+        </PageHeader>
 
-        <div className="mt-5 grid gap-3 sm:grid-cols-3">
-          <SummaryCard icon={Users} label={t("customers.metrics.total")} value={String(customers.length)} iconClassName="bg-orange-50 text-orange-600" />
-          <SummaryCard icon={UserRoundCheck} label={t("customers.metrics.active")} value={String(activeCustomers)} iconClassName="bg-green-50 text-green-600" />
-          <SummaryCard icon={Building2} label={t("customers.types.COMPANY_PLURAL")} value={String(companyCustomers)} iconClassName="bg-yellow-50 text-yellow-600" />
-        </div>
+        <StatStrip
+          items={[
+            { icon: Users, label: t("customers.metrics.total"), value: String(customers.length), onClick: () => { setStatus("all"); setType("all"); setPage(1); }, active: status === "all" && type === "all" },
+            { icon: UserRoundCheck, label: t("customers.metrics.active"), value: String(activeCustomers), iconClassName: "bg-green-50 text-green-600", onClick: () => { setStatus(status === "active" ? "all" : "active"); setPage(1); }, active: status === "active" },
+            { icon: Building2, label: t("customers.types.COMPANY_PLURAL"), value: String(companyCustomers), iconClassName: "bg-yellow-50 text-yellow-600", onClick: () => { setType(type === "COMPANY" ? "all" : "COMPANY"); setPage(1); }, active: type === "COMPANY" },
+          ]}
+        />
 
-        <div className="mt-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
-          <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-[minmax(280px,1fr)_200px_170px]">
-            <label className="relative"><span className="sr-only">Buscar clientes</span><Search className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-slate-400" /><input type="search" value={search} onChange={(event) => { setSearch(event.target.value); setPage(1); }} placeholder="Buscar por nome, documento ou contato..." className="h-11 w-full rounded-xl border border-slate-200 bg-slate-50 pl-10 pr-4 text-sm text-slate-950 outline-none transition placeholder:text-slate-400 focus:border-orange-300 focus:bg-white focus:ring-4 focus:ring-orange-100" /></label>
-            <FilterSelect label="Tipo" value={type} onChange={(value) => { setType(value as "all" | CustomerType); setPage(1); }} options={[{ value: "INDIVIDUAL", label: t("customers.types.INDIVIDUAL") }, { value: "COMPANY", label: t("customers.types.COMPANY") }]} />
-            <FilterSelect label={t("customers.filters.status")} value={status} onChange={(value) => { setStatus(value as StatusFilter); setPage(1); }} options={[{ value: "active", label: t("customers.filters.active") }, { value: "inactive", label: t("customers.filters.inactive") }]} />
-          </div>
-        </div>
 
         {errorMessage && customers.length > 0 && <div role="alert" className="mt-4 flex items-center justify-between gap-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-xs font-semibold text-red-700"><span>{errorMessage}</span><button type="button" onClick={() => void loadCustomers()} className="shrink-0 font-bold underline">{t("customers.actions.retry")}</button></div>}
 
-        <div className="mt-4 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+        <div className="mt-3 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+          <FilterBar>
+            <label className="relative"><span className="sr-only">Buscar clientes</span><Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-slate-400" /><input type="search" value={search} onChange={(event) => { setSearch(event.target.value); setPage(1); }} placeholder="Buscar por nome, documento ou contato..." className={filterInputClassName} /></label>
+            <FilterSelect label="Tipo" value={type} onChange={(value) => { setType(value as "all" | CustomerType); setPage(1); }} options={[{ value: "INDIVIDUAL", label: t("customers.types.INDIVIDUAL") }, { value: "COMPANY", label: t("customers.types.COMPANY") }]} />
+            <FilterSelect label={t("customers.filters.status")} value={status} onChange={(value) => { setStatus(value as StatusFilter); setPage(1); }} options={[{ value: "active", label: t("customers.filters.active") }, { value: "inactive", label: t("customers.filters.inactive") }]} />
+          </FilterBar>
           {loading ? (
             <div className="flex min-h-80 items-center justify-center text-slate-500"><LoaderCircle className="size-5 animate-spin text-orange-600" /><span className="ml-2 text-xs font-semibold">{t("customers.loading")}</span></div>
           ) : errorMessage && customers.length === 0 ? (
@@ -120,7 +122,7 @@ export default function CustomerCatalog() {
           ) : visibleCustomers.length > 0 ? (
             <>
               <div className="overflow-x-auto">
-                <table className="w-full min-w-[980px] border-collapse text-left">
+                <table className="w-full min-w-[820px] border-collapse text-left">
                   <thead className="border-b border-slate-200 bg-slate-50 text-[10px] font-bold uppercase tracking-[0.12em] text-slate-500"><tr><th className="px-5 py-3">{t("customers.table.customer")}</th><th className="px-4 py-3">{t("customers.table.contact")}</th><th className="px-4 py-3">{t("customers.table.lastPurchase")}</th>{financialHistory && <th className="px-4 py-3">{t("customers.table.totalSpent")}</th>}<th className="px-4 py-3">Status</th><th className="w-16 px-4 py-3 text-center">{t("customers.table.actions")}</th></tr></thead>
                   <tbody className="divide-y divide-slate-100">
                     {visibleCustomers.map((customer) => (
