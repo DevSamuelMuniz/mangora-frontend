@@ -6,6 +6,7 @@ import type { Translate } from "@/i18n/runtime";
 import { Download, FileSpreadsheet, LoaderCircle, Package, Upload, Users, Warehouse } from "lucide-react";
 
 import { downloadCsv, useImportCsv, type ImportKind } from "@/features/data/hooks/useDataTransfer";
+import { PageHeader } from "@/components/shared/PageLayout";
 
 function buildImportKinds(t: Translate): { kind: ImportKind; label: string; icon: typeof Package; hint: string }[] {
   return [
@@ -51,21 +52,17 @@ export default function DataTransferPanel() {
   }
 
   return (
-    <section className="mx-auto max-w-5xl">
-      <div>
-        <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-orange-600">{t("workspace.data.title")}</p>
-        <h1 className="mt-1 text-2xl font-black tracking-tight text-slate-950 sm:text-3xl">{t("workspace.data.importTitle")}</h1>
-        <p className="mt-1 text-xs text-slate-500">{t("workspace.data.subtitle")}</p>
-      </div>
+    <section>
+      <PageHeader eyebrow={t("workspace.data.title")} title={t("workspace.data.importTitle")} subtitle={t("workspace.data.subtitle")} />
 
       {notice && <div role="status" className="mt-4 flex items-center justify-between rounded-xl border border-green-200 bg-green-50 px-4 py-3 text-xs font-semibold text-green-700"><span>{notice}</span><button type="button" onClick={() => setNotice("")} className="font-bold underline">Fechar</button></div>}
       {error && <div role="alert" className="mt-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-xs font-semibold text-red-700">{error}</div>}
 
-      <div className="mt-5 grid items-start gap-4 lg:grid-cols-2">
+      <div className="mt-4 grid items-start gap-3 lg:grid-cols-2">
         <article className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
           <div className="flex items-center gap-3 border-b border-slate-100 pb-4">
             <div className="flex size-9 items-center justify-center rounded-xl bg-green-50 text-green-600"><Download className="size-4" /></div>
-            <div><h2 className="text-sm font-bold text-slate-950">{t("workspace.data.download")}</h2><p className="mt-0.5 text-[10px] text-slate-400">{t("workspace.data.csvReady")}</p></div>
+            <div><h2 className="text-sm font-bold text-slate-950"><span className="mr-2 inline-flex size-5 items-center justify-center rounded-full bg-green-600 align-middle text-[10px] font-black text-white">1</span>{t("workspace.data.download")}</h2><p className="mt-0.5 text-[10px] text-slate-400">{t("workspace.data.csvReady")}</p></div>
           </div>
           <div className="mt-4 space-y-2">
             {importKinds.map((entry) => (
@@ -81,7 +78,7 @@ export default function DataTransferPanel() {
         <article className="rounded-2xl border-2 border-dashed border-amber-200 bg-amber-50/40 p-4 shadow-sm sm:p-5">
           <div className="flex items-center gap-3 border-b border-amber-100 pb-4">
             <div className="flex size-9 items-center justify-center rounded-xl bg-amber-500 text-white"><Upload className="size-4" /></div>
-            <div><h2 className="text-sm font-bold text-slate-950">{t("workspace.data.eyebrow")}</h2><p className="mt-0.5 text-[10px] text-slate-500">{t("workspace.data.importHint")}</p></div>
+            <div><h2 className="text-sm font-bold text-slate-950"><span className="mr-2 inline-flex size-5 items-center justify-center rounded-full bg-amber-500 align-middle text-[10px] font-black text-white">2</span>{t("workspace.data.eyebrow")}</h2><p className="mt-0.5 text-[10px] text-slate-500">{t("workspace.data.importHint")}</p></div>
           </div>
           <div className="mt-4 flex flex-wrap gap-2">
             {importKinds.map((entry) => (
