@@ -25,7 +25,18 @@ import {
 import type { StockOverviewResponse } from "@/types/stock";
 
 import { useStockOverview } from "@/features/stock/hooks/useStockOverview";
-import { SummaryCard } from "@/components/shared/SummaryCard";
+import {
+  FilterBar,
+  FilterChips,
+  MoreActionLink,
+  MoreActions,
+  PageHeader,
+  StatStrip,
+  filterInputClassName,
+  filterSelectClassName,
+  primaryActionClassName,
+  secondaryActionClassName,
+} from "@/components/shared/PageLayout";
 
 type StockSituation = "normal" | "low" | "out" | "all";
 const emptyOverview: StockOverviewResponse = {
@@ -61,6 +72,15 @@ export default function StockOverview() {
     });
   }, [category, overview.products, search, situation]);
 
+  const situationCounts = useMemo(() => {
+    const counts = { all: overview.products.length, normal: 0, low: 0, out: 0 };
+    for (const product of overview.products) {
+      counts[getStockSituation(product.stock - product.reservedStock, product.minimumStock)] += 1;
+    }
+    return counts;
+  }, [overview.products]);
+  const needsAttention = overview.summary.lowStockCount + overview.summary.outOfStockCount;
+
   function clearFilters() {
     setSearch("");
     setCategory("all");
@@ -69,40 +89,118 @@ export default function StockOverview() {
 
   return (
     <section>
-      <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end"><div><p className="text-[11px] font-bold uppercase tracking-[0.14em] text-orange-600">Operação</p><h1 className="mt-1 text-2xl font-black tracking-tight text-slate-950 sm:text-3xl">{t("stock.title")}</h1><p className="mt-1 text-xs text-slate-500">{t("stock.subtitle")}</p></div><div className="flex flex-col gap-2 sm:flex-row"><Link href="/estoque/entrada" className="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-orange-600 to-amber-600 px-4 text-sm font-bold text-white shadow-lg shadow-orange-200 transition hover:-translate-y-0.5 hover:shadow-xl"><ArrowDownToLine className="size-4" />{t("stock.intake.title")}</Link><Link href="/dados" className="inline-flex h-11 items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 text-sm font-bold text-slate-700 transition hover:bg-slate-50"><PackageCheck className="size-4" />{t("stock.intake.importCsv")}</Link><Link href="/estoque?acao=transferir" className="inline-flex h-11 items-center justify-center gap-2 rounded-xl border border-green-700 bg-white px-4 text-sm font-bold text-green-800 transition hover:bg-green-50"><ArrowRightLeft className="size-4" />{t("stock.actions.transfer")}</Link><Link href="/estoque/transferencias" className="inline-flex h-11 items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 text-sm font-bold text-slate-700 transition hover:bg-slate-50"><Truck className="size-4" />{t("stock.actions.viewTransfers")}</Link><Link href="/estoque?acao=movimentar" className="inline-flex h-11 items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 text-sm font-bold text-slate-700 transition hover:bg-slate-50"><ArrowRightLeft className="size-4" />{t("stock.actions.newMovement")}</Link></div></div>
-
-      <div className="mt-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        <SummaryCard icon={Boxes} label={t("stock.metrics.units")} value={String(overview.summary.totalUnits)} iconClassName="bg-orange-50 text-orange-600" />
-        <SummaryCard icon={CircleDollarSign} label={t("stock.metrics.value")} value={formatCurrency(overview.summary.inventoryValue, locale)} iconClassName="bg-yellow-50 text-yellow-600" />
-        <SummaryCard icon={AlertTriangle} label="Estoque baixo" value={String(overview.summary.lowStockCount)} iconClassName="bg-amber-50 text-amber-600" />
-        <SummaryCard icon={PackageX} label={t("stock.outOfStock")} value={String(overview.summary.outOfStockCount)} iconClassName="bg-red-50 text-red-600" />
-      </div>
-
-      <div className="mt-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm"><div className="grid gap-3 md:grid-cols-2 xl:grid-cols-[minmax(280px,1fr)_200px_190px]"><label className="relative"><span className="sr-only">{t("stock.search.label")}</span><Search className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-slate-400" /><input type="search" value={search} onChange={(event) => setSearch(event.target.value)} placeholder={t("stock.search.placeholder")} className="h-11 w-full rounded-xl border border-slate-200 bg-slate-50 pl-10 pr-4 text-sm text-slate-950 outline-none transition placeholder:text-slate-400 focus:border-orange-300 focus:bg-white focus:ring-4 focus:ring-orange-100" /></label><label><span className="sr-only">Categoria</span><select value={category} onChange={(event) => setCategory(event.target.value)} className={selectClassName}><option value="all">{t("stock.filters.categoryAll")}</option>{categories.map((item) => <option key={item} value={item}>{item}</option>)}</select></label><label><span className="sr-only">Situação</span><select value={situation} onChange={(event) => setSituation(event.target.value as StockSituation)} className={selectClassName}><option value="all">{t("stock.filters.situationAll")}</option><option value="normal">{t("stock.filters.normal")}</option><option value="low">{t("stock.filters.low")}</option><option value="out">{t("stock.filters.out")}</option></select></label></div></div>
-
-      <div className="mt-4 grid gap-3 lg:grid-cols-2">
-        <Link href="/estoque/inventario" className="group flex items-center gap-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition hover:-translate-y-0.5 hover:border-orange-200 hover:shadow-md sm:p-5">
-          <span className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-orange-50 text-orange-700"><ClipboardCheck className="size-5" /></span>
-          <span className="min-w-0 flex-1"><span className="block text-sm font-black text-slate-900">{t("stock.shortcuts.inventory")}</span><span className="mt-1 block text-xs leading-5 text-slate-500">{t("stock.shortcuts.inventoryHint")}</span></span>
-          <span className="shrink-0 text-xs font-bold text-orange-700 group-hover:underline">{t("stock.shortcuts.open")}</span>
+      <PageHeader eyebrow="Operação" title={t("stock.title")} subtitle={t("stock.subtitle")}>
+        <Link href="/estoque/entrada" className={primaryActionClassName}>
+          <ArrowDownToLine className="size-4" />
+          {t("stock.intake.title")}
         </Link>
-        <Link href="/estoque/lotes" className="group flex items-center gap-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition hover:-translate-y-0.5 hover:border-orange-200 hover:shadow-md sm:p-5">
-          <span className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-green-50 text-green-700"><Boxes className="size-5" /></span>
-          <span className="min-w-0 flex-1"><span className="block text-sm font-black text-slate-900">{t("stock.shortcuts.batches")}</span><span className="mt-1 block text-xs leading-5 text-slate-500">{t("stock.shortcuts.batchesHint")}</span></span>
-          <span className="shrink-0 text-xs font-bold text-orange-700 group-hover:underline">{t("stock.shortcuts.open")}</span>
+        <Link href="/estoque?acao=movimentar" className={secondaryActionClassName}>
+          <ArrowRightLeft className="size-4" />
+          {t("stock.actions.move")}
         </Link>
-      </div>
+        <MoreActions label={t("common.actions.more")}>
+          <MoreActionLink href="/estoque/inventario" icon={ClipboardCheck} hint={t("stock.shortcuts.inventoryHint")}>
+            {t("stock.shortcuts.inventory")}
+          </MoreActionLink>
+          <MoreActionLink href="/estoque/lotes" icon={Boxes} hint={t("stock.shortcuts.batchesHint")}>
+            {t("stock.shortcuts.batches")}
+          </MoreActionLink>
+          <MoreActionLink href="/estoque?acao=transferir" icon={ArrowRightLeft}>
+            {t("stock.actions.transfer")}
+          </MoreActionLink>
+          <MoreActionLink href="/estoque/transferencias" icon={Truck}>
+            {t("stock.actions.viewTransfers")}
+          </MoreActionLink>
+          <MoreActionLink href="/dados" icon={PackageCheck}>
+            {t("stock.intake.importCsv")}
+          </MoreActionLink>
+        </MoreActions>
+      </PageHeader>
+
+      <StatStrip
+        items={[
+          { icon: Boxes, label: t("stock.metrics.units"), value: String(overview.summary.totalUnits) },
+          {
+            icon: CircleDollarSign,
+            label: t("stock.metrics.value"),
+            value: formatCurrency(overview.summary.inventoryValue, locale),
+            iconClassName: "bg-yellow-50 text-yellow-600",
+          },
+          {
+            icon: AlertTriangle,
+            label: t("stock.filters.low"),
+            value: String(overview.summary.lowStockCount),
+            iconClassName: "bg-amber-50 text-amber-600",
+            onClick: () => setSituation(situation === "low" ? "all" : "low"),
+            active: situation === "low",
+          },
+          {
+            icon: PackageX,
+            label: t("stock.outOfStock"),
+            value: String(overview.summary.outOfStockCount),
+            iconClassName: "bg-red-50 text-red-600",
+            onClick: () => setSituation(situation === "out" ? "all" : "out"),
+            active: situation === "out",
+          },
+        ]}
+      />
+
+      {needsAttention > 0 && situation === "all" && (
+        <button
+          type="button"
+          onClick={() => setSituation(overview.summary.outOfStockCount > 0 ? "out" : "low")}
+          className="mt-3 flex w-full items-center gap-3 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-left transition hover:bg-amber-100/70"
+        >
+          <AlertTriangle className="size-4 shrink-0 text-amber-600" />
+          <span className="flex-1 text-xs font-semibold text-amber-900">
+            {overview.summary.outOfStockCount > 0
+              ? `${overview.summary.outOfStockCount} item(ns) sem estoque`
+              : `${overview.summary.lowStockCount} item(ns) com estoque baixo`}
+            {overview.summary.outOfStockCount > 0 && overview.summary.lowStockCount > 0
+              ? ` e ${overview.summary.lowStockCount} com estoque baixo`
+              : ""}
+            {" — toque para ver só eles e repor."}
+          </span>
+          <span className="shrink-0 text-xs font-black text-amber-800">Ver agora</span>
+        </button>
+      )}
 
       {errorMessage && overview.products.length > 0 && <div role="alert" className="mt-4 flex items-center justify-between gap-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-xs font-semibold text-red-700"><span>{errorMessage}</span><button type="button" onClick={() => void loadOverview()} className="font-bold underline">{t("stock.actions.retry")}</button></div>}
 
-      <div className="mt-4 grid items-start gap-4 xl:grid-cols-[1.5fr_0.7fr]">
+      <div className="mt-3 grid items-start gap-3 xl:grid-cols-[1.6fr_0.65fr]">
         <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+          <FilterBar>
+            <label className="relative">
+              <span className="sr-only">{t("stock.search.label")}</span>
+              <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-slate-400" />
+              <input type="search" value={search} onChange={(event) => setSearch(event.target.value)} placeholder={t("stock.search.placeholder")} className={filterInputClassName} />
+            </label>
+            <label>
+              <span className="sr-only">{t("stock.filters.category")}</span>
+              <select value={category} onChange={(event) => setCategory(event.target.value)} className={filterSelectClassName}>
+                <option value="all">{t("stock.filters.categoryAll")}</option>
+                {categories.map((item) => <option key={item} value={item}>{item}</option>)}
+              </select>
+            </label>
+            <FilterChips
+              label={t("stock.filters.situation")}
+              value={situation}
+              onChange={setSituation}
+              options={[
+                { value: "all", label: "Todos", count: situationCounts.all },
+                { value: "normal", label: t("stock.filters.normal"), count: situationCounts.normal },
+                { value: "low", label: t("stock.filters.low"), count: situationCounts.low },
+                { value: "out", label: t("stock.filters.out"), count: situationCounts.out },
+              ]}
+            />
+            <span className="ml-auto text-[11px] font-semibold text-slate-400">{filteredProducts.length} item(ns)</span>
+          </FilterBar>
           {loading ? (
             <div className="flex min-h-80 items-center justify-center"><LoaderCircle className="size-5 animate-spin text-orange-600" /><span className="ml-2 text-xs font-semibold text-slate-500">{t("stock.loading")}</span></div>
           ) : errorMessage && overview.products.length === 0 ? (
             <div className="flex min-h-80 flex-col items-center justify-center p-8 text-center"><AlertTriangle className="size-6 text-red-400" /><h2 className="mt-3 text-sm font-bold text-slate-900">{t("stock.loadFailed")}</h2><p className="mt-1 text-xs text-slate-500">{errorMessage}</p><button type="button" onClick={() => void loadOverview()} className="mt-4 inline-flex h-10 items-center gap-2 rounded-xl border border-slate-200 px-4 text-xs font-bold text-orange-600"><RefreshCw className="size-3.5" />{t("stock.actions.retry")}</button></div>
           ) : filteredProducts.length ? (
-            <div className="overflow-x-auto"><table className="w-full min-w-[880px] border-collapse text-left"><thead className="border-b border-slate-200 bg-slate-50 text-[10px] font-bold uppercase tracking-[0.12em] text-slate-500"><tr><th className="px-5 py-3">{t("stock.table.product")}</th><th className="px-4 py-3">{t("stock.table.price")}</th><th className="px-4 py-3">{t("stock.title")}</th><th className="px-4 py-3">{t("stock.table.level")}</th><th className="px-4 py-3">{t("stock.table.value")}</th><th className="px-4 py-3">{t("stock.table.action")}</th></tr></thead><tbody className="divide-y divide-slate-100">{filteredProducts.map((product) => { const availableStock = product.stock - product.reservedStock; const stockSituation = getStockSituation(availableStock, product.minimumStock); const percentage = product.minimumStock > 0 ? Math.min((availableStock / product.minimumStock) * 100, 100) : 100; const status = getSituationStyle(stockSituation, t); return <tr key={product.id} className="transition hover:bg-slate-50"><td className="px-5 py-3.5"><div className="flex items-center gap-3"><div className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-orange-50 text-orange-600"><Boxes className="size-4" /></div><div className="min-w-0"><p className="max-w-56 truncate text-xs font-bold text-slate-800">{product.name}</p><p className="mt-1 text-[10px] text-slate-400">{product.sku} · {product.category}{!product.active && ` · ${t("products.status.inactive")}`}</p></div></div></td><td className="px-4 py-3.5 text-xs font-semibold text-slate-700">{formatCurrency(product.price, locale)}</td><td className="px-4 py-3.5"><p className={`text-xs font-black ${status.textClassName}`}>{availableStock} {t("stock.table.availableShort")}</p><p className="mt-1 text-[9px] text-slate-400">{t("stock.table.physicalShort")}: {product.stock} · {t("stock.table.reservedShort")}: {product.reservedStock}</p></td><td className="px-4 py-3.5"><div className="w-28"><div className="h-1.5 overflow-hidden rounded-full bg-slate-100"><div className={`h-full rounded-full ${status.barClassName}`} style={{ width: `${percentage}%` }} /></div><p className={`mt-1.5 text-[9px] font-bold ${status.textClassName}`}>{status.label}</p></div></td><td className="px-4 py-3.5 text-xs font-black text-slate-900">{formatCurrency(product.stock * product.price, locale)}</td><td className="px-4 py-3.5"><Link href={`/estoque?acao=movimentar&productId=${product.id}`} className="inline-flex h-8 items-center rounded-lg border border-slate-200 px-2.5 text-[10px] font-bold text-orange-600 hover:bg-orange-50">Movimentar</Link></td></tr>; })}</tbody></table></div>
+            <div className="overflow-x-auto"><table className="w-full min-w-[720px] border-collapse text-left"><thead className="border-b border-slate-200 bg-slate-50 text-[10px] font-bold uppercase tracking-[0.12em] text-slate-500"><tr><th className="px-5 py-3">{t("stock.table.product")}</th><th className="px-4 py-3">{t("stock.table.price")}</th><th className="px-4 py-3">{t("stock.title")}</th><th className="px-4 py-3">{t("stock.table.level")}</th><th className="px-4 py-3">{t("stock.table.value")}</th><th className="px-4 py-3">{t("stock.table.action")}</th></tr></thead><tbody className="divide-y divide-slate-100">{filteredProducts.map((product) => { const availableStock = product.stock - product.reservedStock; const stockSituation = getStockSituation(availableStock, product.minimumStock); const percentage = product.minimumStock > 0 ? Math.min((availableStock / product.minimumStock) * 100, 100) : 100; const status = getSituationStyle(stockSituation, t); return <tr key={product.id} className="transition hover:bg-slate-50"><td className="px-5 py-3.5"><div className="flex items-center gap-3"><div className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-orange-50 text-orange-600"><Boxes className="size-4" /></div><div className="min-w-0"><p className="max-w-56 truncate text-xs font-bold text-slate-800">{product.name}</p><p className="mt-1 text-[10px] text-slate-400">{product.sku} · {product.category}{!product.active && ` · ${t("products.status.inactive")}`}</p></div></div></td><td className="px-4 py-3.5 text-xs font-semibold text-slate-700">{formatCurrency(product.price, locale)}</td><td className="px-4 py-3.5"><p className={`text-xs font-black ${status.textClassName}`}>{availableStock} {t("stock.table.availableShort")}</p><p className="mt-1 text-[9px] text-slate-400">{t("stock.table.physicalShort")}: {product.stock} · {t("stock.table.reservedShort")}: {product.reservedStock}</p></td><td className="px-4 py-3.5"><div className="w-28"><div className="h-1.5 overflow-hidden rounded-full bg-slate-100"><div className={`h-full rounded-full ${status.barClassName}`} style={{ width: `${percentage}%` }} /></div><p className={`mt-1.5 text-[9px] font-bold ${status.textClassName}`}>{status.label}</p></div></td><td className="px-4 py-3.5 text-xs font-black text-slate-900">{formatCurrency(product.stock * product.price, locale)}</td><td className="px-4 py-3.5"><Link href={`/estoque?acao=movimentar&productId=${product.id}`} className="inline-flex h-8 items-center rounded-lg border border-slate-200 px-2.5 text-[10px] font-bold text-orange-600 hover:bg-orange-50">Movimentar</Link></td></tr>; })}</tbody></table></div>
           ) : (
             <div className="flex min-h-80 flex-col items-center justify-center p-8 text-center"><PackageCheck className="size-6 text-slate-300" /><h2 className="mt-3 text-sm font-bold text-slate-900">{t("stock.empty.title")}</h2><p className="mt-1 text-xs text-slate-500">{overview.products.length === 0 ? t("stock.empty.hintFirst") : t("stock.empty.hint")}</p>{overview.products.length === 0 ? <Link href="/produtos?acao=novo" className="mt-4 inline-flex h-10 items-center rounded-xl bg-orange-600 px-4 text-xs font-bold text-white">{t("stock.actions.registerProduct")}</Link> : <button type="button" onClick={clearFilters} className="mt-4 h-10 rounded-xl border border-slate-200 px-4 text-xs font-bold text-orange-600 hover:bg-orange-50">{t("stock.actions.clearFilters")}</button>}</div>
           )}
@@ -114,7 +212,6 @@ export default function StockOverview() {
   );
 }
 
-const selectClassName = "h-11 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 text-xs font-semibold text-slate-600 outline-none transition focus:border-orange-300 focus:bg-white focus:ring-4 focus:ring-orange-100";
 function getStockSituation(stock: number, minimumStock: number): Exclude<StockSituation, "all"> { if (stock === 0) return "out"; if (stock <= minimumStock) return "low"; return "normal"; }
 function getSituationStyle(situation: Exclude<StockSituation, "all">, t: (key: string) => string) { if (situation === "out") return { label: t("stock.filters.out"), textClassName: "text-red-600", barClassName: "bg-red-500" }; if (situation === "low") return { label: t("stock.filters.low"), textClassName: "text-amber-600", barClassName: "bg-amber-500" }; return { label: t("stock.filters.normal"), textClassName: "text-green-600", barClassName: "bg-green-500" }; }
 function movementTypeLabel(type: "ENTRY" | "EXIT" | "ADJUSTMENT" | "TRANSFER_IN" | "TRANSFER_OUT", t: (key: string) => string) { if (type === "ENTRY") return t("stock.movementTypes.ENTRY"); if (type === "EXIT") return t("stock.movementTypes.EXIT"); if (type === "TRANSFER_IN") return t("stock.movementTypes.TRANSFER_IN"); if (type === "TRANSFER_OUT") return t("stock.movementTypes.TRANSFER_OUT"); return t("stock.movementTypes.ADJUSTMENT"); }

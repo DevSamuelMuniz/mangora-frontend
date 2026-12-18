@@ -19,7 +19,8 @@
     "print": "Imprimir",
     "refresh": "Actualizar",
     "close": "Cerrar",
-    "remove": "Quitar"
+    "remove": "Quitar",
+    "more": "Más acciones"
   },
   "language": {
     "label": "Idioma",

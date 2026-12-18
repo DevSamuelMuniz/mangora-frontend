@@ -4,7 +4,8 @@ import { useFormatters } from "@/i18n/provider";
 
 import { useMemo, useState } from "react";
 import { useT } from "@/i18n/provider";
-import { CheckCircle2, ClipboardCheck, LoaderCircle, PackageCheck, Plus, Search, X } from "lucide-react";
+import { CheckCircle2, ClipboardCheck, History, LoaderCircle, PackageCheck, Plus, Search, X } from "lucide-react";
+import { PageHeader, StatStrip, primaryActionClassName } from "@/components/shared/PageLayout";
 
 import { useProducts } from "@/features/products/hooks/useProducts";
 import { useAddCountItems, useCancelStockCount, useCompleteStockCount, useCreateStockCount, useStockCounts } from "@/features/stock/hooks/useInventoryBatches";
@@ -29,26 +30,39 @@ export default function InventoryWorkspace() {
   const completedCount = counts.filter((count) => count.status === "COMPLETED").length;
 
   return (
-    <section className="mx-auto max-w-5xl">
-      <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
-        <div>
-          <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-orange-600">{t("stock.inventory.eyebrow")}</p>
-          <h1 className="mt-1 text-2xl font-black tracking-tight text-slate-950 sm:text-3xl">{t("stock.inventory.title")}</h1>
-          <p className="mt-1 text-xs text-slate-500">{t("stock.inventory.subtitle")}</p>
-        </div>
-        <button type="button" onClick={() => setShowNew(true)} className="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-orange-600 to-amber-600 px-4 text-sm font-bold text-white shadow-lg shadow-orange-200 transition hover:-translate-y-0.5 hover:shadow-xl"><Plus className="size-4" />{t("stock.inventory.new")}</button>
-      </div>
+    <section>
+      <PageHeader eyebrow={t("stock.inventory.eyebrow")} title={t("stock.inventory.title")} subtitle={t("stock.inventory.subtitle")}>
+        <button type="button" onClick={() => setShowNew(true)} className={primaryActionClassName}>
+          <Plus className="size-4" />
+          {t("stock.inventory.new")}
+        </button>
+      </PageHeader>
+
+      <StatStrip
+        items={[
+          {
+            icon: ClipboardCheck,
+            label: t("stock.inventory.draftsCount"),
+            value: isLoading ? "—" : String(draftCount),
+            hint: t("stock.inventory.draftHint"),
+            iconClassName: "bg-amber-50 text-amber-600",
+          },
+          {
+            icon: History,
+            label: t("stock.inventory.completedCount"),
+            value: isLoading ? "—" : String(completedCount),
+            hint: t("stock.inventory.completedHint"),
+            iconClassName: "bg-green-50 text-green-600",
+          },
+        ]}
+      />
 
       {notice && <div role="status" className="mt-4 flex items-center justify-between rounded-xl border border-green-200 bg-green-50 px-4 py-3 text-xs font-semibold text-green-700"><span>{notice}</span><button type="button" onClick={() => setNotice("")} className="font-bold underline">{t("stock.inventory.close")}</button></div>}
       {actionError && <div role="alert" className="mt-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-xs font-semibold text-red-700">{actionError}</div>}
 
-      <div className="mt-5 grid gap-3 sm:grid-cols-2">
-        <article className="flex items-center justify-between rounded-2xl border border-amber-200 bg-amber-50/70 px-4 py-3.5"><div><p className="text-[11px] font-bold text-amber-800">{t("stock.inventory.draftsCount")}</p><p className="mt-1 text-[10px] text-amber-700/80">{t("stock.inventory.draftHint")}</p></div><span className="text-2xl font-black tabular-nums text-amber-800">{isLoading ? "—" : draftCount}</span></article>
-        <article className="flex items-center justify-between rounded-2xl border border-green-200 bg-green-50/70 px-4 py-3.5"><div><p className="text-[11px] font-bold text-green-800">{t("stock.inventory.completedCount")}</p><p className="mt-1 text-[10px] text-green-700/80">{t("stock.inventory.completedHint")}</p></div><span className="text-2xl font-black tabular-nums text-green-800">{isLoading ? "—" : completedCount}</span></article>
-      </div>
 
-      {isLoading ? <div className="mt-5 flex min-h-40 items-center justify-center text-xs font-semibold text-slate-500"><LoaderCircle className="mr-2 size-5 animate-spin text-orange-600" />{t("stock.inventory.loading")}</div> : error ? <div className="mt-5 rounded-2xl border border-red-200 bg-red-50 p-6 text-center text-xs text-red-700">{error instanceof Error ? error.message : t("stock.inventory.loadFailed")}<button type="button" onClick={() => void refetch()} className="ml-2 font-bold underline">{t("stock.inventory.retry")}</button></div> : !counts.length ? <Empty /> : (
-        <div className="mt-5 space-y-3">
+      {isLoading ? <div className="mt-3 flex min-h-40 items-center justify-center text-xs font-semibold text-slate-500"><LoaderCircle className="mr-2 size-5 animate-spin text-orange-600" />{t("stock.inventory.loading")}</div> : error ? <div className="mt-3 rounded-2xl border border-red-200 bg-red-50 p-6 text-center text-xs text-red-700">{error instanceof Error ? error.message : t("stock.inventory.loadFailed")}<button type="button" onClick={() => void refetch()} className="ml-2 font-bold underline">{t("stock.inventory.retry")}</button></div> : !counts.length ? <Empty /> : (
+        <div className="mt-3 space-y-2">
           {counts.map((count) => (
             <article key={count.id} className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
               <button type="button" onClick={() => count.status === "DRAFT" ? setEditing(count) : setEditing(editing?.id === count.id ? null : count)} className="flex w-full items-center justify-between gap-3 px-4 py-3 text-left hover:bg-slate-50 sm:px-5">
@@ -101,7 +115,16 @@ function CountEditor({ count, onDone, onError }: { count: StockCount; onDone: (m
 
   return (
     <div>
-      <p className="text-xs font-bold text-slate-700">{t("stock.inventory.editorHint")}</p>
+      <ol className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] font-bold text-slate-500">
+        <li className="flex items-center gap-1.5"><span className="flex size-5 items-center justify-center rounded-full bg-orange-600 text-[10px] font-black text-white">1</span>Conte na prateleira</li>
+        <li className="flex items-center gap-1.5"><span className="flex size-5 items-center justify-center rounded-full bg-slate-200 text-[10px] font-black text-slate-600">2</span>Confira as diferenças</li>
+        <li className="flex items-center gap-1.5"><span className="flex size-5 items-center justify-center rounded-full bg-slate-200 text-[10px] font-black text-slate-600">3</span>Conclua — o ajuste é automático</li>
+        <li className="ml-auto text-slate-400">{counted.length} de {trackStock.length} contado(s)</li>
+      </ol>
+      <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-slate-100" role="progressbar" aria-valuenow={counted.length} aria-valuemax={trackStock.length}>
+        <div className="h-full rounded-full bg-green-500 transition-all" style={{ width: `${trackStock.length ? (counted.length / trackStock.length) * 100 : 0}%` }} />
+      </div>
+      <p className="mt-3 text-xs font-semibold text-slate-600">{t("stock.inventory.editorHint")}</p>
       <label className="relative mt-3 block"><span className="sr-only">{t("stock.inventory.searchLabel")}</span><Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-slate-400" /><input type="search" value={search} onChange={(event) => setSearch(event.target.value)} placeholder={t("stock.inventory.searchPlaceholder")} className="h-10 w-full rounded-xl border border-slate-200 bg-slate-50 pl-10 pr-4 text-sm outline-none focus:border-orange-300 focus:bg-white" /></label>
       <div className="mt-3 max-h-[min(60vh,32rem)] divide-y divide-slate-100 overflow-y-auto rounded-xl border border-slate-200">
         {visible.map((product) => {
@@ -150,5 +173,5 @@ function NewCountDialog({ onClose, onDone, onError }: { onClose: () => void; onD
 
 function Empty() {
   const t = useT();
-  return <div className="mt-5 flex min-h-64 flex-col items-center justify-center rounded-2xl border-2 border-dashed border-slate-200 bg-white p-8 text-center"><PackageCheck className="size-8 text-slate-300" /><h2 className="mt-3 text-sm font-black text-slate-900">{t("stock.inventory.emptyState.title")}</h2><p className="mt-1 max-w-sm text-xs text-slate-500">{t("stock.inventory.emptyState.hint")}</p></div>;
+  return <div className="mt-3 flex min-h-48 flex-col items-center justify-center rounded-2xl border-2 border-dashed border-slate-200 bg-white p-8 text-center"><PackageCheck className="size-8 text-slate-300" /><h2 className="mt-3 text-sm font-black text-slate-900">{t("stock.inventory.emptyState.title")}</h2><p className="mt-1 max-w-sm text-xs text-slate-500">{t("stock.inventory.emptyState.hint")}</p></div>;
 }

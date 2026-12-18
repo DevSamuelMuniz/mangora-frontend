@@ -19,7 +19,8 @@
     "print": "Print",
     "refresh": "Refresh",
     "close": "Close",
-    "remove": "Remove"
+    "remove": "Remove",
+    "more": "More actions"
   },
   "language": {
     "label": "Language",
