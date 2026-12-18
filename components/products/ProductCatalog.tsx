@@ -20,6 +20,7 @@ import {
   Pencil,
   RefreshCw,
   Search,
+  SlidersHorizontal,
   Trash2,
   X,
 } from "lucide-react";
@@ -27,20 +28,45 @@ import {
 import type { Product } from "@/types/product";
 
 import { useDeleteProduct, useProducts } from "@/features/products/hooks/useProducts";
+import { useCompanySettings } from "@/features/settings/hooks/useSettings";
 import { FilterSelect } from "@/components/shared/FilterSelect";
 import ModalDialog from "@/components/ui/ModalDialog";
+import BuilderCatalogPanel from "@/components/item-builder/BuilderCatalogPanel";
+import { BUILDER_KIND_META } from "@/lib/item-builder";
+import { normalizeSegment, resolveModules } from "@/lib/segments";
+import type { BuilderKind } from "@/types/item-builder";
 
-const PAGE_SIZE = 6;
+const PAGE_SIZE = 12;
 
 type StockFilter = "all" | "available" | "low" | "out";
 type StatusFilter = "all" | "active" | "inactive";
 
-export default function ProductCatalog() {
+export default function ProductCatalog({
+  aba = "itens",
+  tipo = "PIZZA",
+}: {
+  aba?: string;
+  tipo?: string;
+} = {}) {
   const { formatCurrency } = useFormatters();
   const t = useT();
   const { locale } = useI18n();
   const { data: products = [], isLoading: loading, error, refetch: loadProducts } = useProducts();
   const deleteProduct = useDeleteProduct();
+  const { data: company } = useCompanySettings();
+  const segment = normalizeSegment(company?.presetSegment ?? company?.segment);
+  const modules = useMemo(
+    () => resolveModules(segment, company?.modules),
+    [segment, company?.modules],
+  );
+  // Montador vive dentro do Cardápio (aba própria), só restaurante com módulo.
+  const builderEnabled = Boolean(company) && segment === "RESTAURANT" && modules.has("pizzaBuilder");
+  const showBuilder = builderEnabled && aba === "montador";
+  const builderKind: BuilderKind =
+    tipo === "BURGER" || tipo === "SUSHI" || tipo === "LUNCH" || tipo === "GENERIC"
+      ? tipo
+      : "PIZZA";
+  const builderCount = products.filter((product) => product.builderKind).length;
   const [actionError, setActionError] = useState("");
   const [search, setSearch] = useState("");
   const [category, setCategory] = useState("all");
@@ -124,6 +150,40 @@ export default function ProductCatalog() {
           </Link>
         </div>
 
+        {builderEnabled && (
+          <nav aria-label="Cardápio" className="mt-5 flex flex-wrap items-center gap-2">
+            <Link
+              href="/produtos"
+              aria-current={!showBuilder ? "page" : undefined}
+              className={`inline-flex h-11 items-center gap-2 rounded-xl px-4 text-sm font-black transition focus-visible:outline-2 focus-visible:outline-orange-600 ${!showBuilder ? "bg-slate-950 text-white shadow-lg" : "border border-slate-200 bg-white text-slate-600 hover:bg-slate-50"}`}
+            >
+              <Package className="size-4" aria-hidden="true" />
+              Itens do cardápio
+              <span className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${!showBuilder ? "bg-white/15 text-white" : "bg-slate-100 text-slate-500"}`}>{products.length}</span>
+            </Link>
+            <Link
+              href={`/produtos?aba=montador&tipo=${builderKind}`}
+              aria-current={showBuilder ? "page" : undefined}
+              className={`inline-flex h-11 items-center gap-2 rounded-xl px-4 text-sm font-black transition focus-visible:outline-2 focus-visible:outline-orange-600 ${showBuilder ? "bg-orange-600 text-white shadow-lg shadow-orange-200" : "border border-orange-200 bg-orange-50 text-orange-700 hover:bg-orange-100"}`}
+            >
+              <SlidersHorizontal className="size-4" aria-hidden="true" />
+              Montador
+              <span className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${showBuilder ? "bg-white/20 text-white" : "bg-white text-orange-600"}`}>
+                {builderCount} {builderCount === 1 ? "item montável" : "itens montáveis"}
+              </span>
+            </Link>
+            <p className="w-full text-[11px] text-slate-500 sm:w-auto sm:flex-1 sm:text-right">
+              Pizza, hambúrguer, sushi, almoço ou genérico — o montador mora aqui, junto dos itens.
+            </p>
+          </nav>
+        )}
+
+        {showBuilder ? (
+          <div className="mt-4">
+            <BuilderCatalogPanel kind={builderKind} />
+          </div>
+        ) : (
+        <>
         <div className="mt-5 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
           <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-[minmax(260px,1fr)_190px_150px_170px]">
             <label className="relative">
@@ -136,6 +196,22 @@ export default function ProductCatalog() {
             <FilterSelect label={t("products.stock.label")} value={stockFilter} onChange={(value) => { setStockFilter(value as StockFilter); setPage(1); }} options={[{ value: "available", label: t("products.stock.available") }, { value: "low", label: t("products.stock.low") }, { value: "out", label: t("products.stock.out") }]} />
           </div>
         </div>
+
+        {categories.length > 1 && (
+          <div className="mt-4 flex flex-wrap gap-1.5" aria-label="Categorias do cardápio">
+            {["all", ...categories].map((item) => (
+              <button
+                key={item}
+                type="button"
+                aria-pressed={category === item}
+                onClick={() => { setCategory(item); setPage(1); }}
+                className={`h-9 rounded-full px-3.5 text-xs font-bold transition focus-visible:outline-2 focus-visible:outline-orange-600 ${category === item ? "bg-orange-600 text-white shadow-md shadow-orange-200" : "border border-slate-200 bg-white text-slate-600 hover:border-orange-300 hover:text-orange-700"}`}
+              >
+                {item === "all" ? "Tudo" : item}
+              </button>
+            ))}
+          </div>
+        )}
 
         <div role="group" aria-label={t("products.viewMode.label")} className="mt-4 flex justify-end gap-1">
           {([{ mode: "list", icon: List }, { mode: "cards", icon: LayoutGrid }] as const).map(({ mode, icon: Icon }) => (
@@ -184,7 +260,13 @@ export default function ProductCatalog() {
                           </div>
                           <button type="button" onClick={() => setSelectedProduct(product)} className="mt-2 break-words text-left text-sm font-bold text-slate-900 hover:text-orange-600 focus-visible:outline-orange-600">{product.name}</button>
                           <p className="mt-1 break-all text-[10px] text-slate-400">SKU: {product.sku}</p>
-                          <p className="mt-4 text-xl font-black tracking-tight text-slate-950">{formatCurrency(product.price, locale)}</p>
+                          {product.builderKind && (
+                            <Link href={`/produtos?aba=montador&tipo=${product.builderKind}`} className="mt-2 inline-flex w-fit items-center gap-1.5 rounded-full bg-orange-50 px-2.5 py-1 text-[10px] font-black text-orange-700 transition hover:bg-orange-100">
+                              <SlidersHorizontal className="size-3" aria-hidden="true" />
+                              Montável · {BUILDER_KIND_META[product.builderKind].label} — configurar
+                            </Link>
+                          )}
+                          <p className="mt-4 text-xl font-black tracking-tight text-slate-950">{product.builderKind && product.builderKind !== "PIZZA" ? <><span className="mr-1 align-middle text-[10px] font-bold uppercase tracking-wide text-slate-400">a partir de</span>{formatCurrency(product.price, locale)}</> : formatCurrency(product.price, locale)}</p>
                           <p className={`mt-2 flex items-center gap-1.5 text-xs ${lowStock ? "text-amber-700" : "text-slate-500"}`}>
                             {lowStock && <AlertTriangle aria-hidden="true" className="size-3.5 shrink-0" />}
                             {product.trackStock ? `${t("products.stock.available")}: ${availableStock}` : t("products.stock.untracked")}
@@ -211,7 +293,7 @@ export default function ProductCatalog() {
                       const lowStock = product.trackStock && availableStock > 0 && availableStock <= product.minimumStock;
                       return (
                         <tr key={product.id} className="transition hover:bg-slate-50">
-                          <td className="px-5 py-3.5"><div className="flex items-center gap-3"><div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-orange-50 to-yellow-50 text-orange-600"><Package className="size-4.5" /></div><div className="min-w-0"><p className="max-w-64 truncate text-xs font-bold text-slate-800">{product.name}</p><p className="mt-1 text-[10px] text-slate-400">SKU: {product.sku}</p></div></div></td>
+                          <td className="px-5 py-3.5"><div className="flex items-center gap-3"><div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-orange-50 to-yellow-50 text-orange-600"><Package className="size-4.5" /></div><div className="min-w-0"><p className="max-w-64 truncate text-xs font-bold text-slate-800">{product.name}</p><p className="mt-1 text-[10px] text-slate-400">SKU: {product.sku}</p>{product.builderKind && <Link href={`/produtos?aba=montador&tipo=${product.builderKind}`} className="mt-1.5 inline-flex items-center gap-1 rounded-full bg-orange-50 px-2 py-0.5 text-[10px] font-black text-orange-700 transition hover:bg-orange-100"><SlidersHorizontal className="size-3" aria-hidden="true" />Montável · {BUILDER_KIND_META[product.builderKind].label}</Link>}</div></div></td>
                           <td className="px-4 py-3.5 text-xs text-slate-600">{product.category}</td>
                           <td className="px-4 py-3.5 text-xs font-bold text-slate-800">{formatCurrency(product.price, locale)}</td>
                           <td className="px-4 py-3.5"><div className="flex items-center gap-2"><span className={`text-xs font-bold ${product.trackStock && availableStock === 0 ? "text-red-600" : lowStock ? "text-amber-600" : "text-slate-800"}`}>{product.trackStock ? `${availableStock}${product.reservedStock ? ` · ${t("products.stock.reservedShort", { count: product.reservedStock })}` : ""}` : t("products.stock.untracked")}</span>{lowStock && <AlertTriangle className="size-3.5 text-amber-500" />}</div></td>
@@ -254,6 +336,8 @@ export default function ProductCatalog() {
             </div>
           )}
         </div>
+        </>
+        )}
       </section>
 
       {selectedProduct && <ProductDetailsModal product={selectedProduct} onClose={() => setSelectedProduct(null)} />}
