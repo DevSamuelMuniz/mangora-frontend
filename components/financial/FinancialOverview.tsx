@@ -37,7 +37,16 @@ import {
 import { brazilDateKey, brazilDateTimeToIso } from "@/lib/timezone";
 import { PageButton } from "@/components/shared/PageButton";
 import { FilterSelect } from "@/components/shared/FilterSelect";
-import { SummaryCard } from "@/components/shared/SummaryCard";
+import {
+  FilterBar,
+  MoreActionLink,
+  MoreActions,
+  PageHeader,
+  StatStrip,
+  filterInputClassName,
+  moreActionItemClassName,
+  primaryActionClassName,
+} from "@/components/shared/PageLayout";
 import {
   useAccountCategories,
   useCostCenters,
@@ -151,42 +160,45 @@ export default function FinancialOverview() {
   return (
     <>
       <section>
-        <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
-          <div>
-            <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-orange-600">{t("finance.eyebrow")}</p>
-            <h1 className="mt-1 text-2xl font-black tracking-tight text-slate-950 sm:text-3xl">{t("finance.title")}</h1>
-            <p className="mt-1 text-xs text-slate-500">{t("finance.subtitle")}</p>
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <button type="button" onClick={() => void runRecurring()} disabled={generateRecurring.isPending} className="inline-flex h-11 items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 text-sm font-bold text-slate-700 transition hover:bg-slate-50 disabled:opacity-50">
-              {generateRecurring.isPending ? <LoaderCircle className="size-4 animate-spin" /> : <RefreshCw className="size-4" />}{t("finance.recurrences")}
+        <PageHeader eyebrow={t("finance.eyebrow")} title={t("finance.title")} subtitle={t("finance.subtitle")}>
+          <Link href="/financeiro?acao=novo" className={primaryActionClassName}>
+            <Plus className="size-4" />
+            {t("finance.actions.create")}
+          </Link>
+          <MoreActions label={t("common.actions.more")}>
+            <MoreActionLink href="/financeiro/contas" icon={Landmark}>
+              {t("finance.tabs.reconciliation")}
+            </MoreActionLink>
+            <button type="button" onClick={() => setShowReport(true)} className={moreActionItemClassName}>
+              <FileSpreadsheet />
+              {t("finance.report.button")}
             </button>
-            <button type="button" onClick={() => setShowStructure(true)} className="inline-flex h-11 items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 text-sm font-bold text-slate-700 transition hover:bg-slate-50">
-              <Layers3 className="size-4" />Estrutura
+            <button type="button" onClick={() => void runRecurring()} disabled={generateRecurring.isPending} className={moreActionItemClassName}>
+              {generateRecurring.isPending ? <LoaderCircle className="animate-spin" /> : <RefreshCw />}
+              {t("finance.recurrences")}
             </button>
-            <button type="button" onClick={() => setShowReport(true)} className="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-orange-600 to-amber-500 px-4 text-sm font-bold text-white shadow-lg shadow-orange-200 transition hover:-translate-y-0.5">
-              <FileSpreadsheet className="size-4" />{t("finance.report.button")}
+            <button type="button" onClick={() => setShowStructure(true)} className={moreActionItemClassName}>
+              <Layers3 />
+              Estrutura
             </button>
-            <Link href="/financeiro/contas" className="inline-flex h-11 items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 text-sm font-bold text-slate-700 transition hover:bg-slate-50">
-              <Landmark className="size-4" />{t("finance.tabs.reconciliation")}
-            </Link>
-            <Link href="/financeiro?acao=novo" className="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-orange-600 to-amber-600 px-4 text-sm font-bold text-white shadow-lg shadow-orange-200 transition hover:-translate-y-0.5 hover:shadow-xl"><Plus className="size-4" />{t("finance.actions.create")}</Link>
-          </div>
-        </div>
+          </MoreActions>
+        </PageHeader>
 
         {notice && <div role="status" className="mt-4 flex items-center justify-between rounded-xl border border-green-200 bg-green-50 px-4 py-3 text-xs font-semibold text-green-700"><span>{notice}</span><button type="button" onClick={() => setNotice("")} className="font-bold underline">{t("finance.actions.close")}</button></div>}
 
-        <div className="mt-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-          <SummaryCard icon={WalletCards} label="Saldo realizado" value={formatCurrency(summary.balance)} description="Receitas menos despesas pagas" iconClassName="bg-orange-50 text-orange-600" />
-          <SummaryCard icon={ArrowUpRight} label="Receitas realizadas" value={formatCurrency(summary.paidIncome)} description="Entradas confirmadas" iconClassName="bg-green-50 text-green-600" />
-          <SummaryCard icon={CircleDollarSign} label="Contas a receber" value={formatCurrency(summary.receivable)} description="Receitas pendentes" iconClassName="bg-yellow-50 text-yellow-600" />
-          <SummaryCard icon={ArrowDownRight} label="Contas a pagar" value={formatCurrency(summary.payable)} description="Despesas pendentes ou vencidas" iconClassName="bg-amber-50 text-amber-600" />
-        </div>
+        <StatStrip
+          items={[
+            { icon: WalletCards, label: "Saldo realizado", value: formatCurrency(summary.balance), hint: "Receitas menos despesas pagas" },
+            { icon: ArrowUpRight, label: "Receitas realizadas", value: formatCurrency(summary.paidIncome), hint: "Entradas confirmadas", iconClassName: "bg-green-50 text-green-600" },
+            { icon: CircleDollarSign, label: "Contas a receber", value: formatCurrency(summary.receivable), hint: "Receitas pendentes", iconClassName: "bg-yellow-50 text-yellow-600", onClick: () => { setStatus("PENDING"); setType("INCOME"); setPage(1); } },
+            { icon: ArrowDownRight, label: "Contas a pagar", value: formatCurrency(summary.payable), hint: "Despesas pendentes ou vencidas", iconClassName: "bg-amber-50 text-amber-600", onClick: () => { setStatus("PENDING"); setType("EXPENSE"); setPage(1); } },
+          ]}
+        />
 
-        <div className="mt-4 grid items-stretch gap-4 xl:grid-cols-[1.3fr_0.7fr]">
+        <div className="mt-3 grid items-stretch gap-3 xl:grid-cols-[1.3fr_0.7fr]">
           <article className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
             <div className="flex items-center justify-between gap-4"><div className="flex items-center gap-3"><div className="flex size-9 items-center justify-center rounded-xl bg-orange-50 text-orange-600"><BarChart3 className="size-4" /></div><div><h2 className="text-sm font-bold text-slate-950">{t("finance.tabs.flow")}</h2><p className="mt-0.5 text-[10px] text-slate-400">{t("finance.chart.title")}</p></div></div><div className="hidden items-center gap-3 text-[9px] sm:flex"><Legend color="bg-orange-600" label="Receitas" /><Legend color="bg-yellow-400" label="Despesas" /></div></div>
-            <div className="mt-6 flex h-48 items-end gap-3 sm:gap-5">
+            <div className="mt-4 flex h-36 items-end gap-3 sm:gap-5">
               {cashFlow.map((item) => <div key={item.key} className="flex h-full flex-1 flex-col items-center justify-end gap-2"><div className="flex h-full w-full items-end justify-center gap-1"><div title={formatCurrency(item.income)} className="w-full max-w-5 rounded-t-md bg-orange-600" style={{ height: `${Math.max(item.income ? 3 : 0, item.income / chartMaximum * 100)}%` }} /><div title={formatCurrency(item.expense)} className="w-full max-w-5 rounded-t-md bg-yellow-400" style={{ height: `${Math.max(item.expense ? 3 : 0, item.expense / chartMaximum * 100)}%` }} /></div><span className="text-[9px] font-semibold capitalize text-slate-400">{item.month}</span></div>)}
             </div>
           </article>
@@ -199,16 +211,14 @@ export default function FinancialOverview() {
           </article>
         </div>
 
-        <div className="mt-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
-          <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-[minmax(280px,1fr)_170px_170px]">
-            <label className="relative"><span className="sr-only">Buscar lançamentos</span><Search className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-slate-400" /><input type="search" value={search} onChange={(event) => { setSearch(event.target.value); setPage(1); }} placeholder={t("finance.search.placeholder")} className="h-11 w-full rounded-xl border border-slate-200 bg-slate-50 pl-10 pr-4 text-sm text-slate-950 outline-none transition placeholder:text-slate-400 focus:border-orange-300 focus:bg-white focus:ring-4 focus:ring-orange-100" /></label>
-            <FilterSelect label={t("finance.filters.type")} value={type} options={[{ value: "INCOME", label: "Receita" }, { value: "EXPENSE", label: "Despesa" }]} onChange={(value) => { setType(value); setPage(1); }} />
-            <FilterSelect label={t("finance.filters.status")} value={status} options={[{ value: "PAID", label: "Pago" }, { value: "PARTIALLY_PAID", label: "Pago parcialmente" }, { value: "PENDING", label: "Pendente" }, { value: "OVERDUE", label: "Vencido" }, { value: "CANCELLED", label: "Cancelado" }]} onChange={(value) => { setStatus(value); setPage(1); }} />
-          </div>
-        </div>
 
         {errorMessage && entries.length > 0 && <div role="alert" className="mt-4 flex items-center justify-between rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-xs font-semibold text-red-700"><span>{errorMessage}</span><button type="button" onClick={() => void loadEntries()} className="font-bold underline">{t("finance.actions.retry")}</button></div>}
-        <div className="mt-4 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+        <div className="mt-3 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+          <FilterBar>
+            <label className="relative"><span className="sr-only">Buscar lançamentos</span><Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-slate-400" /><input type="search" value={search} onChange={(event) => { setSearch(event.target.value); setPage(1); }} placeholder={t("finance.search.placeholder")} className={filterInputClassName} /></label>
+            <FilterSelect label={t("finance.filters.type")} value={type} options={[{ value: "INCOME", label: "Receita" }, { value: "EXPENSE", label: "Despesa" }]} onChange={(value) => { setType(value); setPage(1); }} />
+            <FilterSelect label={t("finance.filters.status")} value={status} options={[{ value: "PAID", label: "Pago" }, { value: "PARTIALLY_PAID", label: "Pago parcialmente" }, { value: "PENDING", label: "Pendente" }, { value: "OVERDUE", label: "Vencido" }, { value: "CANCELLED", label: "Cancelado" }]} onChange={(value) => { setStatus(value); setPage(1); }} />
+          </FilterBar>
           {loading ? <div className="flex min-h-72 items-center justify-center text-xs font-semibold text-slate-500"><LoaderCircle className="mr-2 size-5 animate-spin text-orange-600" />{t("finance.loading")}</div> : errorMessage && entries.length === 0 ? <div className="flex min-h-72 flex-col items-center justify-center p-8 text-center"><AlertTriangle className="size-6 text-red-500" /><p className="mt-3 text-xs text-slate-500">{errorMessage}</p><button type="button" onClick={() => void loadEntries()} className="mt-4 inline-flex h-10 items-center gap-2 rounded-xl border px-4 text-xs font-bold text-orange-600"><RefreshCw className="size-3.5" />{t("finance.actions.retry")}</button></div> : visibleEntries.length ? <><div className="overflow-x-auto"><table className="w-full min-w-[980px] border-collapse text-left"><thead className="border-b border-slate-200 bg-slate-50 text-[10px] font-bold uppercase tracking-[0.12em] text-slate-500"><tr><th className="px-5 py-3">{t("finance.table.entry")}</th><th className="px-4 py-3">Categoria</th><th className="px-4 py-3">{t("finance.table.due")}</th><th className="px-4 py-3">{t("finance.form.fields.account")}</th><th className="px-4 py-3">{t("finance.table.amount")}</th><th className="px-4 py-3">Status</th><th className="w-16 px-4 py-3 text-center">{t("finance.table.actions")}</th></tr></thead><tbody className="divide-y divide-slate-100">
             {visibleEntries.map((entry) => { const statusStyle = getStatusStyle(entry.displayStatus); const StatusIcon = statusStyle.icon; return <tr key={entry.id} className="transition hover:bg-slate-50"><td className="px-5 py-3.5"><div className="flex items-center gap-3"><div className={`flex size-9 shrink-0 items-center justify-center rounded-xl ${entry.type === "INCOME" ? "bg-green-50 text-green-600" : "bg-red-50 text-red-600"}`}>{entry.type === "INCOME" ? <ArrowUpRight className="size-4" /> : <ArrowDownRight className="size-4" />}</div><div className="min-w-0"><p className="max-w-64 truncate text-xs font-bold text-slate-800">{entry.description}{entry.reversed && " (revertido)"}</p><p className="mt-1 text-[10px] text-slate-400">{entry.code} · {entry.contact || t("finance.noContact")}</p></div></div></td><td className="px-4 py-3.5 text-xs text-slate-600">{entry.category}</td><td className="px-4 py-3.5 text-xs text-slate-600">{formatDate(entry.dueDate)}</td><td className="px-4 py-3.5 text-xs text-slate-600">{entry.account}</td><td className={`px-4 py-3.5 text-xs font-black ${entry.type === "INCOME" ? "text-green-600" : "text-red-600"}`}>{entry.type === "INCOME" ? "+" : "-"} {formatCurrency(entry.amount, locale)}</td><td className="px-4 py-3.5"><span className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[10px] font-bold ${statusStyle.className}`}><StatusIcon className="size-3" />{financialStatusLabels[entry.displayStatus]}</span></td><td className="px-4 py-3.5 text-center"><details className="relative inline-block text-left"><summary aria-label={`Ações do lançamento ${entry.code}`} className="flex size-8 cursor-pointer list-none items-center justify-center rounded-lg text-slate-400 hover:bg-slate-100"><MoreHorizontal className="size-4" /></summary><div className="absolute right-0 z-20 mt-1 w-44 rounded-xl border border-slate-200 bg-white p-1.5 text-left shadow-xl"><button type="button" onClick={() => setSelectedEntry(entry)} className="flex h-9 w-full items-center gap-2 rounded-lg px-2.5 text-xs font-semibold text-slate-600 hover:bg-slate-50"><Eye className="size-3.5" />{t("finance.actions.view")}</button>{entry.outstandingAmount > 0 && entry.status !== "CANCELLED" && !entry.reversed && <button type="button" onClick={() => setEntryToPay(entry)} className="flex h-9 w-full items-center gap-2 rounded-lg px-2.5 text-xs font-semibold text-green-600 hover:bg-green-50"><CheckCircle2 className="size-3.5" />{t("finance.actions.registerPayment")}</button>}</div></details></td></tr>; })}
           </tbody></table></div><div className="flex flex-col gap-3 border-t border-slate-200 px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-5"><p className="text-[11px] text-slate-500">Mostrando {visibleEntries.length} de {filteredEntries.length} lançamento(s)</p><div className="flex items-center gap-2"><PageButton label="Página anterior" disabled={currentPage === 1} onClick={() => setPage((current) => Math.max(1, current - 1))}><ChevronLeft className="size-4" /></PageButton><span className="min-w-20 text-center text-[11px] font-semibold text-slate-600">Página {currentPage} de {totalPages}</span><PageButton label="Próxima página" disabled={currentPage === totalPages} onClick={() => setPage((current) => Math.min(totalPages, current + 1))}><ChevronRight className="size-4" /></PageButton></div></div></> : <div className="flex min-h-72 flex-col items-center justify-center p-8 text-center"><ReceiptText className="size-6 text-slate-300" /><h2 className="mt-3 text-sm font-bold text-slate-900">{t("finance.empty.entries")}</h2><button type="button" onClick={clearFilters} className="mt-4 h-10 rounded-xl border border-slate-200 px-4 text-xs font-bold text-orange-600 hover:bg-orange-50">{t("finance.actions.clearFilters")}</button></div>}
