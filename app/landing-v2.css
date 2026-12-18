@@ -455,3 +455,44 @@
   .lp2-closing__mascot { width:170px; }
   .lp2-header__cta { min-height:56px; font-size:.95rem; }
 }
+
+/* Vídeo de apresentação (onboarding v4) em destaque no início da landing */
+.lp2-video { padding: 26px 0 92px; }
+.lp2-video__panel { position: relative; overflow: hidden; border-radius: 28px; padding: clamp(30px, 4.5vw, 58px); color: #f2f5ec; background: radial-gradient(820px 420px at 88% -12%, #f89e0940, transparent 62%), radial-gradient(640px 420px at -8% 112%, #29463b8c, transparent 60%), linear-gradient(145deg, #14201a, #101310 58%, #1a1c19); box-shadow: 0 38px 84px #10110f30; }
+.lp2-video__heading { display: grid; grid-template-columns: 1.05fr .95fr; gap: 34px 64px; align-items: end; margin-bottom: 34px; }
+.lp2-video__tag { display: inline-flex; align-items: center; gap: 8px; color: #f7ba4a; }
+.lp2-video__tag svg { width: 14px; height: 14px; }
+.lp2-video h2 { margin-top: 14px; max-width: 560px; }
+.lp2-video__intro p { color: #c9d6bf; font-size: 1rem; line-height: 1.75; }
+.lp2-video__intro .lp2-actions { margin-top: 22px; }
+.lp2-video__plans-link { color: #ffd98a; }
+.lp2-video__figure { margin: 0; }
+.lp2-video__frame { overflow: hidden; border: 1px solid #ffffff2e; border-radius: 18px; background: #000; box-shadow: 0 34px 76px #00000073, 0 0 0 1px #f89e0926; }
+.lp2-video__chrome { display: flex; align-items: center; gap: 6px; min-height: 38px; padding: 8px 16px; background: #171a17; border-bottom: 1px solid #ffffff1f; color: #aeb8a5; font-size: .66rem; letter-spacing: .08em; }
+.lp2-video__chrome > span { width: 8px; height: 8px; border-radius: 50%; background: #3c433a; }
+.lp2-video__chrome > span:first-child { background: #f89e09; }
+.lp2-video__chrome b { margin-left: 10px; font-weight: 650; }
+.lp2-video__chrome em { margin-left: auto; font-style: normal; color: #f7ba4a; white-space: nowrap; }
+.lp2-video__player { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; background: #0c0f0c; }
+.lp2-video__player:focus-visible { outline: 3px solid #f89e09; outline-offset: -3px; }
+.lp2-video__caption { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 26px; margin-top: 22px; color: #c9d6bf; font-size: .86rem; line-height: 1.65; }
+.lp2-video__trial { display: inline-flex; align-items: center; gap: 8px; color: #fff; font-weight: 700; }
+.lp2-video__trial svg { flex-shrink: 0; color: #f7ba4a; }
+/* No tema de Natal o painel sobe e encosta no hero, como o print fazia */
+.lp2-christmas .lp2-video { position: relative; z-index: 3; margin-top: -64px; padding-top: 0; }
+@media (max-width: 1023px) {
+  .lp2-video__heading { grid-template-columns: 1fr; gap: 20px; align-items: start; }
+  .lp2-video__intro { max-width: 640px; }
+}
+@media (max-width: 767px) {
+  .lp2-video { padding: 8px 0 64px; }
+  .lp2-video__panel { border-radius: 20px; padding: 26px 18px 24px; }
+  .lp2-video__heading { margin-bottom: 24px; }
+  .lp2-video__intro p { font-size: .94rem; }
+  .lp2-video__intro .lp2-actions { gap: 12px 18px; }
+  .lp2-video__frame { border-radius: 13px; }
+  .lp2-video__chrome { min-height: 32px; padding-inline: 12px; font-size: .58rem; }
+  .lp2-video__chrome b { display: none; }
+  .lp2-video__caption { flex-direction: column; align-items: flex-start; gap: 8px; margin-top: 18px; font-size: .8rem; }
+  .lp2-christmas .lp2-video { margin-top: -40px; }
+}

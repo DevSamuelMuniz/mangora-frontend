@@ -48,3 +48,7 @@ next-env.d.ts
 # Browser verification artifacts
 /playwright-report/
 /test-results/
+
+# vídeo de onboarding da landing: gerado no build a partir de assets/marketing/*.base64
+/public/videos/mangora-onboarding-v4.mp4
+/public/videos/mangora-onboarding-v4-poster.jpg
