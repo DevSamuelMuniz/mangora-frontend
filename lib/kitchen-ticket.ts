@@ -1,4 +1,4 @@
-import { compositionLines } from "@/lib/pizza-builder";
+import { itemCompositionLines } from "@/lib/item-builder";
 import type { FulfillmentMethod, Order } from "@/types/order";
 import type { Sale } from "@/types/sale";
 import type { KitchenPrintFormat } from "@/types/settings";
@@ -89,7 +89,7 @@ type TicketItemSource = {
 function ticketItems(items: TicketItemSource[]): KitchenTicketItem[] {
   return items.map((item) => ({
     title: `${item.quantity}× ${item.productName}`,
-    details: item.composition ? compositionLines(item.composition) : [],
+    details: item.composition ? itemCompositionLines(item.composition) : [],
   }));
 }
 

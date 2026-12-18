@@ -5,7 +5,7 @@ import { useApiQuery } from "@/lib/hooks/useApiQuery";
 import type { PaymentMethod, Sale } from "@/types/sale";
 import type { Customer } from "@/types/customer";
 import type { Product } from "@/types/product";
-import type { PizzaCompositionInput } from "@/types/pizza-builder";
+import type { ItemCompositionInput } from "@/types/item-builder";
 import { customersQueryKey, saleOptionsQueryKey } from "@/features/customers/hooks/useCustomers";
 import { financialQueryKey } from "@/features/financial/hooks/useFinancialEntries";
 import { productsQueryKey } from "@/features/products/hooks/useProducts";
@@ -61,7 +61,7 @@ export type CreateSaleInput = {
     payments?: { method: PaymentMethod; amount: number }[];
     dueDate?: string;
     discount: number;
-    items: { productId: string; quantity: number; composition?: PizzaCompositionInput }[];
+    items: { productId: string; quantity: number; composition?: ItemCompositionInput }[];
 };
 
 export function useCreateSale() {

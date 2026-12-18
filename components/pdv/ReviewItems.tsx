@@ -7,7 +7,7 @@ import { useT } from "@/i18n/provider";
 
 
 import type { CartItem } from "./CartPanel";
-import { compositionLines } from "@/lib/pizza-builder";
+import { itemCompositionLines } from "@/lib/item-builder";
 
 type ReviewItemsProps = {
     cart: CartItem[];
@@ -37,7 +37,7 @@ export default function ReviewItems({ cart, subtotal, discount, total, onBack, o
                     <div key={item.key} className="flex items-center justify-between gap-3 rounded-xl bg-pdv-line px-4 py-3">
                         <div className="min-w-0">
                             <p className="truncate font-[family-name:var(--font-bricolage)] text-sm font-bold text-pdv-fg">{item.displayName ?? item.product.name}</p>
-                            {item.composition ? compositionLines(item.composition).map((line) => (
+                            {item.composition ? itemCompositionLines(item.composition).map((line) => (
                                 <p key={line} className="truncate text-[11px] text-pdv-fg/60">{line}</p>
                             )) : (
                                 <p className="font-mono text-[10px] text-pdv-fg/50">{item.product.sku ?? "—"}</p>

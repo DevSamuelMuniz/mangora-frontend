@@ -1,5 +1,5 @@
 import type { FulfillmentMethod, OrderChannel } from "@/types/order";
-import type { PizzaCompositionSnapshot } from "@/types/pizza-builder";
+import type { ItemCompositionSnapshot } from "@/types/item-builder";
 import type { PaymentMethod } from "@/types/sale";
 
 /**
@@ -77,7 +77,7 @@ export type PosChargeItem = {
     quantity: number;
     unitPrice: number;
     subtotal: number;
-    composition: PizzaCompositionSnapshot | null;
+    composition: ItemCompositionSnapshot | null;
 };
 
 export type PosSettlementKind = "PAYMENT" | "REVERSAL";

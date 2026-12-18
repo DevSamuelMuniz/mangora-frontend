@@ -29,6 +29,7 @@ export type PizzaCatalog = {
 
 /** O que o PDV envia: só escolhas. Preço é calculado e congelado no servidor. */
 export type PizzaCompositionInput = {
+  kind?: "PIZZA";
   sizeId: string;
   flavorIds: string[];
   crustId?: string;

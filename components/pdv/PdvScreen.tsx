@@ -33,6 +33,7 @@ import { usePosCharges, type PosChargesFilter } from "@/features/pos-settlements
 import type { PosCharge } from "@/types/pos-settlement";
 import NewCustomerModal from "./NewCustomerModal";
 import PizzaBuilderModal from "./PizzaBuilderModal";
+import ItemBuilderModal from "./ItemBuilderModal";
 import { normalizeSegment, resolveModules } from "@/lib/segments";
 import {
     emptyPizzaSelection,
@@ -44,6 +45,18 @@ import {
     type PizzaSelection,
 } from "@/lib/pizza-builder";
 import { usePizzaCatalog } from "@/features/pizza-builder/hooks/usePizzaBuilder";
+import { useItemBuilderCatalog } from "@/features/item-builder/hooks/useItemBuilder";
+import {
+    builderKindOf,
+    emptyOptionSelection,
+    isOptionBuilderKind,
+    localOptionSnapshot,
+    optionDisplayName,
+    optionSelectionFromInput,
+    optionSelectionToInput,
+    type OptionSelection,
+} from "@/lib/item-builder";
+import type { OptionBuilderKind } from "@/types/item-builder";
 import { useCreateOrder } from "@/features/orders/hooks/useOrders";
 import { useTables } from "@/features/tables/hooks/useTables";
 import { destinationForFulfillment, tableDisplayName, ticketFromOrder, ticketFromSale } from "@/lib/kitchen-ticket";
@@ -100,9 +113,16 @@ export default function PdvScreen({ session }: { session: AuthSession }) {
     const selectedTable = (tables ?? []).find((table) => table.id === selectedTableId) ?? null;
     const tableMode = tablesEnabled && serviceMode === "TABLE";
     const { data: pizzaCatalog, isError: pizzaCatalogError, refetch: refetchPizzaCatalog } = usePizzaCatalog(pizzaBuilderEnabled);
+    const { data: itemCatalog, isError: itemCatalogError, refetch: refetchItemCatalog } = useItemBuilderCatalog(pizzaBuilderEnabled);
     const [builder, setBuilder] = useState<{
         product: Product;
         initial: PizzaSelection;
+        editKey?: string;
+    } | null>(null);
+    const [optionBuilder, setOptionBuilder] = useState<{
+        product: Product;
+        kind: OptionBuilderKind;
+        initial: OptionSelection;
         editKey?: string;
     } | null>(null);
 
@@ -234,7 +254,7 @@ export default function PdvScreen({ session }: { session: AuthSession }) {
         () =>
             new Set(
                 products
-                    .filter((product) => isPizzaBuilderProduct(product, segment, modules))
+                    .filter((product) => builderKindOf(product, segment, modules) !== null)
                     .map((product) => product.id),
             ),
         [products, segment, modules],
@@ -269,7 +289,22 @@ export default function PdvScreen({ session }: { session: AuthSession }) {
     }, [customers, quickCustomers]);
 
     function addProduct(product: Product) {
-        // Pizza abre o montador; bebida/produto comum entra direto, como sempre.
+        // Item montado abre o montador do seu tipo (pizza, hambúrguer,
+        // sushi, almoço, genérico); produto comum entra direto, como sempre.
+        const kind = builderKindOf(product, segment, modules);
+        if (kind && isOptionBuilderKind(kind)) {
+            if (!itemCatalog) {
+                if (itemCatalogError) {
+                    toast.error("Não foi possível carregar o montador. Tentando de novo…");
+                    void refetchItemCatalog();
+                } else {
+                    toast.error("Carregando o montador… tente de novo em instantes.");
+                }
+                return;
+            }
+            setOptionBuilder({ product, kind, initial: emptyOptionSelection() });
+            return;
+        }
         if (isPizzaBuilderProduct(product, segment, modules)) {
             if (!pizzaCatalog) {
                 if (pizzaCatalogError) {
@@ -315,9 +350,42 @@ export default function PdvScreen({ session }: { session: AuthSession }) {
         keepScanFocus();
     }
 
+    function confirmOptionBuilder(selection: OptionSelection) {
+        if (!optionBuilder || !itemCatalog) return;
+        const catalog = itemCatalog.kinds[optionBuilder.kind];
+        const snapshot = localOptionSnapshot(optionBuilder.kind, catalog, optionBuilder.product.price, selection);
+        if (!snapshot) return toast.error("Complete as escolhas obrigatórias do montador.");
+        const line: CartItem = {
+            key: optionBuilder.editKey ?? `item-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+            product: optionBuilder.product,
+            quantity: selection.quantity,
+            unitPrice: snapshot.pricing.unitPrice,
+            displayName: optionDisplayName(optionBuilder.product.name, snapshot),
+            composition: snapshot,
+            compositionInput: optionSelectionToInput(optionBuilder.kind, selection),
+        };
+        setCart((current) =>
+            optionBuilder.editKey
+                ? current.map((item) => (item.key === optionBuilder.editKey ? line : item))
+                : [...current, line],
+        );
+        setOptionBuilder(null);
+        keepScanFocus();
+    }
+
     function editCartItem(key: string) {
         const item = cart.find((entry) => entry.key === key);
-        if (!item?.compositionInput || !pizzaCatalog) return;
+        if (!item?.compositionInput) return;
+        if ("selections" in item.compositionInput && isOptionBuilderKind(item.compositionInput.kind)) {
+            setOptionBuilder({
+                product: item.product,
+                kind: item.compositionInput.kind,
+                initial: optionSelectionFromInput(item.compositionInput, item.quantity),
+                editKey: key,
+            });
+            return;
+        }
+        if (!pizzaCatalog || !("sizeId" in item.compositionInput)) return;
         setBuilder({
             product: item.product,
             initial: selectionFromInput(item.compositionInput, item.quantity),
@@ -709,6 +777,17 @@ export default function PdvScreen({ session }: { session: AuthSession }) {
                 )}
             </div>
 
+            {optionBuilder && itemCatalog && (
+                <ItemBuilderModal
+                    productName={optionBuilder.product.name}
+                    basePrice={optionBuilder.product.price}
+                    kind={optionBuilder.kind}
+                    catalog={itemCatalog.kinds[optionBuilder.kind]}
+                    initial={optionBuilder.initial}
+                    onConfirm={confirmOptionBuilder}
+                    onClose={() => setOptionBuilder(null)}
+                />
+            )}
             {builder && pizzaCatalog && (
                 <PizzaBuilderModal
                     productName={builder.product.name}
