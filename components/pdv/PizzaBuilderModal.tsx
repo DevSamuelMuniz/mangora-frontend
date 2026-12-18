@@ -126,7 +126,7 @@ export default function PizzaBuilderModal({
           {catalogEmpty ? (
             <p className="rounded-2xl bg-pdv-field p-4 text-sm text-pdv-fg/80">
               O cardápio do montador ainda está vazio. Cadastre tamanhos e sabores em
-              Produtos → Montador de pizza para vender pizza montada.
+              Cardápio → Montador → Pizza para vender pizza montada.
             </p>
           ) : (
             <>

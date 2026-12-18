@@ -16,7 +16,7 @@ import {
 import { useFormatters, useT } from "@/i18n/provider";
 import { parseCurrency } from "@/lib/format";
 import { IdempotencyAttempt, roundMoney, settlementMath } from "@/lib/pdv-open-accounts";
-import { compositionLines } from "@/lib/pizza-builder";
+import { itemCompositionLines } from "@/lib/item-builder";
 import type { PaymentMethod } from "@/types/sale";
 import type { PosCharge, PosSettlement } from "@/types/pos-settlement";
 import { useToast } from "@/components/ui/toast";
@@ -437,7 +437,7 @@ export default function SettleDialog({
                                             {item.quantity}× {item.productName}
                                         </span>
                                         {item.composition &&
-                                            compositionLines(item.composition).map((line) => (
+                                            itemCompositionLines(item.composition).map((line) => (
                                                 <span
                                                     key={line}
                                                     className="block truncate text-[11px] font-medium text-pdv-fg/50"

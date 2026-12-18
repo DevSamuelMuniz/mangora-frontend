@@ -1,4 +1,4 @@
-import { compositionLines } from "@/lib/pizza-builder";
+import { itemCompositionLines } from "@/lib/item-builder";
 import type { Order, OrderStatus } from "@/types/order";
 
 /**
@@ -45,7 +45,7 @@ export function isKitchenLate(order: Order, now: Date): boolean {
 export function kitchenItemLines(order: Order): string[][] {
   return order.items.map((item) => {
     const lines = [`${item.quantity}× ${item.productName}`];
-    if (item.composition) lines.push(...compositionLines(item.composition));
+    if (item.composition) lines.push(...itemCompositionLines(item.composition));
     return lines;
   });
 }

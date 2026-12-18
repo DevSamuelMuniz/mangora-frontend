@@ -6,6 +6,7 @@ import { Barcode, Flame, LoaderCircle, Minus, Plus } from "lucide-react";
 import { useT } from "@/i18n/provider";
 
 import type { Product } from "@/types/product";
+import { BUILDER_KIND_META } from "@/lib/item-builder";
 
 type ProductGridProps = {
     products: Product[];
@@ -13,7 +14,7 @@ type ProductGridProps = {
     favorites?: Product[];
     loading: boolean;
     cartCounts: Record<string, number>;
-    /** Produtos que abrem o montador (pizza) em vez de entrar direto. */
+    /** Produtos que abrem o montador (qualquer tipo) em vez de entrar direto. */
     builderProductIds?: Set<string>;
     onAdd: (product: Product) => void;
     onChangeQuantity: (productId: string, delta: number) => void;
@@ -75,7 +76,7 @@ export default function ProductGrid({ products, favorites = [], loading, cartCou
                         <span className="font-mono text-[10px] uppercase tracking-wider text-pdv-fg/40">{product.sku ?? "—"}</span>
                         <span className="mt-auto flex flex-wrap items-end justify-between gap-1.5 pt-1">
                             <strong className="font-[family-name:var(--font-bricolage)] text-2xl font-black leading-none text-pdv-gold">
-                                {isBuilder ? "Montar" : formatCurrency(product.price)}
+                                {isBuilder && product.builderKind === "PIZZA" ? "Montar" : isBuilder ? `a partir de ${formatCurrency(product.price)}` : formatCurrency(product.price)}
                             </strong>
                             <span className={`rounded-full px-2 py-0.5 font-mono text-[10px] font-bold ${product.trackStock && available <= product.minimumStock ? "bg-pdv-warn/15 text-pdv-warn" : "bg-pdv-line text-pdv-fg/50"}`}>
                                 {product.trackStock ? t("pdv.grid.available", { count: available }) : t("pdv.grid.service")}
@@ -90,7 +91,7 @@ export default function ProductGrid({ products, favorites = [], loading, cartCou
                         onClick={() => onAdd(product)}
                         className="flex h-11 items-center justify-center gap-1.5 bg-orange text-xs font-black text-white transition hover:brightness-110"
                     >
-                        <Plus className="size-4" /> Montar pizza{inCart > 0 ? ` (${inCart} no carrinho)` : ""}
+                        <Plus className="size-4" /> Montar{product.builderKind ? ` ${BUILDER_KIND_META[product.builderKind].short.toLocaleLowerCase("pt-BR")}` : ""}{inCart > 0 ? ` (${inCart} no carrinho)` : ""}
                     </button>
                 ) : inCart > 0 ? (
                     <div className="flex items-center justify-between gap-2 bg-pdv-field px-3 py-2">

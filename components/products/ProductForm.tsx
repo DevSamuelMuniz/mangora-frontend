@@ -23,6 +23,8 @@ import {
 } from "@/features/products/product-image";
 import { useCompanySettings } from "@/features/settings/hooks/useSettings";
 import { normalizeSegment, resolveModules } from "@/lib/segments";
+import { BUILDER_KINDS, BUILDER_KIND_META } from "@/lib/item-builder";
+import type { BuilderKind } from "@/types/item-builder";
 
 export default function ProductForm({ productId }: { productId?: string }) {
   const t = useT();
@@ -129,7 +131,9 @@ export default function ProductForm({ productId }: { productId?: string }) {
       active: formData.get("status") === "active",
       sellableInPos: formData.get("sellableInPos") === "on",
       ...(pizzaBuilderEnabled && {
-        builderKind: formData.get("builderKind") === "on" ? ("PIZZA" as const) : null,
+        builderKind: (BUILDER_KINDS as string[]).includes(String(formData.get("builderKind")))
+          ? (String(formData.get("builderKind")) as BuilderKind)
+          : null,
       }),
       barcode: optional("barcode"),
       description: optional("description"),
@@ -324,21 +328,29 @@ export default function ProductForm({ productId }: { productId?: string }) {
 
         {pizzaBuilderEnabled && (
           <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
-            <label className="flex cursor-pointer items-center justify-between gap-4">
-              <span>
-                <span className="block text-sm font-bold text-slate-950">Pizza montada (abre o montador no PDV)</span>
-                <span className="mt-0.5 block text-[11px] leading-4 text-slate-500">
-                  No caixa, tocar neste produto abre tamanho, sabor(es) inteira/meio a meio, borda,
-                  adicionais e observações. O preço da venda vem do cardápio do montador
-                  (Produtos → Montador de pizza), não do preço acima, e não baixa estoque.
-                </span>
-              </span>
-              <span className="relative shrink-0">
-                <input type="checkbox" name="builderKind" defaultChecked={product?.builderKind === "PIZZA"} className="peer sr-only" />
-                <span className="block h-7 w-12 rounded-full bg-slate-200 peer-checked:bg-orange-600" />
-                <span className="absolute left-1 top-1 size-5 rounded-full bg-white shadow-sm transition peer-checked:translate-x-5" />
-              </span>
+            <label htmlFor="builderKind" className="block text-sm font-bold text-slate-950">
+              Montador no PDV
             </label>
+            <p className="mt-0.5 text-[11px] leading-4 text-slate-500">
+              Se este item é montado na hora, escolha o tipo: no caixa, tocar nele abre o
+              montador em vez de entrar direto. Pizza cobra pelo cardápio do montador
+              (tamanho/sabor/borda); hambúrguer, sushi, almoço e genérico cobram o preço
+              base acima mais os acréscimos das opções. Item montado não baixa estoque.
+              Configure os grupos em Cardápio → Montador.
+            </p>
+            <select
+              id="builderKind"
+              name="builderKind"
+              defaultValue={product?.builderKind ?? ""}
+              className="mt-3 h-11 w-full rounded-xl border border-slate-200 bg-white px-3.5 text-sm font-semibold text-slate-950 outline-none transition focus:border-orange-400 focus:ring-4 focus:ring-orange-100"
+            >
+              <option value="">Sem montador — entra direto no caixa</option>
+              {BUILDER_KINDS.map((kind) => (
+                <option key={kind} value={kind}>
+                  {BUILDER_KIND_META[kind].label} — {BUILDER_KIND_META[kind].hint}
+                </option>
+              ))}
+            </select>
           </div>
         )}
 

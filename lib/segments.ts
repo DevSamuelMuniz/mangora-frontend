@@ -62,7 +62,7 @@ export const MODULE_LABELS: Record<ModuleKey, { label: string; hint: string }> =
   labels: { label: "Etiquetas e código de barras", hint: "Impressão de etiquetas" },
   employees: { label: "Funcionários", hint: "Equipe e permissões de acesso" },
   reports: { label: "Relatórios", hint: "Relatórios de vendas e operação" },
-  pizzaBuilder: { label: "Montador de pizza", hint: "Tamanho, meio a meio, borda e adicionais no PDV" },
+  pizzaBuilder: { label: "Montador de itens", hint: "Pizza, hambúrguer, sushi, almoço e genérico no PDV" },
   kitchen: { label: "Cozinha / KDS", hint: "Fila de preparo e comanda de cozinha" },
   tables: { label: "Mesas", hint: "Mesas do salão e conta por mesa" },
   scheduledOrders: { label: "Encomendas / pedidos programados", hint: "Agenda de encomendas com data, sinal, restante e comanda" },

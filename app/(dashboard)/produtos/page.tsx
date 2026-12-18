@@ -2,7 +2,6 @@ import { getTranslator } from "@/i18n/server";
 import type { Metadata } from "next";
 
 import ProductCatalog from "@/components/products/ProductCatalog";
-import PizzaCatalogSettings from "@/components/pizza-builder/PizzaCatalogSettings";
 import ProductForm from "@/components/products/ProductForm";
 import WorkspaceModal from "@/components/ui/WorkspaceModal";
 
@@ -14,9 +13,27 @@ export async function generateMetadata(): Promise<Metadata> {
   };
 }
 
-export default async function ProductsPage({ searchParams }: { searchParams: Promise<{ acao?: string; id?: string }> }) {
+export default async function ProductsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ acao?: string; id?: string; aba?: string; tipo?: string }>;
+}) {
   const { t } = await getTranslator();
-  const { acao, id } = await searchParams;
+  const { acao, id, aba, tipo } = await searchParams;
   const editing = acao === "editar" && Boolean(id);
-  return <><ProductCatalog /><PizzaCatalogSettings />{(acao === "novo" || editing) && <WorkspaceModal closeHref="/produtos" label={editing ? t("workspace.modal.editProduct") : t("workspace.modal.newProduct")}><ProductForm productId={editing ? id : undefined} /></WorkspaceModal>}</>;
+  // Cardápio único: itens e montador são abas da mesma tela
+  // (?aba=montador&tipo=BURGER), não blocos empilhados.
+  return (
+    <>
+      <ProductCatalog aba={aba} tipo={tipo} />
+      {(acao === "novo" || editing) && (
+        <WorkspaceModal
+          closeHref="/produtos"
+          label={editing ? t("workspace.modal.editProduct") : t("workspace.modal.newProduct")}
+        >
+          <ProductForm productId={editing ? id : undefined} />
+        </WorkspaceModal>
+      )}
+    </>
+  );
 }

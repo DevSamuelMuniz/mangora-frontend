@@ -22,7 +22,7 @@ import type { HalfPriceRule, PizzaSizePrice } from "@/types/pizza-builder";
  * tamanho, adicionais e observações rápidas). Só aparece para restaurante
  * com o módulo ligado; mercado e demais segmentos não veem nada disto.
  */
-export default function PizzaCatalogSettings() {
+export default function PizzaCatalogSettings({ embedded = false }: { embedded?: boolean } = {}) {
   const { data: company } = useCompanySettings();
   const segment = normalizeSegment(company?.presetSegment ?? company?.segment);
   const modules = useMemo(
@@ -129,7 +129,7 @@ export default function PizzaCatalogSettings() {
   const toggleClass = "text-[11px] font-bold text-orange-600 hover:underline";
 
   return (
-    <section className="mx-auto mt-6 max-w-6xl rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5" aria-label="Montador de pizza">
+    <section className={embedded ? "p-4 sm:p-5" : "mx-auto mt-6 max-w-6xl rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5"} aria-label="Montador de pizza">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="flex items-center gap-3">
           <div className="flex size-9 items-center justify-center rounded-xl bg-orange-50 text-orange-600">
@@ -139,7 +139,7 @@ export default function PizzaCatalogSettings() {
             <h2 className="text-sm font-bold text-slate-950">Montador de pizza</h2>
             <p className="mt-0.5 text-[11px] text-slate-500">
               Tamanhos, sabores, bordas, adicionais e observações que o PDV usa para montar a pizza.
-              Marque o produto como “pizza montada” no cadastro dele para abrir o montador no caixa.
+              Marque o produto como tipo “Pizza” no cadastro dele para abrir este montador no caixa.
             </p>
           </div>
         </div>

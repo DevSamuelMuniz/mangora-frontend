@@ -7,12 +7,12 @@ import { useT } from "@/i18n/provider";
 
 
 import type { Product } from "@/types/product";
-import type { PizzaCompositionInput, PizzaCompositionSnapshot } from "@/types/pizza-builder";
-import { compositionLines } from "@/lib/pizza-builder";
+import type { ItemCompositionInput, ItemCompositionSnapshot } from "@/types/item-builder";
+import { itemCompositionLines } from "@/lib/item-builder";
 
 /**
  * Linha do carrinho. Produto comum: chave = produto, preço do cadastro.
- * Pizza montada: chave própria por linha (duas pizzas coexistem), preço da
+ * Item montado: chave própria por linha (duas pizzas coexistem), preço da
  * composição e snapshot legível; editar reabre o montador preenchido.
  */
 export type CartItem = {
@@ -21,8 +21,8 @@ export type CartItem = {
     quantity: number;
     unitPrice: number;
     displayName?: string;
-    composition?: PizzaCompositionSnapshot;
-    compositionInput?: PizzaCompositionInput;
+    composition?: ItemCompositionSnapshot;
+    compositionInput?: ItemCompositionInput;
 };
 
 export type DiscountMode = "percent" | "amount";
@@ -68,7 +68,7 @@ export default function CartPanel({ cart, subtotal, discountValue, maxDiscount, 
                                 <p className="truncate text-xs font-bold text-ink">{item.displayName ?? item.product.name}</p>
                                 {item.composition && (
                                     <ul className="mt-0.5 space-y-0.5">
-                                        {compositionLines(item.composition).map((line) => (
+                                        {itemCompositionLines(item.composition).map((line) => (
                                             <li key={line} className="truncate text-[11px] text-ink/60">{line}</li>
                                         ))}
                                     </ul>
