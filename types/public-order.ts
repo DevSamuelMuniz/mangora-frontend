@@ -51,6 +51,7 @@ export type PublicOrderQuestion = {
   required: boolean;
   options: string[];
   helpText: string | null;
+  showWhen?: { questionId: string; values: string[] };
   appliesTo: PublicOrderQuestionScope;
 };
 export type PublicOrderQuestionAnswer = string | number | boolean | string[] | null;
@@ -74,6 +75,9 @@ export type PublicOrderConfig = {
   /** null/default: all eligible catalog items; []: none; ids are enforced by API. */
   visibleItemIds?: string[] | null;
   questions?: PublicOrderQuestion[];
+  cakeDetailItemIds?: string[] | null;
+  scheduleMode?: "AUTO" | "OPTIONAL" | "REQUIRED" | "HIDDEN";
+  fulfillmentOptions?: PublicOrderFulfillment[] | null;
 };
 
 export type PublicOrderConfigItemOption = PublicOrderItemOption & {

@@ -434,6 +434,9 @@ export function normalizePublicStore(raw: unknown): PublicStorePageData | null {
     enabled: configRaw.enabled !== false,
     publicLocationAddress: asString(configRaw.publicLocationAddress),
     questions: normalizePublicQuestions(configRaw.questions),
+    cakeDetailItemIds: Array.isArray(configRaw.cakeDetailItemIds)?configRaw.cakeDetailItemIds.filter((id):id is string=>typeof id==="string"):null,
+    scheduleMode: configRaw.scheduleMode === "OPTIONAL" || configRaw.scheduleMode === "REQUIRED" || configRaw.scheduleMode === "HIDDEN"?configRaw.scheduleMode:"AUTO",
+    fulfillmentOptions: Array.isArray(configRaw.fulfillmentOptions)?configRaw.fulfillmentOptions.filter((mode):mode is "DELIVERY"|"PICKUP"|"ON_SITE"=>["DELIVERY","PICKUP","ON_SITE"].includes(String(mode))):null,
     welcomeMessage: asString(configRaw.welcomeMessage) ?? asString(storeRaw.description),
     depositPercent:
       configRaw.depositPercent == null ? null : asNumber(configRaw.depositPercent),

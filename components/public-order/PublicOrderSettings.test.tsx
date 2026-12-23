@@ -33,6 +33,19 @@ beforeEach(() => {
 afterEach(cleanup);
 
 describe("PublicOrderSettings", () => {
+  it("configura modelo específico, agenda e retirada com a barra fixa de salvamento",async()=>{
+    renderSettings();fireEvent.click(screen.getByRole("button",{name:"Configurar link"}));
+    const footer=screen.getByLabelText(publicOrder.builder.saveBar);
+    expect(footer.className).toContain("fixed");
+    fireEvent.change(screen.getByRole("combobox",{name:publicOrder.builder.templateLabel}),{target:{value:"SELECTED"}});
+    fireEvent.click(screen.getByRole("checkbox",{name:/Bolo de casamento/}));
+    fireEvent.change(screen.getByRole("combobox",{name:publicOrder.builder.scheduleLabel}),{target:{value:"OPTIONAL"}});
+    fireEvent.click(screen.getByRole("checkbox",{name:publicOrder.builder.fulfillmentAuto}));
+    fireEvent.click(screen.getByRole("checkbox",{name:publicOrder.details.delivery}));
+    expect(mocks.save).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button",{name:publicOrder.owner.save}));
+    await waitFor(()=>expect(mocks.save).toHaveBeenCalledWith(expect.objectContaining({publicOrderConfig:expect.objectContaining({cakeDetailItemIds:[productId],scheduleMode:"OPTIONAL",fulfillmentOptions:["PICKUP"]})})));
+  });
   it("persiste uma seleção autoritativa de itens da unidade e o modo orçamento por produto",async()=>{
     renderSettings();fireEvent.click(screen.getByRole("button",{name:"Configurar link"}));
     fireEvent.click(screen.getByRole("button",{name:publicOrder.builder.showSelected}));

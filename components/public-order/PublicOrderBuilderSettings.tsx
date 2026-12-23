@@ -6,8 +6,8 @@ import { useProducts } from "@/features/products/hooks/useProducts";
 import { useServices } from "@/features/services/hooks/useServices";
 import { useT } from "@/i18n/provider";
 import { CONFECTIONERY_EVENT_TYPES } from "@/lib/public-order";
-import { createQuoteRule, emptyQuestionScope, newPublicQuestion, QUESTION_TYPES, QUOTE_QUESTION_ID } from "@/lib/public-order-questions";
-import type { PublicOrderQuestion, PublicOrderQuestionScope, PublicOrderQuestionType } from "@/types/public-order";
+import { conditionOptions, createQuoteRule, emptyQuestionScope, newPublicQuestion, QUESTION_TYPES, QUOTE_QUESTION_ID } from "@/lib/public-order-questions";
+import type { PublicOrderConfig, PublicOrderFulfillment, PublicOrderQuestion, PublicOrderQuestionScope, PublicOrderQuestionType } from "@/types/public-order";
 
 const inputClass="h-11 w-full rounded-xl border border-slate-300 bg-white px-3 text-sm font-semibold text-slate-900 outline-none focus:border-orange-500 focus:ring-2 focus:ring-orange-100";
 const labelClass="block text-sm font-bold text-slate-700";
@@ -50,10 +50,13 @@ function ScopeEditor({ scope, onChange, items,label }: { scope: PublicOrderQuest
   </fieldset>;
 }
 
-export default function PublicOrderBuilderSettings({ visibleItemIds, questions, onVisibleChange, onQuestionsChange }: {
+export default function PublicOrderBuilderSettings({ visibleItemIds, questions, cakeDetailItemIds, scheduleMode, fulfillmentOptions, onVisibleChange, onQuestionsChange, onCakeDetailChange, onScheduleModeChange, onFulfillmentOptionsChange }: {
   visibleItemIds:string[]|null; questions:PublicOrderQuestion[]; onVisibleChange:(ids:string[]|null)=>void; onQuestionsChange:(questions:PublicOrderQuestion[])=>void;
+  cakeDetailItemIds:string[]|null; scheduleMode:NonNullable<PublicOrderConfig["scheduleMode"]>; fulfillmentOptions:PublicOrderFulfillment[]|null;
+  onCakeDetailChange:(ids:string[]|null)=>void; onScheduleModeChange:(mode:NonNullable<PublicOrderConfig["scheduleMode"]>)=>void; onFulfillmentOptionsChange:(options:PublicOrderFulfillment[]|null)=>void;
 }) {
   const t=useT();
+  const scheduleLabels={AUTO:t("publicOrder.builder.scheduleAUTO"),OPTIONAL:t("publicOrder.builder.scheduleOPTIONAL"),REQUIRED:t("publicOrder.builder.scheduleREQUIRED"),HIDDEN:t("publicOrder.builder.scheduleHIDDEN")};
   const products=useProducts();
   const services=useServices();
   const items:CatalogItem[]=[...(products.data??[]),...(services.data??[])].sort((a,b)=>a.category.localeCompare(b.category)||a.name.localeCompare(b.name));
@@ -73,6 +76,34 @@ export default function PublicOrderBuilderSettings({ visibleItemIds, questions, 
       {(products.isError||services.isError)&&<p role="alert" className="mt-3 text-sm font-bold text-red-700">{t("publicOrder.builder.loadError")}</p>}
       {visibleItemIds!==null&&<Choices bulk choices={visibleChoices} values={visibleItemIds} onChange={onVisibleChange} limit={500} groupLabel={t("publicOrder.builder.catalogTitle")}/>}
       {visibleItemIds!==null&&visibleItemIds.length===0&&<p className="mt-2 rounded-xl bg-amber-50 p-3 text-sm font-semibold text-amber-900">{t("publicOrder.builder.noneVisible")}</p>}
+    </section>
+    <section className="rounded-2xl border border-slate-200 bg-white p-4 sm:p-5" aria-labelledby="public-flow">
+      <h3 id="public-flow" className="text-base font-extrabold text-slate-950">{t("publicOrder.builder.flowTitle")}</h3>
+      <p className="mt-1 text-sm leading-5 text-slate-600">{t("publicOrder.builder.flowHint")}</p>
+      <label className={labelClass+" mt-4"}>{t("publicOrder.builder.templateLabel")}
+        <select className={inputClass+" mt-1"} value={cakeDetailItemIds===null?"AUTO":"SELECTED"} onChange={event=>onCakeDetailChange(event.target.value==="AUTO"?null:[])}>
+          <option value="AUTO">{t("publicOrder.builder.templateAuto")}</option>
+          <option value="SELECTED">{t("publicOrder.builder.templateSelected")}</option>
+        </select>
+      </label>
+      {cakeDetailItemIds!==null&&<>
+        <p className="mt-2 text-xs text-slate-600">{t("publicOrder.builder.templateHint")}</p>
+        <Choices choices={visibleChoices} values={cakeDetailItemIds} onChange={onCakeDetailChange} limit={500} groupLabel={t("publicOrder.builder.templateLabel")}/>
+      </>}
+      <label className={labelClass+" mt-4"}>{t("publicOrder.builder.scheduleLabel")}
+        <select className={inputClass+" mt-1"} value={scheduleMode} onChange={event=>onScheduleModeChange(event.target.value as NonNullable<PublicOrderConfig["scheduleMode"]>)}>
+          {(["AUTO","OPTIONAL","REQUIRED","HIDDEN"] as const).map(mode=><option key={mode} value={mode}>{scheduleLabels[mode]}</option>)}
+        </select>
+      </label>
+      <p className="mt-1 text-xs text-slate-600">{t("publicOrder.builder.scheduleHint")}</p>
+      <fieldset className="mt-4 rounded-xl border border-slate-200 p-3">
+        <legend className="px-1 text-sm font-bold text-slate-700">{t("publicOrder.builder.fulfillmentLabel")}</legend>
+        <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={fulfillmentOptions===null} onChange={event=>onFulfillmentOptionsChange(event.target.checked?null:["DELIVERY","PICKUP"])} className="size-4 accent-orange-600"/>{t("publicOrder.builder.fulfillmentAuto")}</label>
+        {fulfillmentOptions!==null&&<div className="mt-2 flex flex-wrap gap-3">
+          {(["DELIVERY","PICKUP","ON_SITE"] as const).map(option=><label className="flex min-h-10 items-center gap-2 text-sm font-semibold" key={option}><input type="checkbox" checked={fulfillmentOptions.includes(option)} onChange={event=>onFulfillmentOptionsChange(event.target.checked?[...fulfillmentOptions,option]:fulfillmentOptions.filter(value=>value!==option))} className="size-4 accent-orange-600"/>{t(option==="DELIVERY"?"publicOrder.details.delivery":option==="PICKUP"?"publicOrder.details.pickup":"publicOrder.details.onSite")}</label>)}
+        </div>}
+        {fulfillmentOptions?.length===0&&<p className="text-xs font-semibold text-amber-800">{t("publicOrder.builder.scopeEmpty")}</p>}
+      </fieldset>
     </section>
     <section className="rounded-2xl border border-slate-200 bg-white p-4 sm:p-5" aria-labelledby="public-quote-mode">
       <h3 id="public-quote-mode" className="text-base font-extrabold text-slate-950">{t("publicOrder.builder.quoteTitle")}</h3>
@@ -94,6 +125,16 @@ export default function PublicOrderBuilderSettings({ visibleItemIds, questions, 
           </div>
           <label className="mt-3 flex cursor-pointer items-center gap-2 text-sm font-bold"><input type="checkbox" checked={question.required} onChange={event=>changeQuestion(question.id,{required:event.target.checked})} className="size-4 accent-orange-600"/>{t("publicOrder.builder.required")}</label>
           <ScopeEditor scope={question.appliesTo} items={items} label={question.label||t("publicOrder.builder.questionLabel")} onChange={scope=>changeQuestion(question.id,{appliesTo:scope})}/>
+          <fieldset className="mt-3 rounded-xl border border-slate-200 bg-slate-50 p-3">
+            <legend className="px-1 text-xs font-bold text-slate-700">{t("publicOrder.builder.conditionTitle")}</legend>
+            <label className={labelClass}>{t("publicOrder.builder.conditionParent")}
+              <select className={inputClass+" mt-1"} value={question.showWhen?.questionId??""} onChange={event=>changeQuestion(question.id,{showWhen:event.target.value?{questionId:event.target.value,values:[]}:undefined})}>
+                <option value="">{t("publicOrder.builder.conditionAlways")}</option>{question.showWhen&&!custom.slice(0,index).some(parent=>parent.id===question.showWhen?.questionId&&conditionOptions(parent).length>0)&&<option value={question.showWhen.questionId}>{t("publicOrder.builder.conditionMissing")}</option>}
+                {custom.slice(0,index).filter(parent=>conditionOptions(parent).length>0).map(parent=><option key={parent.id} value={parent.id}>{parent.label||parent.id}</option>)}
+              </select>
+            </label>
+            {question.showWhen&&<Choices groupLabel={t("publicOrder.builder.conditionValues")} limit={50} choices={(custom.find(parent=>parent.id===question.showWhen?.questionId)?conditionOptions(custom.find(parent=>parent.id===question.showWhen?.questionId)!):[]).map(value=>({id:value,label:value==="true"?t("publicOrder.builder.yes"):value==="false"?t("publicOrder.builder.no"):value}))} values={question.showWhen.values} onChange={values=>changeQuestion(question.id,{showWhen:{questionId:question.showWhen!.questionId,values}})}/>}
+          </fieldset>
         </div>)}
       </div>
       <button type="button" disabled={questions.length>=50} onClick={()=>onQuestionsChange([...questions,newPublicQuestion()])} className="mt-3 flex min-h-11 items-center gap-1.5 rounded-xl border border-slate-300 px-3 text-sm font-bold text-slate-700 hover:bg-slate-50 disabled:opacity-40"><Plus className="size-4"/>{t("publicOrder.builder.addQuestion")}</button>

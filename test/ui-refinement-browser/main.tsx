@@ -15,6 +15,10 @@ import landing from "@/messages/pt-BR/landing.json";
 import labels from "@/messages/pt-BR/labels.json";
 import workspace from "@/messages/pt-BR/workspace.json";
 import units from "@/messages/pt-BR/units.json";
+import publicOrder from "@/messages/pt-BR/public-order.json";
+import PublicOrderPage from "@/components/public-order/PublicOrderPage";
+import PublicOrderSettings from "@/components/public-order/PublicOrderSettings";
+import type { PublicStorePageData } from "@/types/public-order";
 import UnitQueryProvider from "@/components/providers/UnitQueryProvider";
 import { ToastProvider } from "@/components/ui/toast";
 import { OperationPasswordProvider } from "@/components/ui/OperationPasswordProvider";
@@ -48,5 +52,13 @@ function App() {
     {dialog && <ModalDialog title="Conferir dados da unidade" onClose={() => setDialog(false)}><form noValidate onSubmit={event => { event.preventDefault(); setDialog(false); }} className="space-y-4"><label className="block text-sm font-semibold">Nome da unidade<input name="name" defaultValue="Mercado da Vila" className="mt-2 h-11 w-full rounded-xl border border-slate-300 px-3" /></label><label className="block text-sm font-semibold">Contato<input aria-invalid="true" aria-describedby="contact-error" className="mt-2 h-11 w-full rounded-xl border border-red-300 px-3" /></label><p id="contact-error" className="text-sm text-red-700">Informe um contato válido.</p><button type="button" disabled className="h-11 rounded-xl border border-slate-200 px-4">Indisponível</button><button type="submit" className="ml-3 h-11 rounded-xl bg-orange-600 px-4 font-semibold text-white">Salvar alterações</button></form></ModalDialog>}
   </div>;
 }
+const publicFixture:PublicStorePageData={
+  store:{name:"Confeitaria Demo",slug:"qa-demo",segment:"RESTAURANT"},
+  config:{enabled:true,scheduleMode:"HIDDEN",fulfillmentOptions:["PICKUP"],cakeDetailItemIds:["wedding"],
+    questions:[{id:"q-topo",label:"Quer topo personalizado?",type:"boolean",required:true,helpText:null,options:[],appliesTo:{itemIds:["kit"],categories:[],eventTypes:[]}},
+    {id:"q-frase",label:"Frase do topo",type:"text",required:true,options:[],helpText:null,appliesTo:{itemIds:["kit"],categories:[],eventTypes:[]},showWhen:{questionId:"q-topo",values:["true"]}}]},
+  items:[{id:"kit",name:"Kit simples",category:"Kits",price:45,options:[]},{id:"wedding",name:"Bolo de casamento",category:"Bolos de festa",price:0.01,priceOnRequest:true,options:[]}],
+  addons:[]
+};
 const queryClient=new QueryClient({ defaultOptions:{queries:{retry:false}} });
-createRoot(document.getElementById("root")!).render(<QueryClientProvider client={queryClient}><I18nProvider locale="pt-BR" messages={{common,dashboard,navigation,settings,products,pdv,forms,labels,workspace,landing,units}}><ToastProvider><OperationPasswordProvider><PrintScopeProvider companyId="unit-demo">{location.pathname === "/qa-store-transition" ? <UnitQueryProvider scope={{userId:session.user.id,companyId:session.company.id}} tradeName={session.company.tradeName}><App /></UnitQueryProvider> : <App />}</PrintScopeProvider></OperationPasswordProvider></ToastProvider></I18nProvider></QueryClientProvider>);
+createRoot(document.getElementById("root")!).render(<QueryClientProvider client={queryClient}><I18nProvider locale="pt-BR" messages={{common,dashboard,navigation,settings,products,pdv,forms,labels,workspace,landing,units,publicOrder}}><ToastProvider><OperationPasswordProvider><PrintScopeProvider companyId="unit-demo">{location.pathname === "/qa-public-order" ? <PublicOrderPage data={publicFixture}/> : location.pathname === "/qa-public-settings" ? <div className="mangora-app min-h-screen lg:pl-64"><PublicOrderSettings/></div> : location.pathname === "/qa-store-transition" ? <UnitQueryProvider scope={{userId:session.user.id,companyId:session.company.id}} tradeName={session.company.tradeName}><App /></UnitQueryProvider> : <App />}</PrintScopeProvider></OperationPasswordProvider></ToastProvider></I18nProvider></QueryClientProvider>);
