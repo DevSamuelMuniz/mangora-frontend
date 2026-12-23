@@ -125,7 +125,7 @@ export default function PublicOrderTracking({ code, tracking: initial, initialUn
   const cancelled = tracking.status === "CANCELLED";
   const terminal = isTerminalTracking(tracking.status);
   const currentIndex = FLOW.findIndex(({ status }) => status === tracking.status);
-  const statusLabel = cancelled || currentIndex >= 0 ? t("publicOrder.tracking.status." + tracking.status) : t("publicOrder.tracking.unknownStatus");
+  const statusLabel = cancelled || currentIndex >= 0 ? t(`publicOrder.tracking.status.${tracking.status}`) : t("publicOrder.tracking.unknownStatus");
   const whatsapp = tracking.whatsappUrl ?? whatsappUrl(tracking.whatsapp,
     "Olá" + (tracking.storeName ? ", " + tracking.storeName : "") + "! Quero saber do meu pedido " + tracking.code + ".");
   const prettyDate = tracking.scheduledFor ? new Date(tracking.scheduledFor) : null;
@@ -172,7 +172,7 @@ export default function PublicOrderTracking({ code, tracking: initial, initialUn
                       {final ? <Check className="size-[18px] sm:size-5" aria-hidden /> : <Icon className="size-[18px] sm:size-5" aria-hidden />}
                     </span>
                     <span className={"mt-2 block break-words px-0.5 text-[0.65rem] leading-tight sm:text-xs " + (active ? "font-black text-[#193511]" : past ? "font-bold text-[#193511]" : "font-semibold text-[#59685d]")}>
-                      {t("publicOrder.tracking.steps." + status)}
+                      {t(`publicOrder.tracking.steps.${status}`)}
                     </span>
                     {past && <span className="sr-only">{t("publicOrder.tracking.stepComplete")}</span>}
                   </li>
