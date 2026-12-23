@@ -55,6 +55,8 @@ export type PublicOrderConfig = {
   itemOptions?: PublicOrderConfigItemOption[];
   /** Só na config do dono: WhatsApp que recebe o cliente. */
   whatsappNumber?: string | null;
+  /** Explicit opt-in: address publicly disclosed for Maps; not the company registration address. */
+  publicLocationAddress?: string | null;
 };
 
 export type PublicOrderConfigItemOption = PublicOrderItemOption & {
@@ -72,6 +74,8 @@ export type PublicStoreInfo = {
   logoUrl?: string | null;
   /** Número para o botão "abrir WhatsApp" (nunca exibido como texto). */
   whatsapp?: string | null;
+  /** Optional address the store owner explicitly published for Maps. */
+  address?: string | null;
 };
 
 export type PublicStorePageData = {
@@ -139,6 +143,8 @@ export type PublicOrderTracking = {
   status: string;
   storeName?: string | null;
   storeSlug?: string | null;
+  /** Optional, explicitly published store address; never the customer address. */
+  storeAddress?: string | null;
   whatsapp?: string | null;
   whatsappUrl?: string | null;
   items: { name: string; quantity: number; unitPrice?: number | null; notes?: string | null }[];

@@ -5,6 +5,7 @@ import I18nProvider from "@/i18n/provider";
 import publicOrder from "@/messages/pt-BR/public-order.json";
 import type { PublicStorePageData } from "@/types/public-order";
 import PublicOrderPage from "./PublicOrderPage";
+import { getTrackingDestination } from "@/lib/public-order-tracking-destination";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
 
@@ -59,6 +60,7 @@ function mockOrderEndpoint() {
 
 afterEach(() => {
   cleanup();
+  sessionStorage.clear();
   vi.unstubAllGlobals();
 });
 
@@ -94,6 +96,28 @@ describe("PublicOrderPage — contrato de envio", () => {
     });
     expect(await screen.findByRole("heading", { name: "Pedido enviado!" })).toBeTruthy();
     expect(screen.getByRole("link", { name: "Acompanhar pedido" }).getAttribute("href")).toBe("/pedido/acompanhar/MNG-TESTE");
+  });
+
+  it("lembra o destino localmente só ao optar e abrir o acompanhamento", async () => {
+    mockOrderEndpoint();
+    renderOrder({ ...restaurant, store: { ...restaurant.store, address: "Rua da Loja, 10" } });
+    fireEvent.click(screen.getByRole("button", { name: "Adicionar" }));
+    advance();
+    fireEvent.change(screen.getByLabelText("Endereço de entrega"), { target: { value: "Rua Cliente, 123" } });
+    advance();
+    fillCustomer();
+    fireEvent.click(screen.getByRole("button", { name: "Enviar pedido para a loja" }));
+    await screen.findByRole("heading", { name: "Pedido enviado!" });
+    const optIn = screen.getByRole("checkbox", { name: new RegExp(publicOrder.confirmation.rememberRoute) });
+    expect((optIn as HTMLInputElement).checked).toBe(false);
+    expect(getTrackingDestination("MNG-TESTE")).toBe("");
+    fireEvent.click(optIn);
+    expect(getTrackingDestination("MNG-TESTE")).toBe("");
+    // Prevent Next's navigation in the fixture but preserve the click handler.
+    const link = screen.getByRole("link", { name: "Acompanhar pedido" });
+    link.addEventListener("click", (event) => event.preventDefault());
+    fireEvent.click(link);
+    expect(getTrackingDestination("MNG-TESTE")).toBe("Rua Cliente, 123");
   });
 
   it("preserva o evento personalizado e o fluxo de atendimento humano", async () => {

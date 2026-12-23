@@ -184,6 +184,8 @@
     "errorSubmit": "Could not send right now. Check the details and try again — or message the store on WhatsApp with the ready summary."
   },
   "confirmation": {
+    "rememberRoute": "Remember my address in this tab to check the route",
+    "rememberRouteHint": "Optional. Valid for up to 24 hours in this session. Your address is sent to Google Maps only if you choose to open the route.",
     "title": "Order sent!",
     "humanTitle": "Request sent!",
     "body": "The store received it and will confirm availability and deposit with you. Keep your code:",
@@ -206,6 +208,36 @@
     "home": "Discover Mangora"
   },
   "tracking": {
+    "currentStage": "Current stage",
+    "progress": "Order progress",
+    "liveHint": "Updates automatically every 15 seconds.",
+    "ended": "Tracking has ended.",
+    "refresh": "Refresh",
+    "stale": "We could not refresh right now. The last known status is shown; we will try again.",
+    "loading": "Checking order",
+    "unavailableTitle": "Tracking unavailable",
+    "unavailableBody": "The order could not be checked right now. Please try again shortly.",
+    "unknownStatus": "Status unavailable",
+    "stepComplete": "Step complete",
+    "steps": {
+      "QUOTE": "Received",
+      "CONFIRMED": "Accepted",
+      "IN_PRODUCTION": "Preparing",
+      "READY": "Ready",
+      "DELIVERED": "Delivered"
+    },
+    "routeTitle": "Delivery route",
+    "pickupTitle": "Store pickup",
+    "routeHint": "Check the route on a map. This is not live courier tracking.",
+    "destination": "Delivery address",
+    "destinationLocal": "Destination you provide",
+    "originUnavailable": "The store has not published its address yet.",
+    "routeUnavailable": "Search for the store on the map and confirm addresses before planning the route.",
+    "destinationPlaceholder": "Street, number, city",
+    "mapPrivacy": "When you open the route, the addresses are sent to Google Maps to display directions.",
+    "openRoute": "Open route in Google Maps",
+    "openMap": "Open location on map",
+    "searchStore": "Search for store on map",
     "title": "Track order",
     "code": "Order {code}",
     "store": "Store",
@@ -229,6 +261,9 @@
     }
   },
   "owner": {
+    "publicLocationAddress": "Public store address for the map (optional)",
+    "publicLocationPlaceholder": "Street, number, city, state",
+    "publicLocationHint": "Fill this in only if you want to publish the address on the storefront and tracking page. Leave blank to keep it hidden. Do not enter a private home address.",
     "configure": "Configure link",
     "sharingTitle": "Address and availability",
     "behaviorTitle": "Order settings",

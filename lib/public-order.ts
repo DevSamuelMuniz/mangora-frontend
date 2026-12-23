@@ -424,6 +424,7 @@ export function normalizePublicStore(raw: unknown): PublicStorePageData | null {
   const configRaw = asRecord(data.config);
   const config: PublicOrderConfig = {
     enabled: configRaw.enabled !== false,
+    publicLocationAddress: asString(configRaw.publicLocationAddress),
     welcomeMessage: asString(configRaw.welcomeMessage) ?? asString(storeRaw.description),
     depositPercent:
       configRaw.depositPercent == null ? null : asNumber(configRaw.depositPercent),
@@ -447,6 +448,7 @@ export function normalizePublicStore(raw: unknown): PublicStorePageData | null {
       slug,
       segment: asString(storeRaw.segment),
       logoUrl: asString(storeRaw.logoUrl),
+      address: data.store ? asString(storeRaw.address) : null,
       whatsapp: asString(storeRaw.whatsapp) ?? asString(configRaw.whatsappNumber),
     },
     config,
@@ -475,6 +477,7 @@ export function normalizePublicTracking(raw: unknown): PublicOrderTracking | nul
     status: asString(order.status) ?? "QUOTE",
     storeName: asString(order.storeName) ?? asString(store.name) ?? asString(store.tradeName),
     storeSlug: asString(order.storeSlug) ?? asString(store.slug),
+    storeAddress: asString(order.storeAddress) ?? asString(store.address),
     whatsapp: asString(order.whatsapp) ?? asString(store.whatsapp),
     whatsappUrl: asString(order.whatsappUrl),
     items: rawItems.flatMap((item) => {
@@ -486,7 +489,7 @@ export function normalizePublicTracking(raw: unknown): PublicOrderTracking | nul
           name,
           quantity: Math.max(1, asNumber(record.quantity) || 1),
           unitPrice: record.unitPrice == null ? null : asNumber(record.unitPrice),
-          notes: asString(record.notes),
+          notes: [asString(record.variation), asString(record.notes)].filter(Boolean).join(" · ") || null,
         },
       ];
     }),

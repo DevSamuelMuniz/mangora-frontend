@@ -322,3 +322,11 @@ Entregues/concluidos ficam compactos, codigo apenas, mais recentes primeiro.
 O cartao inteiro abre o detalhe de leitura: produtos e quantidades em primeiro
 plano, variacoes/observacoes, cliente, entrega e resumo financeiro separados.
 O botao de avancar permanece independente do clique de detalhes.
+
+Acompanhamento publico: barra horizontal de cinco estados com icones e
+indicador de etapa atual, consulta automatica a cada 15s enquanto a pagina
+esta ativa e pedido nao terminal, preservando ultima leitura em falha transitoria.
+Mapa estatico abre rota apenas por acao do cliente, usando endereco da loja
+explicitamente publicado e destino local opt-in da sessao ou informado na tela.
+Nao publicar endereco privado do cliente no endpoint de acompanhamento nem
+solicitar GPS; sem dados suficientes, mostrar estado honesto e busca da loja.

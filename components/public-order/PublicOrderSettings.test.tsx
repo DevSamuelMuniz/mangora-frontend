@@ -44,6 +44,17 @@ describe("PublicOrderSettings", () => {
     expect((screen.getByLabelText(publicOrder.owner.slug) as HTMLInputElement).value).toBe("novo-slug");
   });
 
+  it("publica a origem do mapa apenas no salvamento explícito", async () => {
+    renderSettings();
+    fireEvent.click(screen.getByRole("button", { name: "Configurar link" }));
+    const field = screen.getByLabelText(publicOrder.owner.publicLocationAddress);
+    expect((field as HTMLInputElement).value).toBe("");
+    fireEvent.change(field, { target: { value: " Rua Loja, 10, Recife " } });
+    expect(mocks.save).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: publicOrder.owner.save }));
+    await waitFor(() => expect(mocks.save).toHaveBeenCalledWith(expect.objectContaining({ publicOrderConfig: expect.objectContaining({ publicLocationAddress: "Rua Loja, 10, Recife" }) })));
+  });
+
   it("valida números e salva as configurações apenas com ação explícita", async () => {
     renderSettings();
     fireEvent.click(screen.getByRole("button", { name: "Configurar link" }));

@@ -29,6 +29,7 @@ import BrandLogo from "@/components/brand/BrandLogo";
 import ModalDialog from "@/components/ui/ModalDialog";
 import { useFormatters, useT } from "@/i18n/provider";
 import { apiRequest } from "@/lib/api/client";
+import { rememberTrackingDestination } from "@/lib/public-order-tracking-destination";
 import {
   CONFECTIONERY_EVENT_TYPES,
   cartLineKey,
@@ -100,6 +101,7 @@ export default function PublicOrderPage({ data }: { data: PublicStorePageData })
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [confirmation, setConfirmation] = useState<PublicOrderConfirmation | null>(null);
+  const [rememberRoute, setRememberRoute] = useState(false);
   const topRef = useRef<HTMLDivElement>(null);
   const searchRef = useRef<HTMLInputElement>(null);
   const errorRef = useRef<HTMLParagraphElement>(null);
@@ -393,6 +395,12 @@ export default function PublicOrderPage({ data }: { data: PublicStorePageData })
               </div>
             ))}
           </dl>
+          {fulfillment === "DELIVERY" && address.trim() && store.address && (
+            <label className="mx-auto mt-5 flex max-w-md cursor-pointer items-start gap-3 rounded-xl border border-[#193511]/15 bg-white p-3 text-left text-sm font-semibold text-[#193511]">
+              <input type="checkbox" className="mt-0.5 size-5 shrink-0 accent-[#193511]" checked={rememberRoute} onChange={(event) => setRememberRoute(event.target.checked)} />
+              <span>{t("publicOrder.confirmation.rememberRoute")}<span className="mt-1 block text-xs font-medium leading-5 text-[#42574a]">{t("publicOrder.confirmation.rememberRouteHint")}</span></span>
+            </label>
+          )}
           <div className="mt-7 flex flex-col gap-2 sm:flex-row sm:justify-center">
             {whatsappUrl && (
               <a
@@ -405,7 +413,9 @@ export default function PublicOrderPage({ data }: { data: PublicStorePageData })
               </a>
             )}
             <Link
-              href={`/pedido/acompanhar/${encodeURIComponent(confirmation.code)}`}
+              href={"/pedido/acompanhar/" + encodeURIComponent(confirmation.code)}
+              prefetch={false}
+              onClick={() => { if (rememberRoute && fulfillment === "DELIVERY" && store.address) rememberTrackingDestination(confirmation.code, address); }}
               className="flex h-12 items-center justify-center gap-2 rounded-2xl border-2 border-[#193511]/15 bg-white px-5 font-extrabold text-[#193511]"
             >
               {t("publicOrder.confirmation.track")} <ChevronRight className="size-4" />
