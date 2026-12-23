@@ -7,8 +7,11 @@ import AccountSecurity from "@/components/security/AccountSecurity";
 
 import { useFormatters } from "@/i18n/provider";
 
-import { FormEvent, useState, type ReactNode } from "react";
-import { Activity, Bell, Building2, CheckCircle2, KeyRound, LoaderCircle, Monitor, RefreshCw, Save, ShieldCheck, ShoppingCart, SlidersHorizontal, type LucideIcon } from "lucide-react";
+import { FormEvent, useCallback, useEffect, useId, useRef, useState, type ReactNode } from "react";
+import SettingsSaveBar from "@/components/ui/SettingsSaveBar";
+import ModalDialog from "@/components/ui/ModalDialog";
+import { settingsFormSnapshot } from "@/lib/settings-draft";
+import { Activity, Bell, Building2, KeyRound, LoaderCircle, Monitor, RefreshCw, ShieldCheck, ShoppingCart, SlidersHorizontal, type LucideIcon } from "lucide-react";
 import type { CompanySettings, SettingsTab } from "@/types/settings";
 
 import { useI18n, useT } from "@/i18n/provider";
@@ -40,17 +43,65 @@ export default function SettingsPanel({ initialTab = "company" }: { initialTab?:
   const [activeTab, setActiveTab] = useState<SettingsTab>(initialTab);
   const { data: company = null, isLoading: loading, error: loadError } = useCompanySettings();
   const saveMutation = useSaveCompanySettings();
-  const saving = saveMutation.isPending;
+  const preferencesMutation = useUpdatePreferences(); const saving = saveMutation.isPending || preferencesMutation.isPending;
   const [actionError, setActionError] = useState("");
   const [success, setSuccess] = useState("");
-  const preferencesMutation = useUpdatePreferences();
   const { locale, setLocale } = useI18n();
+  const preferencesQuery = useAccountPreferences(activeTab === "preferences");
+  const [formVersion, setFormVersion] = useState(0);
+  const [dirty, setDirty] = useState(false);
+  const [pendingTab, setPendingTab] = useState<SettingsTab | null>(null);
+  const formId = useId();
+  const formRef = useRef<HTMLFormElement | null>(null);
+  const baselineRef = useRef("");
+  const submittingRef = useRef(false);
+  const dirtyRef = useRef(false);
+  const bindForm = useCallback((form: HTMLFormElement | null) => {
+    formRef.current = form;
+    if (form) { baselineRef.current = settingsFormSnapshot(form); dirtyRef.current = false; setDirty(false); }
+  }, []);
+  function syncDraft() {
+    queueMicrotask(() => {
+      if (!formRef.current || submittingRef.current) return;
+      const changed = settingsFormSnapshot(formRef.current) !== baselineRef.current;
+      dirtyRef.current = changed;
+      setDirty(changed);
+      if (changed) setSuccess("");
+    });
+  }
+  function commitDraft() {
+    dirtyRef.current = false;
+    setDirty(false);
+    setFormVersion(value => value + 1);
+  }
+  function openTab(next: SettingsTab) {
+    setActiveTab(next);
+    setActionError("");
+    setSuccess("");
+    dirtyRef.current = false;
+    setDirty(false);
+    setPendingTab(null);
+  }
+  useEffect(() => {
+    const root = document.documentElement;
+    const previous = root.style.scrollPaddingBottom;
+    root.style.scrollPaddingBottom = "calc(10rem + env(safe-area-inset-bottom))";
+    const onUnload = (event: BeforeUnloadEvent) => {
+      if (!dirtyRef.current) return;
+      event.preventDefault();
+      event.returnValue = "";
+    };
+    window.addEventListener("beforeunload", onUnload);
+    return () => { root.style.scrollPaddingBottom = previous; window.removeEventListener("beforeunload", onUnload); };
+  }, []);
 
   const errorMessage = actionError || (loadError instanceof Error ? loadError.message : "");
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (submittingRef.current || saving || !dirtyRef.current) return;
     const data = new FormData(event.currentTarget);
+    submittingRef.current = true;
     let payload: Record<string, unknown>;
     if (activeTab === "company") {
       payload = {
@@ -77,11 +128,11 @@ export default function SettingsPanel({ initialTab = "company" }: { initialTab?:
           preferredCurrency: String(data.get("preferredCurrency") ?? ""),
           timezone: String(data.get("timezone") ?? ""),
         });
-        setSuccess(t("settings.panel.savedRegional"));
+        commitDraft(); setSuccess(t("settings.panel.savedRegional"));
         if (nextLocale !== locale) setLocale(nextLocale);
       } catch (cause) {
         setActionError(cause instanceof Error ? cause.message : t("settings.panel.errors.saveRegional"));
-      }
+      } finally { submittingRef.current = false; }
       return;
     }
     else if (activeTab === "sales") payload = {
@@ -106,8 +157,8 @@ export default function SettingsPanel({ initialTab = "company" }: { initialTab?:
     try {
       setActionError(""); setSuccess("");
       await saveMutation.mutateAsync(payload);
-      setSuccess(t("settings.panel.saved"));
-    } catch (cause) { setActionError(cause instanceof Error ? cause.message : t("settings.panel.errors.save")); }
+      commitDraft(); setSuccess(t("settings.panel.saved"));
+    } catch (cause) { setActionError(cause instanceof Error ? cause.message : t("settings.panel.errors.save")); } finally { submittingRef.current = false; }
   }
 
   const tab = tabs.find((item) => item.id === activeTab) ?? tabs[0];
@@ -117,14 +168,24 @@ export default function SettingsPanel({ initialTab = "company" }: { initialTab?:
   return <section>
     <div><p className="text-[11px] font-bold uppercase tracking-[0.14em] text-orange-600">{t("settings.panel.eyebrow")}</p><h1 className="mt-1 text-2xl font-black text-slate-950 sm:text-3xl">{t("settings.panel.title")}</h1><p className="mt-1 text-xs text-slate-500">{t("settings.panel.subtitle")}</p></div>
     {errorMessage && !company ? <div role="alert" className="mt-5 rounded-xl border border-red-200 bg-red-50 p-4 text-xs font-semibold text-red-700">{errorMessage}</div> : company && <div className="mt-5 grid items-start gap-4 lg:grid-cols-[240px_1fr]">
-      <nav aria-label={t("settings.panel.navigation")} className="overflow-x-auto rounded-2xl border border-slate-200 bg-white p-2 shadow-sm lg:sticky lg:top-20"><div className="flex min-w-max gap-1 lg:min-w-0 lg:flex-col">{tabs.map((item) => { const Icon = item.icon; const active = activeTab === item.id; return <button key={item.id} type="button" onClick={() => { setActiveTab(item.id); setActionError(""); setSuccess(""); }} className={`flex min-w-44 items-center gap-3 rounded-xl px-3 py-2.5 text-left lg:min-w-0 ${active ? "bg-orange-50 text-orange-700" : "text-slate-600 hover:bg-slate-50"}`}><div className={`flex size-8 items-center justify-center rounded-lg ${active ? "bg-orange-100" : "bg-slate-100 text-slate-400"}`}><Icon className="size-4" /></div><div><p className="text-xs font-bold">{t(`settings.panel.tabs.${item.labelKey}`)}</p><p className="text-[9px] text-slate-400">{t(`settings.panel.tabs.${item.descriptionKey}`)}</p></div></button>; })}</div></nav>
-      <div className="space-y-4">{activeTab === "security" && <><OperationPinSettings /><AccountSecurity embedded /></>}<form key={activeTab} onSubmit={handleSubmit} className="space-y-4"><div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"><div className="flex items-center gap-3 border-b border-slate-100 pb-4"><div className="flex size-9 items-center justify-center rounded-xl bg-orange-50 text-orange-600"><ActiveIcon className="size-4" /></div><div><h2 className="text-sm font-bold text-slate-950">{t(`settings.panel.tabs.${tab.labelKey}`)}</h2><p className="text-[10px] text-slate-400">{t(`settings.panel.tabs.${tab.descriptionKey}`)}</p></div></div><div className="mt-4">{activeTab === "company" && <CompanyForm company={company} />}{activeTab === "preferences" && <PreferencesForm />}{activeTab === "sales" && <SalesForm company={company} />}{activeTab === "notifications" && <NotificationsForm company={company} />}{activeTab === "security" && <SecurityForm company={company} saving={saving} />}</div></div>
-      {errorMessage && <Alert tone="error">{errorMessage}</Alert>}{success && <Alert tone="success"><CheckCircle2 className="size-4 shrink-0" />{success}</Alert>}<div className="flex justify-end"><button disabled={saving} className="flex h-11 items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-orange-600 to-amber-600 px-5 text-sm font-bold text-white disabled:opacity-70">{saving ? <><LoaderCircle className="size-4 animate-spin" />{t("settings.panel.saving")}</> : <><Save className="size-4" />{t("settings.panel.submit")}</>}</button></div></form></div>
+      <nav aria-label={t("settings.panel.navigation")} className="overflow-x-auto rounded-2xl border border-slate-200 bg-white p-2 shadow-sm lg:sticky lg:top-20"><div className="flex min-w-max gap-1 lg:min-w-0 lg:flex-col">{tabs.map((item) => { const Icon = item.icon; const active = activeTab === item.id; return <button key={item.id} type="button" disabled={saving} aria-pressed={active} onClick={() => { if (active || saving) return; if (dirtyRef.current) setPendingTab(item.id); else openTab(item.id); }} className={`flex min-w-44 items-center gap-3 rounded-xl px-3 py-2.5 text-left lg:min-w-0 ${active ? "bg-orange-50 text-orange-700" : "text-slate-600 hover:bg-slate-50"}`}><div className={`flex size-8 items-center justify-center rounded-lg ${active ? "bg-orange-100" : "bg-slate-100 text-slate-400"}`}><Icon className="size-4" /></div><div><p className="text-xs font-bold">{t(`settings.panel.tabs.${item.labelKey}`)}</p><p className="text-[9px] text-slate-400">{t(`settings.panel.tabs.${item.descriptionKey}`)}</p></div></button>; })}</div></nav>
+      <div className="min-w-0 space-y-4 pb-4">{activeTab === "security" && <><OperationPinSettings /><AccountSecurity embedded /></>}
+      {activeTab === "preferences" && !preferencesQuery.data ? <div className="rounded-2xl border border-slate-200 bg-white p-5 text-sm">{preferencesQuery.error ? <Alert tone="error">{preferencesQuery.error.message}<button type="button" onClick={() => void preferencesQuery.refetch()} className="underline">{t("common.actions.refresh")}</button></Alert> : <p role="status">{t("settings.panel.loading")}</p>}</div> : <form id={formId} key={`${company.id}:${activeTab}:${formVersion}`} ref={bindForm} onChange={syncDraft} onSubmit={handleSubmit} onInvalid={() => setActionError(t("settings.panel.saveBar.invalid"))} className="space-y-4" aria-busy={saving}><fieldset disabled={saving} className="min-w-0 space-y-4"><div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"><div className="flex items-center gap-3 border-b border-slate-100 pb-4"><div className="flex size-9 items-center justify-center rounded-xl bg-orange-50 text-orange-600"><ActiveIcon className="size-4" /></div><div><h2 className="text-sm font-bold text-slate-950">{t(`settings.panel.tabs.${tab.labelKey}`)}</h2><p className="text-[10px] text-slate-400">{t(`settings.panel.tabs.${tab.descriptionKey}`)}</p></div></div><div className="mt-4">{activeTab === "company" && <CompanyForm company={company} onDraftChange={syncDraft} />}{activeTab === "preferences" && <PreferencesForm preferences={preferencesQuery.data!} />}{activeTab === "sales" && <SalesForm company={company} />}{activeTab === "notifications" && <NotificationsForm company={company} />}{activeTab === "security" && <SecurityForm company={company} />}</div></div>
+      </fieldset></form>}
+      <SettingsSaveBar formId={formId} dirty={dirty} saving={saving} disabled={activeTab === "preferences" && !preferencesQuery.data} status={activeTab === "preferences" && !preferencesQuery.data ? t("settings.panel.loading") : dirty ? t("settings.panel.saveBar.dirty") : t("settings.panel.saveBar.clean")} success={success} error={errorMessage} submitLabel={t("settings.panel.submit")} savingLabel={t("settings.panel.saving")} />
+      </div>
     </div>}
+    {pendingTab && <ModalDialog title={t("settings.panel.saveBar.discardTitle")} onClose={() => setPendingTab(null)}>
+      <p className="text-sm leading-relaxed text-slate-700">{t("settings.panel.saveBar.discardDescription")}</p>
+      <div className="flex flex-wrap justify-end gap-2">
+        <button type="button" onClick={() => setPendingTab(null)} className="min-h-11 rounded-xl border border-slate-200 px-4 text-sm font-bold">{t("settings.panel.saveBar.keepEditing")}</button>
+        <button type="button" onClick={() => openTab(pendingTab)} className="min-h-11 rounded-xl bg-red-700 px-4 text-sm font-bold text-white">{t("settings.panel.saveBar.discard")}</button>
+      </div>
+    </ModalDialog>}
   </section>;
 }
 
-function CompanyForm({ company }: { company: CompanySettings }) {
+function CompanyForm({ company, onDraftChange }: { company: CompanySettings; onDraftChange: () => void }) {
   const t = useT();
   const [segment, setSegment] = useState<SegmentKey>(() => normalizeSegment(company.presetSegment ?? company.segment));
   const [segmentTouched, setSegmentTouched] = useState(false);
@@ -133,11 +194,11 @@ function CompanyForm({ company }: { company: CompanySettings }) {
   const [modulesTouched, setModulesTouched] = useState(false);
 
   function changeSegment(next: SegmentKey) {
-    setSegment(next);
+    if (next === segment) return; setSegment(next);
     setSegmentTouched(true);
     // Trocar de área aplica o preset do novo segmento; o dono ajusta depois.
     setModules(resolveModules(next));
-    setModulesTouched(true);
+    setModulesTouched(true); onDraftChange();
   }
 
   function toggleModule(key: ModuleKey, enabled: boolean) {
@@ -147,7 +208,7 @@ function CompanyForm({ company }: { company: CompanySettings }) {
       else next.delete(key);
       return next;
     });
-    setModulesTouched(true);
+    setModulesTouched(true); onDraftChange();
   }
 
   return (
@@ -214,9 +275,8 @@ function CompanyForm({ company }: { company: CompanySettings }) {
     </div>
   );
 }
-function PreferencesForm() {
+function PreferencesForm({ preferences }: { preferences: import("@/features/settings/hooks/useSettings").RegionalPreferences }) {
   const t = useT();
-  const { data: preferences } = useAccountPreferences();
   const { locale } = useI18n();
   return <div className="space-y-5">
     <div className="grid gap-4 sm:grid-cols-2">
@@ -234,7 +294,7 @@ function SalesForm({ company }: { company: CompanySettings }) { const t = useT()
 function NotificationsForm({ company }: { company: CompanySettings }) { const t = useT(); return <div className="space-y-5"><SettingsGroup title={t("settings.panel.notifications.systemTitle")}><Toggle name="lowStockNotification" title={t("settings.panel.notifications.lowStockTitle")} description={t("settings.panel.notifications.lowStockHint")} defaultChecked={company.lowStockNotification} /><Toggle name="overdueAccountNotification" title={t("settings.panel.notifications.overdueTitle")} description={t("settings.panel.notifications.overdueHint")} defaultChecked={company.overdueAccountNotification} /><Toggle name="saleNotification" title={t("settings.panel.notifications.newSalesTitle")} description={t("settings.panel.notifications.digestHint")} defaultChecked={company.saleNotification} /></SettingsGroup><SettingsGroup title={t("settings.panel.notifications.monthlyTitle")}><Toggle name="monthlyReportEnabled" title={t("settings.panel.notifications.monthlyToggle")} description={t("settings.panel.notifications.monthlyHint")} defaultChecked={company.monthlyReportEnabled} /><Field label={t("settings.panel.notifications.monthlyEmail")} id="monthlyReportEmail"><input id="monthlyReportEmail" name="monthlyReportEmail" type="email" defaultValue={company.monthlyReportEmail ?? ""} placeholder={t("settings.panel.notifications.monthlyEmailPlaceholder")} className={inputClass} /></Field></SettingsGroup><div className="grid gap-4 sm:grid-cols-2"><Field label={t("settings.panel.notifications.summaryEmail")} id="summaryEmail"><input id="summaryEmail" name="summaryEmail" type="email" defaultValue={company.summaryEmail ?? ""} className={inputClass} /></Field><Field label={t("settings.panel.notifications.frequencyTitle")} id="summaryFrequency"><select id="summaryFrequency" name="summaryFrequency" defaultValue={company.summaryFrequency} className={inputClass}><option value="daily">{t("settings.panel.notifications.daily")}</option><option value="weekly">{t("settings.panel.notifications.weekly")}</option><option value="disabled">{t("settings.panel.notifications.disabled")}</option></select></Field></div><p className="text-[10px] text-slate-400">{t("settings.panel.notifications.notes")}</p></div>; }
 const emptyJobs: JobStatusData = { emails: { queued: 0, sent: 0, failed: 0 }, recentRuns: [] };
 
-function SecurityForm({ company, saving }: { company: CompanySettings; saving: boolean }) {
+function SecurityForm({ company }: { company: CompanySettings }) {
   const { formatDateTime } = useFormatters();
   const t = useT();
   const { data: overview } = useSecurityOverview();
@@ -275,11 +335,7 @@ function SecurityForm({ company, saving }: { company: CompanySettings; saving: b
       <Toggle name="requirePasswordForRecords" title={t("settings.panel.security.recordsTitle")} description={t("settings.panel.security.recordsHint")} defaultChecked={company.requirePasswordForRecords} />
       <Toggle name="requirePasswordForSaleReturns" title={t("settings.panel.security.returnsTitle")} description={t("settings.panel.security.returnsHint")} defaultChecked={company.requirePasswordForSaleReturns} />
     </SettingsGroup>
-    <div className="flex justify-end">
-      <button type="submit" disabled={saving} className="flex h-10 items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-orange-600 to-amber-600 px-4 text-xs font-bold text-white shadow-sm shadow-orange-200 transition hover:-translate-y-0.5 disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:translate-y-0">
-        {saving ? <><LoaderCircle className="size-4 animate-spin" />{t("settings.panel.saving")}</> : <><Save className="size-4" />{t("settings.panel.submitConfirmations")}</>}
-      </button>
-    </div>
+
     <section className="rounded-xl border border-slate-200 p-4"><div className="flex items-center gap-2"><KeyRound className="size-4 text-orange-600" /><h3 className="text-xs font-bold text-slate-800">{t("settings.panel.security.passwordTitle")}</h3></div><div className="mt-4 grid gap-4 sm:grid-cols-3"><Field label={t("settings.panel.security.currentPassword")} id="currentPassword"><input id="currentPassword" type="password" autoComplete="current-password" value={currentPassword} onChange={(event) => setCurrentPassword(event.target.value)} className={inputClass} /></Field><Field label={t("settings.panel.security.newPasswordLabel")} id="newPassword"><input id="newPassword" type="password" autoComplete="new-password" value={newPassword} onChange={(event) => setNewPassword(event.target.value)} className={inputClass} /></Field><Field label={t("settings.panel.security.confirmPassword")} id="passwordConfirmation"><input id="passwordConfirmation" type="password" autoComplete="new-password" value={confirmation} onChange={(event) => setConfirmation(event.target.value)} className={inputClass} /></Field></div><button type="button" disabled={busy || !currentPassword || !newPassword} onClick={() => void changePassword()} className="mt-3 h-10 rounded-xl bg-orange-600 px-4 text-xs font-bold text-white disabled:opacity-50">{t("settings.panel.security.passwordAction")}</button></section>
     <section className="rounded-xl border border-slate-200 p-4"><div className="flex flex-wrap items-center justify-between gap-3"><div className="flex items-center gap-2"><Monitor className="size-4 text-orange-600" /><div><h3 className="text-xs font-bold text-slate-800">{t("settings.panel.security.sessions")}</h3><p className="text-[10px] text-slate-400">{t("settings.panel.security.sessionsHint")}</p></div></div><button type="button" disabled={busy || sessions.length < 2} onClick={() => void revokeOthers()} className="h-9 rounded-xl border border-slate-200 px-3 text-[10px] font-bold text-slate-600 disabled:opacity-40">{t("settings.panel.security.endOthers")}</button></div><div className="mt-3 divide-y divide-slate-100">{sessions.map((session) => <div key={session.id} className="flex items-center justify-between gap-3 py-3"><div className="min-w-0"><p className="truncate text-xs font-bold text-slate-700">{session.deviceName || session.userAgent || t("settings.panel.security.unknownBrowser")}</p><p className="mt-1 text-[10px] text-slate-400">{session.ipAddress || t("settings.panel.security.unknownIp")} · início {formatDateTime(session.createdAt)} · expira {formatDateTime(session.expiresAt)}</p></div>{session.current ? <span className="rounded-full bg-green-50 px-2 py-1 text-[9px] font-bold text-green-700">{t("settings.panel.security.currentSession")}</span> : <button type="button" disabled={busy} onClick={() => void revokeSession(session.id)} className="text-[10px] font-bold text-red-600">{t("settings.panel.security.end")}</button>}</div>)}</div></section>
     <section className="rounded-xl border border-slate-200 p-4"><div className="flex flex-wrap items-center justify-between gap-3"><div className="flex items-center gap-2"><Activity className="size-4 text-orange-600" /><div><h3 className="text-xs font-bold text-slate-800">{t("settings.panel.jobs.title")}</h3><p className="text-[10px] text-slate-400">Fila, reenvios e resumos desta empresa.</p></div></div><div className="flex gap-2"><button type="button" disabled={busy} onClick={() => void runJob("email")} className="flex h-9 items-center gap-1.5 rounded-xl border border-slate-200 px-3 text-[10px] font-bold text-slate-600 disabled:opacity-40"><RefreshCw className="size-3" /> Processar fila</button><button type="button" disabled={busy} onClick={() => void runJob("summaries")} className="h-9 rounded-xl bg-orange-600 px-3 text-[10px] font-bold text-white disabled:opacity-40">{t("settings.panel.notifications.generate")}</button></div></div><div className="mt-4 grid grid-cols-3 gap-2"><JobMetric label={t("settings.panel.security.queue")} value={jobs.emails.queued} tone="amber" /><JobMetric label={t("settings.panel.security.sent")} value={jobs.emails.sent} tone="green" /><JobMetric label={t("settings.panel.security.failed")} value={jobs.emails.failed} tone="red" /></div><div className="mt-3 divide-y divide-slate-100">{jobs.recentRuns.slice(0, 5).map((run) => <div key={run.id} className="flex items-center justify-between gap-3 py-2.5"><div><p className="text-[10px] font-bold text-slate-700">{run.name === "EMAIL_DELIVERY" ? "Entrega de e-mails" : "Resumo e alertas"}</p><p className="text-[9px] text-slate-400">{run.processed} item(ns) · {formatDateTime(run.startedAt)}</p></div><span className={`rounded-full px-2 py-1 text-[9px] font-bold ${jobStatusClass(run.status)}`}>{jobStatusLabel(run.status, t)}</span></div>)}{!jobs.recentRuns.length && <p className="py-3 text-[10px] text-slate-400">{t("settings.panel.jobs.empty")}</p>}</div></section>

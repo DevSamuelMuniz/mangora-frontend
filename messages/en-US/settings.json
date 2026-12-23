@@ -18,6 +18,15 @@
     "loading": "Loading settings...",
     "saving": "Saving...",
     "submit": "Save changes",
+    "saveBar": {
+      "dirty": "Unsaved changes",
+      "clean": "All changes saved",
+      "invalid": "Review the highlighted fields before saving.",
+      "discardTitle": "Discard changes?",
+      "discardDescription": "You have unsaved changes in this section. Leaving will discard them.",
+      "keepEditing": "Keep editing",
+      "discard": "Discard and leave"
+    },
     "submitConfirmations": "Save confirmations",
     "saved": "Settings saved and applied to the current company.",
     "tabs": {

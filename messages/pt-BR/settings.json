@@ -18,6 +18,15 @@
     "loading": "Carregando configurações...",
     "saving": "Salvando...",
     "submit": "Salvar alterações",
+    "saveBar": {
+      "dirty": "Alterações não salvas",
+      "clean": "Tudo salvo",
+      "invalid": "Revise os campos destacados antes de salvar.",
+      "discardTitle": "Descartar alterações?",
+      "discardDescription": "Você tem alterações não salvas nesta seção. Ao sair, essas mudanças serão perdidas.",
+      "keepEditing": "Continuar editando",
+      "discard": "Descartar e sair"
+    },
     "submitConfirmations": "Salvar confirmações",
     "saved": "Configurações salvas e aplicadas à empresa atual.",
     "tabs": {

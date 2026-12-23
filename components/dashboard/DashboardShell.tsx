@@ -86,7 +86,7 @@ export default function DashboardShell({
           </div>
         </main>
       </div>
-      {pathname !== "/gerente-ia" && !sidebarOpen && (
+      {pathname !== "/gerente-ia" && pathname !== "/configuracoes" && !sidebarOpen && (
         <Link
           href="/gerente-ia"
           aria-label={t("navigation.items.ai")}
