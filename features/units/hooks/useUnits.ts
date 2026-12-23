@@ -62,10 +62,10 @@ export function useCreateUnit() {
 
 export function useSwitchCompany() {
     const queryClient = useQueryClient();
-    return useMutation<void, Error, { membershipId: string }>({
-        mutationFn: async ({ membershipId }) =>
+    return useMutation<void, Error, { membershipId: string; tradeName: string }>({
+        mutationFn: async ({ membershipId, tradeName }) =>
             {
-              beginUnitTransition();
+              beginUnitTransition(tradeName);
               try { await apiRequest("/auth/switch-company", { method: "POST", body: JSON.stringify({ membershipId }) }); }
               catch (error) { endUnitTransition(); throw error; }
             },

@@ -16,5 +16,5 @@ export default async function PdvPage() {
     if (!session) redirect("/login");
     if (session.company.accessBlocked) redirect("/assinatura/cobrancas");
 
-    return <UnitQueryProvider key={session.user.id+":"+session.company.id} scope={{userId:session.user.id,companyId:session.company.id}}><PrintScopeProvider companyId={session.company.id}><Suspense><PdvScreen session={session} /></Suspense></PrintScopeProvider></UnitQueryProvider>;
+    return <UnitQueryProvider key={session.user.id+":"+session.company.id} scope={{userId:session.user.id,companyId:session.company.id}} tradeName={session.company.tradeName}><PrintScopeProvider companyId={session.company.id}><Suspense><PdvScreen session={session} /></Suspense></PrintScopeProvider></UnitQueryProvider>;
 }

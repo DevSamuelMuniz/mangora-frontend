@@ -1,4 +1,5 @@
 {
+  "transition": {"switching": "Cambiando de tienda", "entering": "Entrando en {name}", "loading": "Cargando tu tienda…", "preparing": "Preparando el entorno de la tienda. ¡Un momento!"},
   "title": "Tiendas y visión consolidada",
   "subtitle": "Datos separados por unidad",
   "eyebrow": "Operación multiunidad",

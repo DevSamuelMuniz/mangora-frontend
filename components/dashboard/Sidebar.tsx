@@ -39,6 +39,7 @@ import {
 } from "lucide-react";
 import { roleLabels, type AuthSession, type MembershipRole } from "@/lib/auth/types";
 import BrandLogo from "@/components/brand/BrandLogo";
+import { useToast } from "@/components/ui/toast";
 import { useLocale, useT } from "@/i18n/provider";
 import { can } from "@/lib/permissions";
 import { isSystemAdminEmail } from "@/lib/auth/system-admin";
@@ -141,6 +142,7 @@ export default function Sidebar({
 
   const { data: group } = useUnitGroup();
   const switchCompany = useSwitchCompany();
+  const toast = useToast();
   const [companyOpen, setCompanyOpen] = useState(false);
   const units = group?.units ?? [];
   // Cabeçalho segue a unidade atual do grupo (refetch após trocar de loja),
@@ -178,13 +180,14 @@ export default function Sidebar({
   );
   const visibleSecondaryNavigation = secondaryNavigation.filter((item) => isNavItemVisible(item.key, modules) && (item.key !== "systemAdmin" || isSystemAdminEmail(session.user.email)) && (!item.roles || item.roles.includes(session.membership.role)) && (!simpleMode || item.simple));
 
-  async function switchUnit(membershipId: string) {
+  async function switchUnit(membershipId: string, tradeName: string) {
     if (membershipId === session.membership.id) return setCompanyOpen(false);
     try {
       setSwitching(membershipId);
-      await switchCompany.mutateAsync({ membershipId });
+      await switchCompany.mutateAsync({ membershipId, tradeName });
       window.location.replace("/dashboard?toast=Unidade%20alterada");
-
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : t("units.switchFailed"));
     } finally {
       setSwitching("");
     }
@@ -277,7 +280,7 @@ export default function Sidebar({
                   {currentTradeName}
                 </p>
               </div>
-              {units.map((unit) => <button key={unit.membershipId} type="button" role="menuitem" disabled={Boolean(switching)} onClick={() => void switchUnit(unit.membershipId)} className={`flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-[11px] font-semibold transition ${unit.current ? "bg-orange-50 text-orange-700" : "text-slate-600 hover:bg-slate-50"}`}><span className={`size-2 rounded-full ${unit.current ? "bg-orange-500" : "bg-slate-300"}`} /><span className="min-w-0 flex-1 truncate">{unit.company.unitCode ? `${unit.company.unitCode} · ` : ""}{unit.company.tradeName}</span>{switching === unit.membershipId && <span className="text-[9px]">Trocando...</span>}</button>)}
+              {units.map((unit) => <button key={unit.membershipId} type="button" role="menuitem" disabled={Boolean(switching)} onClick={() => void switchUnit(unit.membershipId, unit.company.tradeName)} className={`flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-[11px] font-semibold transition ${unit.current ? "bg-orange-50 text-orange-700" : "text-slate-600 hover:bg-slate-50"}`}><span className={`size-2 rounded-full ${unit.current ? "bg-orange-500" : "bg-slate-300"}`} /><span className="min-w-0 flex-1 truncate">{unit.company.unitCode ? `${unit.company.unitCode} · ` : ""}{unit.company.tradeName}</span>{switching === unit.membershipId && <span className="text-[9px]">Trocando...</span>}</button>)}
               <div className="my-1 h-px bg-slate-100" />
               <Link href="/unidades" role="menuitem" onClick={() => { setCompanyOpen(false); onClose(); }} className="flex rounded-lg px-3 py-2 text-[11px] font-bold text-orange-700 hover:bg-orange-50">Gerenciar lojas e consolidado</Link>
               {can(session.membership.role, "company:configure") && <Link

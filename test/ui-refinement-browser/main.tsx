@@ -14,6 +14,8 @@ import forms from "@/messages/pt-BR/forms.json";
 import landing from "@/messages/pt-BR/landing.json";
 import labels from "@/messages/pt-BR/labels.json";
 import workspace from "@/messages/pt-BR/workspace.json";
+import units from "@/messages/pt-BR/units.json";
+import UnitQueryProvider from "@/components/providers/UnitQueryProvider";
 import { ToastProvider } from "@/components/ui/toast";
 import { OperationPasswordProvider } from "@/components/ui/OperationPasswordProvider";
 import { PrintScopeProvider } from "@/lib/printing/scope";
@@ -47,4 +49,4 @@ function App() {
   </div>;
 }
 const queryClient=new QueryClient({ defaultOptions:{queries:{retry:false}} });
-createRoot(document.getElementById("root")!).render(<QueryClientProvider client={queryClient}><I18nProvider locale="pt-BR" messages={{common,dashboard,navigation,settings,products,pdv,forms,labels,workspace,landing}}><ToastProvider><OperationPasswordProvider><PrintScopeProvider companyId="unit-demo"><App /></PrintScopeProvider></OperationPasswordProvider></ToastProvider></I18nProvider></QueryClientProvider>);
+createRoot(document.getElementById("root")!).render(<QueryClientProvider client={queryClient}><I18nProvider locale="pt-BR" messages={{common,dashboard,navigation,settings,products,pdv,forms,labels,workspace,landing,units}}><ToastProvider><OperationPasswordProvider><PrintScopeProvider companyId="unit-demo">{location.pathname === "/qa-store-transition" ? <UnitQueryProvider scope={{userId:session.user.id,companyId:session.company.id}} tradeName={session.company.tradeName}><App /></UnitQueryProvider> : <App />}</PrintScopeProvider></OperationPasswordProvider></ToastProvider></I18nProvider></QueryClientProvider>);

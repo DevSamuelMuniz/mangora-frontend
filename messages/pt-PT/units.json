@@ -1,4 +1,5 @@
 {
+  "transition": {"switching": "A mudar de loja", "entering": "A entrar na loja {name}", "loading": "A carregar a sua loja…", "preparing": "A preparar o ambiente da loja. Só um momento!"},
   "title": "Lojas e visão consolidada",
   "subtitle": "Dados separados por unidade",
   "eyebrow": "Operação multiunidade",

@@ -19,5 +19,5 @@ export default async function DashboardLayout({
   if (!session) redirect("/login");
   if (session.security.nextStep) redirect("/seguranca-da-conta");
 
-  return <UnitQueryProvider key={session.user.id+":"+session.company.id} scope={{userId:session.user.id,companyId:session.company.id}}><PrintScopeProvider companyId={session.company.id}><DashboardShell session={session}>{children}<InstallPrompt /></DashboardShell></PrintScopeProvider></UnitQueryProvider>;
+  return <UnitQueryProvider key={session.user.id+":"+session.company.id} scope={{userId:session.user.id,companyId:session.company.id}} tradeName={session.company.tradeName}><PrintScopeProvider companyId={session.company.id}><DashboardShell session={session}>{children}<InstallPrompt /></DashboardShell></PrintScopeProvider></UnitQueryProvider>;
 }
