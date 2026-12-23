@@ -29,8 +29,9 @@ afterEach(() => vi.restoreAllMocks());
 describe("typed printing queue", () => {
   it("isolates preferences and rejects a receipt from a different company", async () => {
     savePrintPreferences({ receiptWidth: 58 });
-    savePrintPreferences({ receiptWidth: 80 }, "store-a");
-    expect(readPrintPreferences("store-b")).toMatchObject({ receiptWidth: 58 });
+    savePrintPreferences({ receiptWidth: 58 }, "store-a");
+    expect(readPrintPreferences("store-b")).toMatchObject({ receiptWidth: 80 });
+    expect(readPrintPreferences("store-a")).toMatchObject({ receiptWidth: 58 });
     const browser = new SimulatedBrowser();
     const service = new PrintService(browser);
     await expect(service.submit(receipt, { scope: "store-b" })).rejects.toMatchObject({ code: "invalid" });

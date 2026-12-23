@@ -16,7 +16,7 @@ async function proxy(request: NextRequest, context: RouteContext) {
   target.search = request.nextUrl.search;
 
   const headers = new Headers();
-  for (const name of ["accept", "content-type", "cookie", "user-agent", "x-forwarded-for", "x-operation-password"]) {
+  for (const name of ["accept", "content-type", "cookie", "user-agent", "x-forwarded-for", "x-operation-password", "x-expected-company-id", "x-expected-user-id"]) {
     const value = request.headers.get(name);
     if (value) headers.set(name, value);
   }
@@ -52,7 +52,7 @@ async function proxy(request: NextRequest, context: RouteContext) {
   }
 
   const responseHeaders = new Headers(response.headers);
-  if (path[0] === "auth") responseHeaders.set("cache-control", "no-store");
+  responseHeaders.set("cache-control", path[0]==="auth" ? "no-store" : "private, no-store");
   responseHeaders.delete("content-encoding");
   responseHeaders.delete("content-length");
   const cookieHeaders = (response.headers as Headers & { getSetCookie?: () => string[] }).getSetCookie?.()

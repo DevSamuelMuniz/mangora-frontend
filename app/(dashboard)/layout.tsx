@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 
+import UnitQueryProvider from "@/components/providers/UnitQueryProvider";
 import DashboardShell from "@/components/dashboard/DashboardShell";
 import InstallPrompt from "@/components/pwa/InstallPrompt";
 import { getCurrentSession } from "@/lib/auth/server";
@@ -18,5 +19,5 @@ export default async function DashboardLayout({
   if (!session) redirect("/login");
   if (session.security.nextStep) redirect("/seguranca-da-conta");
 
-  return <PrintScopeProvider key={session.company.id} companyId={session.company.id}><DashboardShell session={session}>{children}<InstallPrompt /></DashboardShell></PrintScopeProvider>;
+  return <UnitQueryProvider key={session.user.id+":"+session.company.id} scope={{userId:session.user.id,companyId:session.company.id}}><PrintScopeProvider companyId={session.company.id}><DashboardShell session={session}>{children}<InstallPrompt /></DashboardShell></PrintScopeProvider></UnitQueryProvider>;
 }

@@ -4,7 +4,7 @@ import { useFormatters } from "@/i18n/provider";
 
 import { useState } from "react";
 import { useI18n, useT } from "@/i18n/provider";
-import { useRouter } from "next/navigation";
+
 import { ArrowRightLeft, Boxes, Building2, CircleDollarSign, LoaderCircle, Plus, ReceiptText, Store, Trash2, TrendingUp, X } from "lucide-react";
 
 
@@ -19,7 +19,7 @@ export default function UnitsOverview() {
   const { formatCurrency, formatNumber } = useFormatters();
   const t = useT();
   const { locale } = useI18n();
-  const router = useRouter();
+
   const [period, setPeriod] = useState<Period>("30d");
   const { data: group = null, isLoading: groupLoading, error: groupError } = useUnitGroup();
   const [unitIds, setUnitIds] = useState<string[]>([]);
@@ -34,7 +34,7 @@ export default function UnitsOverview() {
   const [actionError, setActionError] = useState("");
   const [modalOpen, setModalOpen] = useState(false);
   const [groupName, setGroupName] = useState("");
-  const [unit, setUnit] = useState<{ tradeName: string; legalName: string; document: string; email: string; copyCatalog: boolean; confirmAdditionalCharge: boolean; segment: SegmentKey }>({ tradeName: "", legalName: "", document: "", email: "", copyCatalog: true, confirmAdditionalCharge: false, segment: "MARKET" });
+  const [unit, setUnit] = useState<{ tradeName: string; legalName: string; document: string; email: string; copyCatalog: boolean; confirmAdditionalCharge: boolean; segment: SegmentKey }>({ tradeName: "", legalName: "", document: "", email: "", copyCatalog: false, confirmAdditionalCharge: false, segment: "MARKET" });
   const toast = useToast();
 
   const errorMessage = actionError
@@ -54,7 +54,7 @@ export default function UnitsOverview() {
     event.preventDefault(); setActionError("");
     try {
       await createUnitMutation.mutateAsync({ ...unit, confirmAdditionalCharge: true, document: unit.document || null });
-      setUnit({ tradeName: "", legalName: "", document: "", email: "", copyCatalog: true, confirmAdditionalCharge: false, segment: "MARKET" });
+      setUnit({ tradeName: "", legalName: "", document: "", email: "", copyCatalog: false, confirmAdditionalCharge: false, segment: "MARKET" });
       setModalOpen(false); toast.success(t("units.newStore.created"));
     } catch (requestError) { toast.error(requestError instanceof Error ? requestError.message : t("units.newStore.failed")); }
   }
@@ -63,8 +63,8 @@ export default function UnitsOverview() {
     setActionError("");
     try {
       await switchMutation.mutateAsync({ membershipId });
-      router.push("/dashboard?toast=Unidade%20alterada");
-      router.refresh();
+      window.location.replace("/dashboard?toast=Unidade%20alterada");
+
     } catch (requestError) { toast.error(requestError instanceof Error ? requestError.message : t("units.switchFailed")); }
   }
 

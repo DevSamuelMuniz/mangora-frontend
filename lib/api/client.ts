@@ -1,6 +1,7 @@
 // Browser requests stay on the frontend origin. The server-side proxy forwards
 // them to the API and makes the HttpOnly session cookie visible to Next.js.
 const API_URL = "/api/backend";
+import { getUnitScope, getScopeGeneration, isScopeTransitioning, scopeHeaders, notifyContextChanged } from "@/lib/auth/unit-scope";
 import { billingBlocksOfflineUse, updateBillingAccess } from "@/lib/billing/access";
 import { isSensitivePath, requiresOnlineOperationAuthorization } from "@/lib/offline/security-policy";
 
@@ -41,12 +42,36 @@ function requestHeaders(init: RequestInit | undefined, extra?: Record<string, st
   const isFormData = typeof FormData !== "undefined" && init?.body instanceof FormData;
   return {
     ...(isFormData ? {} : { "Content-Type": "application/json" }),
-    ...extra,
+
     ...init?.headers,
+    ...extra,
   };
 }
 
+/** Authorized file downloads also carry the selected store, without JSON/offline caching. */
+export async function scopedDownload(path:string) {
+  const scope=getUnitScope(), generation=getScopeGeneration();
+  if (!scope || isScopeTransitioning()) throw new ApiError("Selecione uma loja antes de exportar.",409);
+  const response=await fetch(API_URL+path,{credentials:"include",cache:"no-store",headers:scopeHeaders(scope)});
+  const ensureCurrent=()=>{if(generation!==getScopeGeneration()) throw new ApiError("A loja foi alterada.",409);};
+  ensureCurrent();
+  if (!response.ok) {
+    const payload=await response.json().catch(()=>({})) as ApiErrorPayload;
+    if(response.status===409&&payload.code==="UNIT_SCOPE_MISMATCH"){notifyContextChanged();window.location.reload();}
+    throw new ApiError(describeError(response.status,Array.isArray(payload.message)?payload.message.join(" "):payload.message),response.status);
+  }
+  const blob=await response.blob();
+  ensureCurrent();
+  return {blob,headers:response.headers};
+}
+
 export async function apiRequest<T>(path: string, init?: RequestInit): Promise<T> {
+  const scope = getUnitScope();
+  const generation = getScopeGeneration();
+  if (isScopeTransitioning() && path !== "/auth/switch-company") throw new ApiError("A loja esta sendo alterada.",409,undefined,"UNIT_SCOPE_MISMATCH");
+  const checkScope = () => {
+    if (scope && generation !== getScopeGeneration()) throw new ApiError("A loja foi alterada.",409,undefined,"UNIT_SCOPE_MISMATCH");
+  };
   const method = (init?.method ?? "GET").toUpperCase();
   const isRead = method === "GET" || method === "HEAD";
   const operationPassword = !isRead ? pendingOperationPassword : null;
@@ -56,13 +81,15 @@ export async function apiRequest<T>(path: string, init?: RequestInit): Promise<T
     response = await fetch(`${API_URL}${path}`, {
       ...init,
       credentials: "include",
+      cache: "no-store",
       headers: requestHeaders(
         init,
-        operationPassword ? { "x-operation-password": operationPassword } : undefined,
+        { ...scopeHeaders(scope), ...(operationPassword ? { "x-operation-password": operationPassword } : {}) },
       ),
     });
     if (operationPassword) pendingOperationPassword = null;
   } catch {
+    checkScope();
     if (!isRead && requiresOnlineOperationAuthorization(path)) {
       throw new ApiError("Para alterar produtos ou estoque, conecte-se e confirme a senha de operação. Tente novamente quando a conexão voltar.", 0);
     }
@@ -72,21 +99,22 @@ export async function apiRequest<T>(path: string, init?: RequestInit): Promise<T
     }
     // Sem conexão: leituras usam o cache offline; mutações entram na fila de sync.
     // Upload (FormData) nunca entra na fila: o arquivo não é serializável nela.
-    if (isSensitivePath(path) || (typeof FormData !== "undefined" && init?.body instanceof FormData) || typeof window === "undefined" || typeof indexedDB === "undefined") {
+    if (!scope || isSensitivePath(path) || (typeof FormData !== "undefined" && init?.body instanceof FormData) || typeof window === "undefined" || typeof indexedDB === "undefined") {
       throw new ApiError("Não foi possível conectar ao servidor. Verifique sua conexão e tente novamente.", 0);
     }
     if (isRead) {
       const { cacheRead } = await import("@/lib/offline/engine");
-      const cached = await cacheRead(path);
-      if (cached !== undefined) return cached as T;
+      const cached = await cacheRead(path, scope);
+      checkScope(); if (cached !== undefined) return cached as T;
     } else {
       const { enqueueMutation } = await import("@/lib/offline/engine");
-      await enqueueMutation(method, path, typeof init?.body === "string" ? init.body : undefined);
+      await enqueueMutation(method, path, typeof init?.body === "string" ? init.body : undefined, scope);
       throw new ApiError(OFFLINE_MESSAGE, 0);
     }
     throw new ApiError("Não foi possível conectar ao servidor. Verifique sua conexão e tente novamente.", 0);
   }
 
+  checkScope();
   if (!response.ok) {
     let payload = (await response.json().catch(() => ({}))) as ApiErrorPayload;
     if (response.status === 428 && payload.code === "OPERATION_PASSWORD_REQUIRED" && typeof window !== "undefined") {
@@ -97,15 +125,17 @@ export async function apiRequest<T>(path: string, init?: RequestInit): Promise<T
       for (let attempt = 0; attempt < MAXIMUM_PASSWORD_ATTEMPTS; attempt++) {
         const message = Array.isArray(payload.message) ? payload.message.join(" ") : payload.message;
         const password = await requestOperationPassword({ message: message || "", action: null, error: previousError, credentialType: payload.credentialType });
-        if (password === null) throw new ApiError(CANCELLED_BY_USER, 428);
+        checkScope(); if (password === null) throw new ApiError(CANCELLED_BY_USER, 428);
         response = await fetch(`${API_URL}${path}`, {
           ...init,
           credentials: "include",
+      cache: "no-store",
           headers: {
-            ...requestHeaders(init),
+            ...requestHeaders(init,scopeHeaders(scope)),
             "x-operation-password": password,
           },
         });
+        checkScope();
         if (response.ok) {
           if (response.status === 204) return undefined as T;
           return await response.json() as T;
@@ -125,6 +155,10 @@ export async function apiRequest<T>(path: string, init?: RequestInit): Promise<T
       const detail = Array.isArray(payload.message) ? payload.message.join(" ") : payload.message;
       window.dispatchEvent(new CustomEvent("mangora:plan-limit-exceeded", { detail }));
     }
+    if (response.status === 409 && payload.code === "UNIT_SCOPE_MISMATCH" && scope && typeof window !== "undefined") {
+      notifyContextChanged();
+      window.location.reload();
+    }
     const raw = Array.isArray(payload.message) ? payload.message.join(" ") : payload.message;
     const wait = Number(response.headers.get("Retry-After"));
     const retryAfterSeconds = Number.isFinite(wait) && wait > 0 ? Math.ceil(wait) : undefined;
@@ -140,10 +174,12 @@ export async function apiRequest<T>(path: string, init?: RequestInit): Promise<T
 
   if (response.status === 204) return undefined as T;
   const data = (await response.json()) as T;
-  if (typeof window !== "undefined" && isRead && !isSensitivePath(path)) {
+  checkScope();
+  if (scope && typeof window !== "undefined" && isRead && !isSensitivePath(path)) {
     const { cacheWrite } = await import("@/lib/offline/engine");
-    void cacheWrite(path, data);
+    void cacheWrite(path, data, scope);
   }
+  checkScope();
   return data;
 }
 

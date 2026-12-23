@@ -2,8 +2,9 @@
 
 import { useT } from "@/i18n/provider";
 
+import { notifyContextChanged } from "@/lib/auth/unit-scope";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+
 import { useEffect, useRef, useState } from "react";
 import {
   ChevronDown,
@@ -33,7 +34,7 @@ type DashboardHeaderProps = {
 
 export default function DashboardHeader({ onOpenSidebar, session, simpleMode, onSimpleModeChange }: DashboardHeaderProps) {
   const t = useT();
-  const router = useRouter();
+
   const [profileOpen, setProfileOpen] = useState(false);
   const [logoutLoading, setLogoutLoading] = useState(false);
   const profileMenuRef = useRef<HTMLDivElement>(null);
@@ -90,8 +91,9 @@ export default function DashboardHeader({ onOpenSidebar, session, simpleMode, on
     } catch {
       // A sessão local ainda deve ser encerrada quando a API já a invalidou.
     } finally {
-      router.push("/login");
-      router.refresh();
+      notifyContextChanged();
+      window.location.replace("/login");
+
       setLogoutLoading(false);
     }
   }

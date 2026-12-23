@@ -51,7 +51,7 @@
     "document": "NIPC (opcional)",
     "email": "E-mail",
     "copyCatalog": "Copiar catálogo da loja atual",
-    "copyCatalogHint": "Produtos e preços são copiados; o saldo de inventário começa a zero.",
+    "copyCatalogHint": "Cópia única e opcional de produtos e preços. A nova loja é independente, com inventário a zero e sem sincronização.",
     "submit": "Adicionar loja",
     "created": "Nova loja criada com inventário independente.",
     "failed": "Não foi possível criar a loja."

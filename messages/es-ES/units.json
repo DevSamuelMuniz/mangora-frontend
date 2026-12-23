@@ -51,7 +51,7 @@
     "document": "Documento fiscal (opcional)",
     "email": "Correo",
     "copyCatalog": "Copiar catálogo de la tienda actual",
-    "copyCatalogHint": "Se copian productos y precios; el saldo de inventario empieza en cero.",
+    "copyCatalogHint": "Copia única y opcional de productos y precios. La nueva tienda es independiente, con inventario cero y sin sincronización.",
     "submit": "Añadir tienda",
     "created": "Nueva tienda creada con inventario independiente.",
     "failed": "No se pudo crear la tienda."

@@ -12,6 +12,15 @@ afterEach(() => { vi.unstubAllEnvs(); vi.unstubAllGlobals(); vi.restoreAllMocks(
 const context = { params: Promise.resolve({ path: ["auth", "login"] }) };
 
 describe("backend proxy", () => {
+  it("forwards authenticated store expectations and prevents API response caching",async()=>{
+    const fetchMock=vi.fn().mockResolvedValue(Response.json([],{headers:{"Cache-Control":"public, max-age=3600"}}));
+    vi.stubGlobal("fetch",fetchMock);
+    const result=await GET(new NextRequest("https://mangora.test/api/backend/products",{headers:{"X-Expected-Company-Id":"store-a","X-Expected-User-Id":"owner-a"}}),{params:Promise.resolve({path:["products"]})});
+    const forwarded=fetchMock.mock.calls[0][1].headers as Headers;
+    expect(forwarded.get("x-expected-company-id")).toBe("store-a");
+    expect(forwarded.get("x-expected-user-id")).toBe("owner-a");
+    expect(result.headers.get("cache-control")).toBe("private, no-store");
+  });
   it.each(["mangora.com.br", "www.mangora.com.br"])("persists device trust across official frontend hosts: %s", async host => {
     const expires = new Date(Date.now() + 30 * 86400000).toUTCString();
     const headers = new Headers({ "content-type": "application/json" });

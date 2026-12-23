@@ -17,6 +17,7 @@ describe("useCreateUnit", () => {
         const [, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
         const body = JSON.parse(String(init.body)) as Record<string, unknown>;
         expect(body.document).toBeNull();
+        expect(body.copyCatalog).toBe(false);
         expect(fetchMock).toHaveBeenCalledWith(
             "/api/backend/companies/units",
             expect.objectContaining({ method: "POST" }),
@@ -46,6 +47,7 @@ describe("useCreateUnit", () => {
         const [, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
         const body = JSON.parse(String(init.body)) as Record<string, unknown>;
         expect(body.document).toBeNull();
+        expect(body.copyCatalog).toBe(false);
         expect(body.legalName).toBeUndefined();
         expect(body.email).toBeUndefined();
     });

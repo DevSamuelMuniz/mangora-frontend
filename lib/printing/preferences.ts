@@ -21,7 +21,7 @@ function storageKey(scope: string) {
 export function readPrintPreferences(scope = ""): PrintPreferences {
   try {
     const stored = localStorage.getItem(storageKey(scope));
-    const value = JSON.parse(stored ?? (scope ? localStorage.getItem(KEY) : null) ?? "{}");
+    const value = JSON.parse(stored ?? "{}");
     // Restore document preferences only. Device, driver and transport fields are obsolete.
     const base = DEFAULT_PRINT_PREFERENCES;
     return {

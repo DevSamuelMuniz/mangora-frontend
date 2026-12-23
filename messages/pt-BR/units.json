@@ -51,7 +51,7 @@
     "document": "CNPJ (opcional)",
     "email": "E-mail",
     "copyCatalog": "Copiar catálogo da loja atual",
-    "copyCatalogHint": "Produtos e preços são copiados; o saldo de estoque começa zerado.",
+    "copyCatalogHint": "Cópia única e opcional de produtos e preços. A nova loja é independente, com estoque zerado e sem sincronização.",
     "submit": "Adicionar loja",
     "created": "Nova loja criada com estoque independente.",
     "failed": "Não foi possível criar a loja."
