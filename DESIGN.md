@@ -280,3 +280,12 @@ A geometria `--app-radius-*` tem uma declaração compartilhada entre `.mangora-
 e `.mangora-pdv`. Campos brancos têm contorno com contraste superior a 3:1;
 texto secundário e branco sobre laranja superam 4,5:1. Foco em campo inválido
 usa vermelho também no contorno externo.
+
+
+## Vitrine pública de pedidos
+
+A vitrine da loja é um cardápio de balcão: nome e logo da loja primeiro, fundo creme #FBF2E4, verde #193511, ação manga #F89E09, branco para produtos. Bricolage para os títulos e Manrope para leitura. Cards compactos dão prioridade ao nome, preço e opção de compra, sem reservar uma foto gigante quando não existe imagem. No desktop, o recibo lateral acompanha o catálogo; no celular, um resumo de carrinho legível e a ação principal ocupam linhas separadas, respeitando a área segura. Etapas mostram nomes também no celular. O ModalDialog compartilhado usa a variante public-order como folha móvel e diálogo centrado em telas largas.
+
+Na agenda de encomendas, o link publicado fica num cartão branco compacto, com estado semântico, copiar/abrir e acesso à configuração recolhível. O editor adota cartões neutros e laranja apenas para salvar/copiar. A agenda permanece o conteúdo principal; nenhum gradiente laranja é usado no contêiner do editor.
+
+Na agenda, o pedido recebido é um comprovante de cozinha: quantidade em selo legível, nome e variação sem truncamento, nota destacada por item, total de cada linha quando conhecido. O orçamento recebido por link traz o estado Aguardando aprovação; checklist fica em disclosure abaixo das ações. Totais usam painéis neutros e números tabulares.

@@ -145,8 +145,9 @@ export type PublicCartLine = {
   notes?: string;
 };
 
-export function cartLineKey(itemId: string, optionIds: string[]): string {
-  return `${itemId}::${[...optionIds].sort().join("|")}`;
+export function cartLineKey(itemId: string, optionIds: string[], notes = ""): string {
+  const key = `${itemId}::${[...optionIds].sort().join("|")}`;
+  return notes.trim() ? `${key}::${JSON.stringify(notes.trim())}` : key;
 }
 
 export function cartLineUnitPrice(line: Pick<PublicCartLine, "item" | "options">): number {

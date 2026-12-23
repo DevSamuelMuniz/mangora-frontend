@@ -1,4 +1,8 @@
 {
+  "orderedItems": "Ordered items",
+  "itemCount": "{count} units",
+  "noItemsProvided": "No items specified. Check the customer's notes.",
+  "publicPending": "Awaiting approval",
   "subtitle": "Day-by-day agenda with deposit, balance, checklist and ticket — so no delivery is forgotten.",
   "new": "New pre-order",
   "edit": "Edit pre-order",

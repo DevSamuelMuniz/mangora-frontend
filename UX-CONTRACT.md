@@ -209,3 +209,14 @@ Sidebar volta a filtrar somente por papel e modo simples; o dashboard oferece
 os quatro atalhos padrão de venda, produto, cliente e financeiro. O cadastro
 original de segmento da empresa é apenas cadastral. A aparência refinada,
 permissões da API e o isolamento entre unidades continuam vigentes.
+
+
+## Pedido público da loja
+
+- Catálogo, opções, adicionais e valores vêm do servidor. Item simples entra no carrinho em um toque; personalizar abre ModalDialog para quantidade, notas e opções. Linhas com observações distintas não são agrupadas.
+- Busca local com limpar e estado sem resultados; carrinho pode ser aberto antes da revisão e mantém os valores/itens ao voltar de etapa. Quantidades e adicionais são editáveis na revisão.
+- Sem pagamento automático; a loja confirma. Envio bloqueia repetição enquanto aguarda resposta e preserva o carrinho em erro. Pedidos públicos e rastreamento não entram na fila/cache offline por conterem dados do cliente; a API calcula o atendimento humano.
+
+- Na agenda de encomendas, o cartão compacto mostra o link e disponibilidade publicados, não o slug ainda em edição. Configuração expande/recolhe preservando rascunho; alterações exigem salvar explicitamente, com opção de descartar, valores validados e falha inline. Copiar/abrir e saudação usam somente o endereço publicado e ativo.
+
+- A agenda mostra todos os itens enviados, inclusive variação, observação e quantidade; pedidos sem itens orientam a conferir as observações. Checklist é disclosure nativo (recolhido em orçamento público), com contagem de tarefas concluídas. Recusar/cancelar usa ModalDialog compartilhado, nomeia o pedido, mantém erro inline e não duplica a ação Recusar.

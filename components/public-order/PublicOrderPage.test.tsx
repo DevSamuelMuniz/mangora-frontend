@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import I18nProvider from "@/i18n/provider";
@@ -24,7 +24,7 @@ function renderOrder(data: PublicStorePageData) {
 }
 
 function advance() {
-  fireEvent.click(screen.getByRole("button", { name: "Continuar" }));
+  fireEvent.click(screen.getByRole("button", { name: /^(Escolher entrega ou detalhes|Informar meus dados|Revisar pedido|Continuar)$/ }));
 }
 
 function fillCustomer() {
@@ -68,7 +68,6 @@ describe("PublicOrderPage — contrato de envio", () => {
     renderOrder(restaurant);
 
     fireEvent.click(screen.getByRole("button", { name: "Adicionar" }));
-    fireEvent.click(screen.getByRole("button", { name: /Adicionar ao pedido/ }));
     advance();
 
     if (fulfillment === "PICKUP") {
@@ -123,4 +122,51 @@ describe("PublicOrderPage — contrato de envio", () => {
     });
     expect(await screen.findByRole("heading", { name: "Solicitação enviada!" })).toBeTruthy();
   });
+
+  it("limpa uma busca sem resultados e edita o carrinho sem sair do catálogo", () => {
+    renderOrder(restaurant);
+    fireEvent.change(screen.getByLabelText("Buscar"), { target: { value: "não existe" } });
+    expect(screen.getByText("Nenhum item encontrado")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Ver todos os itens" }));
+    fireEvent.click(screen.getByRole("button", { name: "Adicionar" }));
+    fireEvent.click(screen.getByRole("button", { name: /Seu pedido/ }));
+    const cart = within(screen.getByRole("dialog"));
+    expect(cart.getByText("1× Pizza Mussarela M")).toBeTruthy();
+    fireEvent.click(cart.getByRole("button", { name: "Aumentar Pizza Mussarela M" }));
+    expect(cart.getByText("2× Pizza Mussarela M")).toBeTruthy();
+    fireEvent.click(cart.getByRole("button", { name: "Voltar ao pedido" }));
+    expect(screen.getByRole("heading", { name: "Cardápio" })).toBeTruthy();
+  });
+
+  it("permite personalizar item simples e preserva as observações em linhas distintas", () => {
+    renderOrder(restaurant);
+    fireEvent.click(screen.getByRole("button", { name: "Adicionar" }));
+    fireEvent.click(screen.getByRole("button", { name: "Personalizar Pizza Mussarela M" }));
+    const sheet = within(screen.getByRole("dialog"));
+    fireEvent.change(sheet.getByLabelText("Observação deste item"), { target: { value: "sem cebola" } });
+    fireEvent.click(sheet.getByRole("button", { name: /Adicionar ao pedido/ }));
+    fireEvent.click(screen.getByRole("button", { name: /Seu pedido/ }));
+    const cart = within(screen.getByRole("dialog"));
+    expect(cart.getAllByText("1× Pizza Mussarela M")).toHaveLength(2);
+    expect(cart.getByText("sem cebola")).toBeTruthy();
+  });
+
+  it("mantém o pedido e permite nova tentativa após falha da API", async () => {
+    const fetchMock = mockOrderEndpoint();
+    fetchMock.mockRejectedValueOnce(new Error("simulação sem conexão"));
+    renderOrder(restaurant);
+    fireEvent.click(screen.getByRole("button", { name: "Adicionar" }));
+    advance();
+    fireEvent.click(screen.getByRole("button", { name: "Retirada na loja" }));
+    advance();
+    fillCustomer();
+    fireEvent.click(screen.getByRole("button", { name: "Enviar pedido para a loja" }));
+    expect(await screen.findByRole("alert")).toBeTruthy();
+    expect(screen.getByText("Cliente de teste")).toBeTruthy();
+    await waitFor(() => expect((screen.getByRole("button", { name: "Enviar pedido para a loja" }) as HTMLButtonElement).disabled).toBe(false));
+    fireEvent.click(screen.getByRole("button", { name: "Enviar pedido para a loja" }));
+    expect(await screen.findByRole("heading", { name: "Pedido enviado!" })).toBeTruthy();
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
 });

@@ -80,6 +80,10 @@ export function scheduledRange(
 
 /** Chave de dia local "2026-12-18" (sem deslocar pelo fuso UTC). */
 export function scheduledDayKey(iso: string | Date): string {
+  if (typeof iso === "string" && /^\d{4}-\d{2}-\d{2}$/.test(iso)) {
+    const calendarDate = new Date(iso + "T00:00:00Z");
+    return !Number.isNaN(calendarDate.getTime()) && calendarDate.toISOString().slice(0, 10) === iso ? iso : "";
+  }
   const date = iso instanceof Date ? iso : new Date(iso);
   if (Number.isNaN(date.getTime())) return "";
   const pad = (value: number) => String(value).padStart(2, "0");

@@ -8,6 +8,9 @@
     "capacityChip": "Up to {capacity} orders per day"
   },
   "steps": {
+    "nextDetails": "Choose delivery or details",
+    "nextData": "Enter my details",
+    "nextReview": "Review order",
     "choose": "Choose",
     "details": "Details",
     "yourData": "Your details",
@@ -88,6 +91,10 @@
     "talkToAttendant": "Talk to an attendant"
   },
   "catalog": {
+    "clearSearch": "Clear search",
+    "noResults": "No items found",
+    "clearFilters": "View all items",
+    "customize": "Customize",
     "search": "Search",
     "all": "All",
     "emptyTitle": "Catalog coming soon",
@@ -103,6 +110,7 @@
     "decrease": "Decrease"
   },
   "cart": {
+    "backToOrder": "Back to order",
     "title": "Your order",
     "empty": "Nothing here yet. Pick an item to start.",
     "total": "Estimated total",
@@ -221,8 +229,17 @@
     }
   },
   "owner": {
+    "configure": "Configure link",
+    "sharingTitle": "Address and availability",
+    "behaviorTitle": "Order settings",
+    "availability": "Accept orders through link",
+    "copyError": "Could not copy. Select and copy the text manually.",
+    "invalidNumbers": "Check the deposit, capacity and prices entered.",
+    "unsaved": "Unsaved changes",
+    "upToDate": "Settings saved",
+    "discard": "Discard changes",
     "title": "Public order link",
-    "subtitle": "Your store's own link for customers to build an order without login — perfect for the WhatsApp Business greeting. Catalog, options and add-ons are yours, editable here and in products/services.",
+    "subtitle": "Share your link to receive orders without a sign-in. Customize your store details.",
     "enabled": "Link on",
     "disabled": "Link off",
     "slug": "Link address",

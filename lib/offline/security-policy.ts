@@ -1,7 +1,8 @@
 /** Authentication and administrative secrets must never enter offline storage. */
 export function isSensitivePath(path: string): boolean {
   const pathname = path.split(/[?#]/)[0].toLowerCase();
-  return /^\/(auth|system-admin|subscription|employees|companies)(\/|$)/.test(pathname);
+  return /^\/(auth|system-admin|subscription|employees|companies)(\/|$)/.test(pathname)
+    || /^\/public\/(?:stores\/[^/]+\/orders|orders)(\/|$)/.test(pathname);
 }
 
 /** Manual catalog/inventory changes require a live server authorization. */
