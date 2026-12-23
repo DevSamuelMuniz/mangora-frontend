@@ -262,3 +262,7 @@ permissões da API e o isolamento entre unidades continuam vigentes.
   edição de valores simbólicos e confirmação explícita de orçamento e agenda.
   Esse bloqueio é interface de operador; sem alteração na máquina de estados da
   API, não substitui uma regra de autorização do backend.
+
+## Troca de loja
+
+UnitQueryProvider é o dono da transição; a tela bloqueia e torna inerte o ambiente anterior até confirmação e recarga. A seleção pelas duas entradas (menu e Lojas) carrega somente o nome de exibição da loja de destino localmente; o identificador de vínculo continua sendo o único dado enviado à API. Falha limpa o nome e retorna à loja atual com mensagem de erro; eventos de outra aba usam texto genérico até o escopo autenticado ser confirmado. Sem temporizador artificial. Cobertura: UnitQueryProvider.test.tsx e useUnits.test.tsx.

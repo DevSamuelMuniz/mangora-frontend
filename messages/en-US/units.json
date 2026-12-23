@@ -1,4 +1,5 @@
 {
+  "transition": {"switching": "Switching stores", "entering": "Entering {name}", "loading": "Loading your store…", "preparing": "Getting your store ready. Just a moment!"},
   "title": "Stores and consolidated view",
   "subtitle": "Data separated by unit",
   "eyebrow": "Multi-unit operation",

@@ -344,3 +344,7 @@ A regra de orçamento não decorre de um valor simbólico: a seleção configura
 atendimento humano e oculta preços em todas as telas públicas enquanto QUOTE.
 A agenda destaca perguntas, requer valor real por linha e confirmação da
 disponibilidade antes do aceite; orçamento não pula os passos via Kanban.
+
+## Transição entre lojas
+
+A transição de escopo usa StoreTransitionScreen com BrandLogo e MascotPose (guide). Fundo creme #fff8ea, destaque manga e texto verde, título Bricolage e indicador indeterminado. Nome da loja de destino vem da seleção; troca externa sem nome usa texto genérico. Layout central responsivo, com movimento opcional; sem atrasar navegação ou exibir dados anteriores.

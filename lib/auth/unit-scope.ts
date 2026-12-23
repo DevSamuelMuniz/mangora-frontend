@@ -3,6 +3,7 @@ const CHANGE_KEY = "mangora:authenticated-context-changed";
 let active: UnitScope | null = null;
 let generation = 0;
 let transitioning = false;
+let transitionTarget: string | null = null;
 const listeners = new Set<() => void>();
 export function subscribeTransition(listener:()=>void) { listeners.add(listener); return ()=>{listeners.delete(listener);}; }
 function emitTransition(){for(const listener of listeners) listener();}
@@ -14,10 +15,12 @@ export function scopeKey(scope: UnitScope) {
 export function getUnitScope() { return active; }
 export function getScopeGeneration() { return generation; }
 export function isScopeTransitioning() { return transitioning; }
+export function getUnitTransitionTarget() { return transitionTarget; }
 
 export function activateUnitScope(scope: UnitScope) {
   active = scope;
   transitioning = false;
+  transitionTarget = null;
   generation++; emitTransition();
   return () => {
     if (active === scope) { active = null; generation++; emitTransition(); }
@@ -28,11 +31,11 @@ export function scopeHeaders(scope: UnitScope | null): Record<string,string> {
   return scope ? {"x-expected-company-id":scope.companyId,"x-expected-user-id":scope.userId} : {};
 }
 
-export function beginUnitTransition() { transitioning = true; generation++; emitTransition(); }
-export function endUnitTransition() { transitioning = false; generation++; emitTransition(); }
+export function beginUnitTransition(tradeName?: string | null) { transitioning = true; transitionTarget = tradeName?.trim() || null; generation++; emitTransition(); }
+export function endUnitTransition() { transitioning = false; transitionTarget = null; generation++; emitTransition(); }
 
 export function notifyContextChanged() {
-  if(active) beginUnitTransition();
+  if(active) beginUnitTransition(transitionTarget);
   if (typeof window !== "undefined") {
     try { window.localStorage.setItem(CHANGE_KEY, String(Date.now()) + Math.random()); } catch { /* backend guard still protects requests */ }
   }

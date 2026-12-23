@@ -4,7 +4,7 @@ import { resolve } from "node:path";
 const folder = fileURLToPath(new URL(".", import.meta.url));
 const project = resolve(folder, "../..");
 const server = await createServer({
-  configFile: false, root: folder, publicDir: resolve(project, "public"), esbuild: { jsx: "automatic" },
+  configFile: false, root: folder, define: { "process.env.NEXT_PUBLIC_GA_ID": JSON.stringify("") }, publicDir: resolve(project, "public"), esbuild: { jsx: "automatic" },
   resolve: { alias: [
     { find: "next/navigation", replacement: resolve(project, "test/billing-browser/navigation.tsx") },
     { find: "next/link", replacement: resolve(project, "test/billing-browser/link.tsx") },
