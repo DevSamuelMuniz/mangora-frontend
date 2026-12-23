@@ -289,3 +289,22 @@ A vitrine da loja é um cardápio de balcão: nome e logo da loja primeiro, fund
 Na agenda de encomendas, o link publicado fica num cartão branco compacto, com estado semântico, copiar/abrir e acesso à configuração recolhível. O editor adota cartões neutros e laranja apenas para salvar/copiar. A agenda permanece o conteúdo principal; nenhum gradiente laranja é usado no contêiner do editor.
 
 Na agenda, o pedido recebido é um comprovante de cozinha: quantidade em selo legível, nome e variação sem truncamento, nota destacada por item, total de cada linha quando conhecido. O orçamento recebido por link traz o estado Aguardando aprovação; checklist fica em disclosure abaixo das ações. Totais usam painéis neutros e números tabulares.
+
+
+## Operacao de restaurante
+
+O menu do segmento restaurante agrupa a operacao em Pedidos (pedidos,
+mesas, encomendas), Cozinha (fila de preparo independente) e Vendas e caixa
+(historico, caixa, PDV). DashboardShell apresenta uma barra de navegacao
+horizontal, com links nativos de 44px e destaque do destino atual. Em telas
+estreitas os links quebram em linhas, sem recortar textos nem rolar a pagina
+horizontalmente. Novo pedido permanece como acao laranja na lateral e como
+atalho no cabecalho movel. O terminal preserva sua superficie propria; retorna
+para Vendas e caixa. O modo simples e os demais segmentos conservam os
+modulos e autorizacoes que ja tinham.
+
+Kanban de pedidos: colunas de etapas com cartoes de leitura rapida, quantidade,
+cliente, modalidade, itens, valores e origem. O verde e o laranja da aplicacao
+permanecem nos estados e acoes; nao criar outra paleta nem uma segunda fila
+de cozinha. Arrastar tem alternativa explicita para toque e teclado. As
+colunas rolam dentro da regiao do quadro quando nao couberem na tela.

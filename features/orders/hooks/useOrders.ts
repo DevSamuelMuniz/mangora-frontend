@@ -15,10 +15,12 @@ import { stockQueryKey } from "@/features/stock/hooks/useStockOverview";
 
 export const ordersQueryKey = ["orders"] as const;
 
-export function useOrders() {
+export function useOrders(poll = false) {
     return useQuery<Order[], Error>({
         queryKey: ordersQueryKey,
         queryFn: () => apiRequest<Order[]>("/orders"),
+        refetchInterval: poll ? 15_000 : false,
+        refetchOnWindowFocus: poll ? "always" : true,
     });
 }
 

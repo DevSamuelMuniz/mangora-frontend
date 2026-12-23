@@ -78,5 +78,55 @@
     "awaitingDelivery": "Awaiting delivery",
     "todayValue": "Value today"
   },
-  "searchPlaceholder": "Search by code or customer..."
+  "searchPlaceholder": "Search by code or customer...",
+  "kanban": {
+    "board": "Order board",
+    "list": "List",
+    "view": "Order view",
+    "description": "Drag an order to the next stage or use its action button. Changes are saved to the system.",
+    "refresh": "Refresh",
+    "filters": "Board filters",
+    "search": "Search code, customer or item",
+    "period": "Period",
+    "active": "Open + completed today",
+    "today": "Order date: today",
+    "all": "All",
+    "origin": "Order source",
+    "regular": "Regular orders",
+    "scheduled": "Scheduled orders",
+    "publicLink": "Public link",
+    "stages": {
+      "approval": "Awaiting acceptance",
+      "accepted": "Accepted",
+      "production": "In production",
+      "ready": "Ready",
+      "completed": "Delivered / completed"
+    },
+    "fulfillment": {
+      "COUNTER": "Counter",
+      "PICKUP": "Pickup",
+      "DELIVERY": "Delivery",
+      "ON_SITE": "Table / on site"
+    },
+    "move": {
+      "approval": "Return to acceptance",
+      "accepted": "Accept order",
+      "production": "Start production",
+      "ready": "Mark ready",
+      "completed": "Complete / deliver"
+    },
+    "balance": "Balance",
+    "moreItems": "+ {count} item(s)",
+    "empty": "No orders at this stage",
+    "legend": "Completed regular orders represent a completed sale, not a separate delivery confirmation. Delivered scheduled orders appear here. The board shows recent records available in the system.",
+    "updated": "{code} moved to {stage}.",
+    "manage": "View details and actions in list",
+    "manageScheduled": "Open scheduled-order calendar",
+    "settlementTitle": "Complete at the POS",
+    "settlementExplanation": "Regular orders are completed by settling the account. Use the POS to check receipts, partial payments and the table, where applicable. Dragging a card does not record payment.",
+    "settlementNoPdv": "Regular orders are completed by recording a sale. Check receipts and select the appropriate action in the order details; dragging a card does not record payment.",
+    "openPdv": "Open POS",
+    "confirmDelivery": "Confirm delivery",
+    "deliveryExplanation": "The system may mark the remaining {amount} as received in finance when delivering this scheduled order. Confirm only after delivery and receipt, if a balance remains."
+  }
 }

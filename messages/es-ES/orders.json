@@ -78,5 +78,55 @@
     "awaitingDelivery": "Esperando entrega",
     "todayValue": "Valor hoy"
   },
-  "searchPlaceholder": "Buscar por código o cliente..."
+  "searchPlaceholder": "Buscar por código o cliente...",
+  "kanban": {
+    "board": "Tablero de pedidos",
+    "list": "Lista",
+    "view": "Vista de pedidos",
+    "description": "Arrastra un pedido a la siguiente etapa o usa la acción de su tarjeta. Los cambios se guardan en el sistema.",
+    "refresh": "Actualizar",
+    "filters": "Filtros del tablero",
+    "search": "Buscar código, cliente o artículo",
+    "period": "Período",
+    "active": "Abiertos + completados hoy",
+    "today": "Fecha del pedido: hoy",
+    "all": "Todos",
+    "origin": "Origen del pedido",
+    "regular": "Pedidos normales",
+    "scheduled": "Pedidos programados",
+    "publicLink": "Enlace público",
+    "stages": {
+      "approval": "Pendientes de aceptación",
+      "accepted": "Aceptados",
+      "production": "En producción",
+      "ready": "Listos",
+      "completed": "Entregados / completados"
+    },
+    "fulfillment": {
+      "COUNTER": "Mostrador",
+      "PICKUP": "Recogida",
+      "DELIVERY": "Entrega",
+      "ON_SITE": "Mesa / local"
+    },
+    "move": {
+      "approval": "Volver a aceptación",
+      "accepted": "Aceptar pedido",
+      "production": "Iniciar producción",
+      "ready": "Marcar como listo",
+      "completed": "Completar / entregar"
+    },
+    "balance": "Saldo",
+    "moreItems": "+ {count} artículo(s)",
+    "empty": "No hay pedidos en esta etapa",
+    "legend": "Los pedidos normales completados representan una venta finalizada, no una confirmación independiente de entrega. Los pedidos programados entregados aparecen aquí. El tablero muestra los registros recientes disponibles en el sistema.",
+    "updated": "{code} movido a {stage}.",
+    "manage": "Ver detalles y acciones en la lista",
+    "manageScheduled": "Abrir agenda de pedidos programados",
+    "settlementTitle": "Completar en el TPV",
+    "settlementExplanation": "El pedido normal se completa al liquidar la cuenta. Usa el TPV para comprobar los cobros, los pagos parciales y la mesa, si corresponde. Arrastrar una tarjeta no registra ningún pago.",
+    "settlementNoPdv": "El pedido normal se completa al registrar la venta. Comprueba los cobros y selecciona la acción adecuada en los detalles; arrastrar una tarjeta no registra pagos.",
+    "openPdv": "Abrir TPV",
+    "confirmDelivery": "Confirmar entrega",
+    "deliveryExplanation": "El sistema puede registrar los {amount} restantes como recibidos en finanzas al marcar este pedido como entregado. Confirma solo después de la entrega y el cobro, si queda saldo."
+  }
 }

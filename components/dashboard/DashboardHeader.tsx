@@ -10,6 +10,7 @@ import {
   CreditCard,
   LogOut,
   Menu,
+  Plus,
   Search,
   Settings,
   UserRound,
@@ -19,6 +20,8 @@ import { apiRequest } from "@/lib/api/client";
 import { setUserProperties, track } from "@/lib/analytics";
 import { roleLabels, type AuthSession } from "@/lib/auth/types";
 import { can } from "@/lib/permissions";
+import { useCompanySettings } from "@/features/settings/hooks/useSettings";
+import { normalizeSegment, resolveModules } from "@/lib/segments";
 import NotificationCenter from "./NotificationCenter";
 
 type DashboardHeaderProps = {
@@ -35,6 +38,10 @@ export default function DashboardHeader({ onOpenSidebar, session, simpleMode, on
   const [logoutLoading, setLogoutLoading] = useState(false);
   const profileMenuRef = useRef<HTMLDivElement>(null);
   const roleLabel = roleLabels[session.membership.role];
+  const { data: company } = useCompanySettings();
+  const segment = normalizeSegment(company?.presetSegment ?? company?.segment ?? session.company.presetSegment ?? session.company.segment);
+  const modules = resolveModules(segment, company?.modules ?? session.company.modules);
+  const newOrderHref = segment === "RESTAURANT" ? (modules.has("pos") ? "/pdv" : modules.has("orders") ? "/pedidos?acao=novo" : null) : null;
   const initials = session.user.name
     .split(" ")
     .filter(Boolean)
@@ -114,6 +121,7 @@ export default function DashboardHeader({ onOpenSidebar, session, simpleMode, on
         </div>
 
         <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+          {newOrderHref && <Link href={newOrderHref} aria-label={t("navigation.operationTabs.newOrder")} title={t("navigation.operationTabs.newOrder")} className="flex h-11 items-center justify-center gap-1.5 rounded-xl bg-orange-600 px-3 text-xs font-bold text-white hover:bg-orange-700 focus-visible:outline-2 focus-visible:outline-orange-500 lg:hidden"><Plus className="size-5 shrink-0" aria-hidden="true" /><span className="hidden sm:inline">{t("navigation.operationTabs.newOrder")}</span></Link>}
           <label className="flex h-10 cursor-pointer items-center gap-2 rounded-xl border border-slate-200 bg-white px-2.5 transition hover:border-orange-200 hover:bg-orange-50" title={t("dashboard.essentialOnly")}>
             <WandSparkles className={`size-4 ${simpleMode ? "text-orange-600" : "text-slate-400"}`} />
             <span className="hidden text-[10px] font-black text-slate-700 xl:inline">Modo simples</span>

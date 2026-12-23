@@ -78,5 +78,55 @@
     "awaitingDelivery": "A aguardar entrega",
     "todayValue": "Valor hoje"
   },
-  "searchPlaceholder": "Procurar por código ou cliente..."
+  "searchPlaceholder": "Procurar por código ou cliente...",
+  "kanban": {
+    "board": "Quadro de pedidos",
+    "list": "Lista",
+    "view": "Visualização dos pedidos",
+    "description": "Arraste uma encomenda para a etapa seguinte ou use a ação no cartão. A alteração é registada no sistema.",
+    "refresh": "Atualizar",
+    "filters": "Filtros do quadro",
+    "search": "Pesquisar código, cliente ou artigo",
+    "period": "Período",
+    "active": "Em aberto + concluídas hoje",
+    "today": "Data da encomenda: hoje",
+    "all": "Todos",
+    "origin": "Origem do pedido",
+    "regular": "Pedidos comuns",
+    "scheduled": "Encomendas",
+    "publicLink": "Link público",
+    "stages": {
+      "approval": "A aguardar aceitação",
+      "accepted": "Aceites",
+      "production": "Em produção",
+      "ready": "Prontos",
+      "completed": "Entregues / concluídos"
+    },
+    "fulfillment": {
+      "COUNTER": "Balcão",
+      "PICKUP": "Levantamento",
+      "DELIVERY": "Entrega",
+      "ON_SITE": "Mesa / local"
+    },
+    "move": {
+      "approval": "Voltar à aceitação",
+      "accepted": "Aceitar pedido",
+      "production": "Iniciar produção",
+      "ready": "Marcar como pronto",
+      "completed": "Concluir / entregar"
+    },
+    "balance": "Restante",
+    "moreItems": "+ {count} item(ns)",
+    "empty": "Nenhum pedido nesta etapa",
+    "legend": "Os pedidos comuns concluídos representam uma venda finalizada, não uma confirmação independente de entrega. As encomendas entregues aparecem nesta coluna. O quadro mostra os registos recentes disponíveis no sistema.",
+    "updated": "{code} passou para {stage}.",
+    "manage": "Ver detalhes e ações na lista",
+    "manageScheduled": "Abrir agenda de encomendas",
+    "settlementTitle": "Concluir pelo PDV",
+    "settlementExplanation": "O pedido comum é concluído mediante o fecho da conta. Use o PDV para verificar o recebimento, os pagamentos parciais e a mesa, quando aplicável. Arrastar o cartão não regista o pagamento.",
+    "settlementNoPdv": "O pedido comum é concluído através do registo da venda. Verifique o recebimento e escolha a ação adequada nos detalhes; arrastar o cartão não regista pagamentos.",
+    "openPdv": "Abrir PDV",
+    "confirmDelivery": "Confirmar entrega",
+    "deliveryExplanation": "O sistema pode registar o restante de {amount} como recebido nas finanças ao marcar esta encomenda como entregue. Confirme apenas após a entrega e o recebimento, se existir saldo."
+  }
 }

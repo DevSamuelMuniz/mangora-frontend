@@ -36,5 +36,16 @@
     "tables": "Tables",
     "scheduledOrders": "Pre-orders"
   },
-  "admin": "Administration"
+  "admin": "Administration",
+  "operationTabs": {
+    "orders": "Orders",
+    "tables": "Tables",
+    "salesAndCash": "Sales and cash",
+    "sales": "Sales history",
+    "cash": "Cash register",
+    "pos": "Open POS",
+    "ordersArea": "Orders and service",
+    "kitchen": "Kitchen",
+    "newOrder": "New order"
+  }
 }

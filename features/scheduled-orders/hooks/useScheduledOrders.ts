@@ -17,6 +17,17 @@ import type {
 
 export const scheduledOrdersQueryKey = ["scheduled-orders"] as const;
 
+/** Live board reads the same entity as the agenda, never a duplicate order. */
+export function useScheduledOrderList(enabled: boolean) {
+  return useQuery<ScheduledOrder[], Error>({
+    queryKey: [...scheduledOrdersQueryKey, "kanban"],
+    queryFn: () => apiRequest<ScheduledOrder[]>("/scheduled-orders"),
+    enabled,
+    refetchInterval: enabled ? 15_000 : false,
+    refetchOnWindowFocus: "always",
+  });
+}
+
 export function useScheduledAgenda(from: Date, to: Date) {
   const params = new URLSearchParams({ from: from.toISOString(), to: to.toISOString() });
   return useQuery<ScheduledOrderAgenda, Error>({

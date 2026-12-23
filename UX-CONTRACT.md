@@ -220,3 +220,25 @@ permissões da API e o isolamento entre unidades continuam vigentes.
 - Na agenda de encomendas, o cartão compacto mostra o link e disponibilidade publicados, não o slug ainda em edição. Configuração expande/recolhe preservando rascunho; alterações exigem salvar explicitamente, com opção de descartar, valores validados e falha inline. Copiar/abrir e saudação usam somente o endereço publicado e ativo.
 
 - A agenda mostra todos os itens enviados, inclusive variação, observação e quantidade; pedidos sem itens orientam a conferir as observações. Checklist é disclosure nativo (recolhido em orçamento público), com contagem de tarefas concluídas. Recusar/cancelar usa ModalDialog compartilhado, nomeia o pedido, mantém erro inline e não duplica a ação Recusar.
+
+
+## Operacao de restaurante
+
+| Capability | Canonical owner | Source of truth | Allowed variants | Verification |
+|---|---|---|---|---|
+| Navegacao agrupada | lib/restaurant-operation.ts + RestaurantOperationTabs | preset e modulos efetivos da empresa, papel da sessao | restaurante / modo simples | lib/restaurant-operation.test.ts; RestaurantOperationTabs.test.tsx |
+| Kanban | OrderCatalog e componentes de pedidos | OrdersController, ScheduledOrdersController e seus servicos | quadro / lista | testes de pedidos e verificacao visual |
+
+- Pedidos, mesas, encomendas, vendas, caixa e PDV preservam as rotas
+  existentes, inclusive links internos, query string e acesso direto.
+  Configuracao do link publico continua em Encomendas.
+- Apenas RESTAURANT recebe o agrupamento. O menu e suas abas usam o mesmo
+  resolvedor de modulos e respeitam o papel de acesso ao caixa.
+- Cozinha continua destino independente. A movimentacao do Kanban usa as
+  mutacoes oficiais de pedidos/encomendas e nao deduz estado de pagamento.
+  Concluir pedidos comuns exige o fluxo existente de recebimento; entregar
+  encomenda exige confirmacao quando a API baixa o saldo financeiro.
+- A API e a autoridade de transicao. Falhas nao deslocam cartoes como se
+  houvesse sucesso; a interface conserva o estado consultado e informa o erro.
+  Acoes financeiras e cancelamento conservam as confirmacoes existentes.
+  Mudar status exige conexao e nao entra na fila offline.
