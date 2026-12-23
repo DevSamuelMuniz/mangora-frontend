@@ -27,6 +27,8 @@ import {
 
 import BrandLogo from "@/components/brand/BrandLogo";
 import ModalDialog from "@/components/ui/ModalDialog";
+import PublicOrderQuestionFields from "./PublicOrderQuestionFields";
+import { applicablePublicQuestions, preparePublicAnswers, presentQuestionValue, questionAnswerValid, quoteModeFor, QUOTE_QUESTION_ID, validInspirationUrl, validRequestedDate } from "@/lib/public-order-questions";
 import { useFormatters, useT } from "@/i18n/provider";
 import { apiRequest } from "@/lib/api/client";
 import { rememberTrackingDestination } from "@/lib/public-order-tracking-destination";
@@ -50,6 +52,7 @@ import type {
   PublicOrderFulfillment,
   PublicOrderInput,
   PublicOrderItem,
+  PublicOrderQuestionAnswer,
   PublicStorePageData,
 } from "@/types/public-order";
 
@@ -67,13 +70,14 @@ const inputClass =
 const labelClass = "block text-sm font-extrabold text-[#193511]";
 const displayFont = "font-[family-name:var(--font-bricolage)]";
 
-type DetailStepId = "whenGuests" | "cake" | "sweetsPhoto" | "device" | "whenFulfillment";
+type DetailStepId = "whenGuests" | "cake" | "sweetsPhoto" | "questions" | "device" | "whenFulfillment";
 
 export default function PublicOrderPage({ data }: { data: PublicStorePageData }) {
   const t = useT();
   const { formatCurrency, formatDateTime } = useFormatters();
   const { store, config, items, addons } = data;
-  const kind = publicOrderKind(store.segment);
+  const configuredCakeGuide=(config.questions??[]).some(question=>question.appliesTo.eventTypes.some(type=>CONFECTIONERY_EVENT_TYPES.some(event=>event.value===type.toUpperCase()))||(question.id==="eventType"&&question.options.includes("CASAMENTO_PERSONALIZADO")));
+  const kind = configuredCakeGuide?"CONFECTIONERY":publicOrderKind(store.segment,store.name);
   const vocab = publicOrderVocabulary(kind);
   const isConfectionery = kind === "CONFECTIONERY";
 
@@ -90,6 +94,7 @@ export default function PublicOrderPage({ data }: { data: PublicStorePageData })
   const [scheduledFor, setScheduledFor] = useState("");
   const [guests, setGuests] = useState("");
   const [answers, setAnswers] = useState<PublicOrderAnswers>({});
+  const [customAnswers,setCustomAnswers]=useState<Record<string,PublicOrderQuestionAnswer>>({});
   const [fulfillment, setFulfillment] = useState<PublicOrderFulfillment>(
     vocab.fulfillments[0],
   );
@@ -119,7 +124,17 @@ export default function PublicOrderPage({ data }: { data: PublicStorePageData })
     (field ?? errorRef.current)?.focus();
   }, [error, t]);
 
-  const human = needsHumanConversation(kind, eventType);
+  const configuredQuestions=config.questions??[];
+  const chosenItems=lines.map(line=>line.item);
+  const human=needsHumanConversation(kind,eventType)||quoteModeFor(configuredQuestions,eventType,chosenItems)||(isConfectionery&&(!!answers.inspirationPhotoUrl?.trim()||Number(answers.cakeFloors)>2));
+  const confirmedHuman=human||confirmation?.needsHumanConversation===true;
+  const activeQuestions=applicablePublicQuestions(configuredQuestions,eventType,chosenItems).filter(question=>question.id!==QUOTE_QUESTION_ID);
+  const guestCount=guests.trim()?Number(guests):null;
+  const structuredAnswers=preparePublicAnswers(answers,eventType,guestCount,human,activeQuestions,customAnswers);
+  const visibleQuestions=activeQuestions.filter(question=>!["eventType","guests","guestsCount","inspiration","inspirationPhotoUrl","wantsSweets","sweets"].includes(question.id)||!isConfectionery);
+  const questionInvalid=activeQuestions.find(question=>!questionAnswerValid(question,structuredAnswers[question.id]));
+  const detailsNeedDate=vocab.whenRequired||human;
+  const quoteItem=(item:PublicOrderItem)=>human||quoteModeFor(configuredQuestions,eventType,[...chosenItems,item]);
   const depositPercent = config.depositPercent ?? 0;
   const selectedAddons = useMemo(
     () =>
@@ -133,11 +148,11 @@ export default function PublicOrderPage({ data }: { data: PublicStorePageData })
     [lines, selectedAddons, depositPercent],
   );
 
-  const detailSteps: DetailStepId[] = isConfectionery
-    ? ["whenGuests", "cake", "sweetsPhoto", "whenFulfillment"]
-    : kind === "TECHNICAL_SERVICE"
-      ? ["device", "whenFulfillment"]
-      : ["whenFulfillment"];
+  const detailSteps: DetailStepId[]=[
+    ...(isConfectionery?["whenGuests","cake","sweetsPhoto"] as const:kind==="TECHNICAL_SERVICE"?["device"] as const:[]),
+    ...(visibleQuestions.length?["questions"] as const:[]),
+    "whenFulfillment",
+  ];
   const detailStep = detailSteps[Math.min(detailIndex, detailSteps.length - 1)];
 
   const categories = useMemo(() => groupItemsByCategory(items), [items]);
@@ -182,10 +197,11 @@ export default function PublicOrderPage({ data }: { data: PublicStorePageData })
     answers,
     fulfillmentLabel,
     address,
-    totalLabel: totals.total > 0 ? formatCurrency(totals.total) : null,
-    depositLabel: totals.deposit > 0 ? formatCurrency(totals.deposit) : null,
-    remainingLabel: totals.total > 0 ? formatCurrency(totals.remaining) : null,
+    totalLabel: !human && totals.total > 0 ? formatCurrency(totals.total) : null,
+    depositLabel: !human && totals.deposit > 0 ? formatCurrency(totals.deposit) : null,
+    remainingLabel: !human && totals.total > 0 ? formatCurrency(totals.remaining) : null,
     needsHuman: human,
+    customQuestionLabels: activeQuestions.map(question=>question.label+": "+presentQuestionValue(structuredAnswers[question.id],t("publicOrder.builder.yes"),t("publicOrder.builder.no"))).filter(line=>!line.endsWith(": ")),
   };
   const whatsappFallbackUrl = publicOrderWhatsappUrl(store.whatsapp, summaryData);
 
@@ -204,12 +220,17 @@ export default function PublicOrderPage({ data }: { data: PublicStorePageData })
   function validateStep(current: number): string {
     if (current === 0) {
       if (isConfectionery && !eventType) return t("publicOrder.review.errorEvent");
-      if (!human && items.length > 0 && lines.length === 0 && selectedAddons.length === 0) {
+      if (lines.length === 0) {
         return t("publicOrder.review.errorEmpty");
       }
     }
     if (current === 1) {
-      if (vocab.whenRequired && !scheduledFor) return t("publicOrder.review.errorWhen");
+      if (detailsNeedDate && !validRequestedDate(scheduledFor,human)) return t(human?"publicOrder.quote.errorDate":"publicOrder.review.errorWhen");
+      if (isConfectionery&&((human&&guestCount===null)||(guestCount!==null&&(!Number.isInteger(guestCount)||guestCount<1||guestCount>100000)))) return t("publicOrder.quote.errorGuests");
+      if (isConfectionery&&human&&!answers.inspiration?.trim()&&!answers.inspirationPhotoUrl?.trim()) return t("publicOrder.quote.errorModel");
+      if (!validInspirationUrl(answers.inspirationPhotoUrl??"")) return t("publicOrder.quote.errorPhoto");
+      if (isConfectionery&&human&&typeof answers.wantsSweets!=="boolean") return t("publicOrder.quote.errorSweets");
+      if (questionInvalid) return t("publicOrder.builder.requiredAnswer",{label:questionInvalid.label});
       if (fulfillment === "DELIVERY" && !address.trim()) {
         return t("publicOrder.review.errorAddress");
       }
@@ -225,10 +246,13 @@ export default function PublicOrderPage({ data }: { data: PublicStorePageData })
 
   function next() {
     if (step === 1 && detailIndex < detailSteps.length - 1) {
-      const problem =
-        detailStep === "whenGuests" && vocab.whenRequired && !scheduledFor
-          ? t("publicOrder.review.errorWhen")
-          : "";
+      const problem=
+        detailStep==="whenGuests"&&detailsNeedDate&&!validRequestedDate(scheduledFor,human)?t(human?"publicOrder.quote.errorDate":"publicOrder.review.errorWhen")
+        :detailStep==="whenGuests"&&((human&&guestCount===null)||(guestCount!==null&&(!Number.isInteger(guestCount)||guestCount<1||guestCount>100000)))?t("publicOrder.quote.errorGuests")
+        :detailStep==="sweetsPhoto"&&human&&!answers.inspiration?.trim()&&!answers.inspirationPhotoUrl?.trim()?t("publicOrder.quote.errorModel")
+        :detailStep==="sweetsPhoto"&&!validInspirationUrl(answers.inspirationPhotoUrl??"")?t("publicOrder.quote.errorPhoto")
+        :detailStep==="sweetsPhoto"&&human&&typeof answers.wantsSweets!=="boolean"?t("publicOrder.quote.errorSweets")
+        :detailStep==="questions"&&questionInvalid?t("publicOrder.builder.requiredAnswer",{label:questionInvalid.label}):"";
       if (problem) return setError(problem);
       setError("");
       setDetailIndex(detailIndex + 1);
@@ -309,12 +333,12 @@ export default function PublicOrderPage({ data }: { data: PublicStorePageData })
       scheduledFor: scheduledFor ? new Date(scheduledFor).toISOString() : null,
       fulfillment,
       address: fulfillment === "DELIVERY" ? address.trim() : null,
-      notes: notes.trim() || null,
+      notes: [notes.trim(),...summaryData.customQuestionLabels].filter(Boolean).join("\n").slice(0,2000)||null,
       guestsCount,
       eventType,
       inspirationPhotoUrl: answers.inspirationPhotoUrl?.trim() || null,
       wantsSweets: answers.wantsSweets ?? null,
-      answers: { ...answers, eventType, guestsCount },
+      answers: structuredAnswers,
     };
     try {
       submitLock.current = true;
@@ -363,23 +387,24 @@ export default function PublicOrderPage({ data }: { data: PublicStorePageData })
   }
 
   if (confirmation) {
-    const whatsappUrl =
-      confirmation.whatsappUrl ??
-      publicOrderWhatsappUrl(store.whatsapp, { ...summaryData, code: confirmation.code });
+    const summaryWithCode={...summaryData,code:confirmation.code,needsHuman:confirmedHuman};
+    const whatsappUrl=confirmedHuman
+      ?publicOrderWhatsappUrl(store.whatsapp,summaryWithCode)
+      :confirmation.whatsappUrl??publicOrderWhatsappUrl(store.whatsapp,summaryWithCode);
     return (
       <Shell storeName={store.name}>
         <section className="mx-auto max-w-xl px-4 py-12 text-center" role="status">
           <CheckCircle2 className="mx-auto size-16 text-emerald-600" />
           <h1 className={`mt-4 text-3xl font-extrabold text-[#193511] ${displayFont}`}>
-            {t(human ? "publicOrder.confirmation.humanTitle" : "publicOrder.confirmation.title")}
+            {t(confirmedHuman ? "publicOrder.confirmation.humanTitle" : "publicOrder.confirmation.title")}
           </h1>
           <p className="mt-3 leading-7 text-[#161916]/65">
-            {t("publicOrder.confirmation.body")}
+            {t(confirmedHuman?"publicOrder.quote.confirmation":"publicOrder.confirmation.body")}
           </p>
           <p className="mt-4 inline-block rounded-2xl bg-[#193511] px-5 py-3 text-lg font-black tracking-wide text-[#FBF2E4]">
             {t("publicOrder.confirmation.code", { code: confirmation.code })}
           </p>
-          <dl className="mx-auto mt-6 grid max-w-md grid-cols-3 gap-2 text-center">
+          {!confirmedHuman&&<dl className="mx-auto mt-6 grid max-w-md grid-cols-3 gap-2 text-center">
             {[
               [t("publicOrder.confirmation.total"), confirmation.total],
               [t("publicOrder.confirmation.deposit"), confirmation.depositAmount],
@@ -394,7 +419,7 @@ export default function PublicOrderPage({ data }: { data: PublicStorePageData })
                 </dd>
               </div>
             ))}
-          </dl>
+          </dl>}
           {fulfillment === "DELIVERY" && address.trim() && store.address && (
             <label className="mx-auto mt-5 flex max-w-md cursor-pointer items-start gap-3 rounded-xl border border-[#193511]/15 bg-white p-3 text-left text-sm font-semibold text-[#193511]">
               <input type="checkbox" className="mt-0.5 size-5 shrink-0 accent-[#193511]" checked={rememberRoute} onChange={(event) => setRememberRoute(event.target.checked)} />
@@ -608,6 +633,7 @@ export default function PublicOrderPage({ data }: { data: PublicStorePageData })
               </section>
             )}
 
+            {human&&!isConfectionery&&<p role="status" className="mb-4 rounded-2xl bg-[#193511] p-4 text-sm font-bold text-[#FBF2E4]">{t("publicOrder.quote.pendingHint")}</p>}
             <section aria-labelledby="catalog-title" className={isConfectionery ? "mt-10" : ""}>
               <h2 id="catalog-title" className={`text-2xl font-extrabold text-[#193511] ${displayFont}`}>
                 {t(`publicOrder.vocab.${kind}.catalog`)}
@@ -680,7 +706,7 @@ export default function PublicOrderPage({ data }: { data: PublicStorePageData })
                                 {item.imageUrl && <OrderItemImage key={item.imageUrl} src={item.imageUrl} className="size-20 sm:size-24" />}
                               </div>
                               <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#193511]/8 pt-3">
-                                <strong className="text-lg font-black tabular-nums text-[#193511]">{item.price > 0 ? formatCurrency(item.price) : t("publicOrder.catalog.priceOnRequest")}</strong>
+                                <strong className="text-lg font-black tabular-nums text-[#193511]">{!quoteItem(item)&&item.price>0?formatCurrency(item.price):t("publicOrder.catalog.priceOnRequest")}</strong>
                                 <div className="flex flex-wrap items-center gap-1">
                                   {item.options.length === 0 && (
                                     <button type="button" onClick={() => setSheetItem(item)} aria-label={`${t("publicOrder.catalog.customize")} ${item.name}`} className="grid size-11 cursor-pointer place-items-center rounded-xl border border-[#193511]/15 text-[#193511] hover:bg-[#FBF2E4] focus-visible:outline-2 focus-visible:outline-[#F89E09]"><Pencil className="size-4" aria-hidden /></button>
@@ -712,7 +738,7 @@ export default function PublicOrderPage({ data }: { data: PublicStorePageData })
                       <div className="min-w-0 flex-1">
                         <p className="truncate font-bold text-[#161916]">{addon.label}</p>
                         <p className="text-sm font-semibold text-[#161916]/50">
-                          {formatCurrency(addon.price)}
+                          {human?t("publicOrder.catalog.priceOnRequest"):formatCurrency(addon.price)}
                         </p>
                       </div>
                       <QtyControl
@@ -770,7 +796,7 @@ export default function PublicOrderPage({ data }: { data: PublicStorePageData })
                       aria-invalid={error === t("publicOrder.review.errorWhen")}
                       aria-describedby={error === t("publicOrder.review.errorWhen") ? "public-order-error" : undefined}
                     type="datetime-local"
-                    required={vocab.whenRequired}
+                    required={detailsNeedDate}
                     value={scheduledFor}
                     onChange={(event) => setScheduledFor(event.target.value)}
                     className={`${inputClass} mt-2`}
@@ -786,6 +812,8 @@ export default function PublicOrderPage({ data }: { data: PublicStorePageData })
                     type="number"
                     inputMode="numeric"
                     min={1}
+                    max={100000}
+                    required={human}
                     value={guests}
                     onChange={(event) => setGuests(event.target.value)}
                     className={`${inputClass} mt-2`}
@@ -799,7 +827,7 @@ export default function PublicOrderPage({ data }: { data: PublicStorePageData })
 
             {detailStep === "cake" && (
               <div className="mt-6 grid gap-5 sm:grid-cols-2">
-                <AnswerField id="cakeFloors" label={t("publicOrder.details.cakeFloors")} placeholder={t("publicOrder.details.cakeFloorsPlaceholder")} value={answers.cakeFloors ?? ""} onChange={(value) => setAnswers({ ...answers, cakeFloors: value })} />
+                <AnswerField id="cakeFloors" type="number" label={t("publicOrder.details.cakeFloors")} placeholder={t("publicOrder.quote.tiersPlaceholder")} value={answers.cakeFloors ?? ""} onChange={(value) => setAnswers({ ...answers, cakeFloors: value })} />
                 <AnswerField id="cakeSize" label={t("publicOrder.details.cakeSize")} placeholder={t("publicOrder.details.cakeSizePlaceholder")} value={answers.cakeSize ?? ""} onChange={(value) => setAnswers({ ...answers, cakeSize: value })} />
                 <AnswerField id="flavors" label={t("publicOrder.details.flavors")} placeholder={t("publicOrder.details.flavorsPlaceholder")} value={answers.flavors ?? ""} onChange={(value) => setAnswers({ ...answers, flavors: value })} />
                 <AnswerField id="fillings" label={t("publicOrder.details.fillings")} placeholder={t("publicOrder.details.fillingsPlaceholder")} value={answers.fillings ?? ""} onChange={(value) => setAnswers({ ...answers, fillings: value })} />
@@ -835,6 +863,9 @@ export default function PublicOrderPage({ data }: { data: PublicStorePageData })
 
             {detailStep === "sweetsPhoto" && (
               <div className="mt-6 space-y-6">
+                <div><label htmlFor="cake-model" className={labelClass}>{t("publicOrder.quote.model")}</label>
+                <textarea id="cake-model" rows={3} maxLength={1000} value={answers.inspiration??""} onChange={event=>setAnswers({...answers,inspiration:event.target.value})} placeholder={t("publicOrder.quote.modelPlaceholder")} className="mt-2 w-full rounded-xl border border-[#193511]/25 bg-white p-3 text-base focus:ring-2 focus:ring-[#F89E09]"/>
+                <p className="mt-1 text-sm text-[#42574a]">{t("publicOrder.quote.modelHint")}</p></div>
                 <fieldset>
                   <legend className={labelClass}>{t("publicOrder.details.sweetsTitle")}</legend>
                   <div className="mt-2 grid gap-2 sm:grid-cols-2">
@@ -878,17 +909,7 @@ export default function PublicOrderPage({ data }: { data: PublicStorePageData })
                   <p className="mt-1.5 text-sm text-[#161916]/50">
                     {t("publicOrder.details.inspirationHint")}
                   </p>
-                  {answers.inspirationPhotoUrl?.startsWith("http") && (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img
-                      src={answers.inspirationPhotoUrl}
-                      alt=""
-                      className="mt-3 max-h-52 w-full rounded-3xl object-cover"
-                      onError={(event) => {
-                        event.currentTarget.style.display = "none";
-                      }}
-                    />
-                  )}
+
                 </div>
               </div>
             )}
@@ -911,13 +932,14 @@ export default function PublicOrderPage({ data }: { data: PublicStorePageData })
               </div>
             )}
 
+            {detailStep==="questions"&&<><p className="mt-4 text-sm font-semibold text-[#42574a]">{t("publicOrder.builder.customerHint")}</p><PublicOrderQuestionFields questions={visibleQuestions} values={structuredAnswers} onChange={(id,value)=>setCustomAnswers(current=>({...current,[id]:value}))} showErrors={!!error}/></>}
             {detailStep === "whenFulfillment" && (
               <div className="mt-6 space-y-6">
                 {!isConfectionery && (
                   <div>
                     <label htmlFor="scheduledFor2" className={labelClass}>
                       {t(`publicOrder.vocab.${kind}.when`)}{" "}
-                      {!vocab.whenRequired && (
+                      {!detailsNeedDate && (
                         <span className="font-semibold text-[#161916]/45">
                           {t("publicOrder.details.optional")}
                         </span>
@@ -928,7 +950,7 @@ export default function PublicOrderPage({ data }: { data: PublicStorePageData })
                       aria-invalid={error === t("publicOrder.review.errorWhen")}
                       aria-describedby={error === t("publicOrder.review.errorWhen") ? "public-order-error" : undefined}
                       type="datetime-local"
-                      required={vocab.whenRequired}
+                      required={detailsNeedDate}
                       value={scheduledFor}
                       onChange={(event) => setScheduledFor(event.target.value)}
                       className={`${inputClass} mt-2`}
@@ -1063,7 +1085,7 @@ export default function PublicOrderPage({ data }: { data: PublicStorePageData })
             <div className="mt-5 space-y-3">
               <ReviewCard title={t("publicOrder.cart.title")} editLabel={t("publicOrder.steps.edit")} onEdit={() => goTo(0)}>
                 {eventLabel && <p className="font-extrabold text-[#193511]">{eventLabel}</p>}
-                <OrderCartItems lines={lines} addons={selectedAddons} onLineChange={changeLineQty} onAddonChange={(id, quantity) => setAddonQty((current) => ({ ...current, [id]: quantity }))} busy={submitting} />
+                <OrderCartItems hidePrices={human} lines={lines} addons={selectedAddons} onLineChange={changeLineQty} onAddonChange={(id, quantity) => setAddonQty((current) => ({ ...current, [id]: quantity }))} busy={submitting} />
               </ReviewCard>
 
               <ReviewCard title={t("publicOrder.steps.details")} editLabel={t("publicOrder.steps.edit")} onEdit={() => goTo(1)}>
@@ -1079,6 +1101,9 @@ export default function PublicOrderPage({ data }: { data: PublicStorePageData })
                   )}
                   {answers.colorsTheme && <li>{t("publicOrder.details.colorsTheme")}: {answers.colorsTheme}</li>}
                   {answers.nameOnCake && <li>{t("publicOrder.details.nameOnCake")}: {answers.nameOnCake}</li>}
+                  {answers.inspiration&&<li>{t("publicOrder.quote.model")}: {answers.inspiration}</li>}
+                  {answers.inspirationPhotoUrl&&<li className="break-all">{t("publicOrder.details.inspiration")}: {answers.inspirationPhotoUrl}</li>}
+                  {summaryData.customQuestionLabels.map((label,index)=><li key={index} className="break-words">{label}</li>)}
                 </ul>
               </ReviewCard>
 
@@ -1089,6 +1114,7 @@ export default function PublicOrderPage({ data }: { data: PublicStorePageData })
               </ReviewCard>
 
               <div className="rounded-3xl bg-[#193511] p-5 text-[#FBF2E4]">
+                {human?<><p className="text-lg font-black">{t("publicOrder.quote.pendingPrice")}</p><p className="mt-2 text-sm leading-6 text-[#FBF2E4]/85">{t("publicOrder.quote.pendingHint")}</p></>:<>
                 <dl className="space-y-2 text-sm font-bold">
                   <div className="flex justify-between text-base">
                     <dt>{t("publicOrder.cart.total")}</dt>
@@ -1107,7 +1133,7 @@ export default function PublicOrderPage({ data }: { data: PublicStorePageData })
                 </dl>
                 <p className="mt-3 text-xs leading-5 text-[#FBF2E4]/70">
                   {t("publicOrder.cart.estimatedNote")}
-                </p>
+                </p></>}
               </div>
 
               <p className="rounded-2xl bg-white px-4 py-3 text-sm font-semibold leading-6 text-[#161916]/65 shadow-sm">
@@ -1138,14 +1164,14 @@ export default function PublicOrderPage({ data }: { data: PublicStorePageData })
             ) : (
               <ul className="mt-4 space-y-3 border-y border-dashed border-[#193511]/20 py-4 text-sm">
                 {lines.map((line) => (
-                  <li key={line.key} className="flex justify-between gap-3"><span className="min-w-0 break-words">{line.quantity}× {line.item.name}</span><strong className="shrink-0 tabular-nums">{formatCurrency(cartLineUnitPrice(line) * line.quantity)}</strong></li>
+                  <li key={line.key} className="flex justify-between gap-3"><span className="min-w-0 break-words">{line.quantity}× {line.item.name}</span>{!human&&<strong className="shrink-0 tabular-nums">{formatCurrency(cartLineUnitPrice(line) * line.quantity)}</strong>}</li>
                 ))}
                 {selectedAddons.map(({ addon, quantity }) => (
-                  <li key={addon.id} className="flex justify-between gap-3"><span className="min-w-0 break-words">{quantity}× {addon.label}</span><strong className="shrink-0 tabular-nums">{formatCurrency(addon.price * quantity)}</strong></li>
+                  <li key={addon.id} className="flex justify-between gap-3"><span className="min-w-0 break-words">{quantity}× {addon.label}</span>{!human&&<strong className="shrink-0 tabular-nums">{formatCurrency(addon.price * quantity)}</strong>}</li>
                 ))}
               </ul>
             )}
-            <div className="mt-4 flex flex-wrap items-baseline justify-between gap-1 text-sm font-bold"><span>{t("publicOrder.cart.total")}</span><strong className="text-xl tabular-nums text-[#193511]">{formatCurrency(totals.total)}</strong></div>
+            <div className="mt-4 flex flex-wrap items-baseline justify-between gap-1 text-sm font-bold"><span>{t("publicOrder.cart.total")}</span><strong className="text-xl tabular-nums text-[#193511]">{human?t("publicOrder.quote.pendingPrice"):formatCurrency(totals.total)}</strong></div>
           </aside>
         )}
         </div>
@@ -1172,7 +1198,7 @@ export default function PublicOrderPage({ data }: { data: PublicStorePageData })
                 <span className="flex items-center gap-1.5 text-xs font-bold"><ShoppingBag aria-hidden className="size-4" />{t("publicOrder.cart.title")}</span>
                 <span className="block text-xs text-[#161916]/65" aria-live="polite">{t("publicOrder.cart.itemsCount", { count: totals.count })}</span>
               </span>
-              <span className="max-w-[60%] break-words text-right text-xl font-extrabold leading-tight tabular-nums" aria-live="polite">{formatCurrency(totals.total)}</span>
+              <span className="max-w-[60%] break-words text-right text-xl font-extrabold leading-tight tabular-nums" aria-live="polite">{human?t("publicOrder.quote.pendingPrice"):formatCurrency(totals.total)}</span>
             </button>
           </div>
           {step < 3 ? (
@@ -1206,14 +1232,15 @@ export default function PublicOrderPage({ data }: { data: PublicStorePageData })
 
       {cartOpen && (
         <ModalDialog variant="public-order" title={t("publicOrder.cart.title")} onClose={() => setCartOpen(false)}>
-          <OrderCartItems lines={lines} addons={selectedAddons} onLineChange={changeLineQty} onAddonChange={(id, quantity) => setAddonQty((current) => ({ ...current, [id]: quantity }))} />
-          <div className="flex flex-wrap justify-between gap-2 border-t border-[#193511]/12 pt-4 font-bold"><span>{t("publicOrder.cart.total")}</span><strong className="text-xl tabular-nums">{formatCurrency(totals.total)}</strong></div>
+          <OrderCartItems hidePrices={human} lines={lines} addons={selectedAddons} onLineChange={changeLineQty} onAddonChange={(id, quantity) => setAddonQty((current) => ({ ...current, [id]: quantity }))} />
+          <div className="flex flex-wrap justify-between gap-2 border-t border-[#193511]/12 pt-4 font-bold"><span>{t("publicOrder.cart.total")}</span><strong className="text-xl tabular-nums">{human?t("publicOrder.quote.pendingPrice"):formatCurrency(totals.total)}</strong></div>
           <button type="button" onClick={() => setCartOpen(false)} className="min-h-12 w-full cursor-pointer rounded-xl bg-[#193511] px-4 font-bold text-white hover:brightness-110 focus-visible:outline-2 focus-visible:outline-[#F89E09]">{t("publicOrder.cart.backToOrder")}</button>
         </ModalDialog>
       )}
       {sheetItem && (
         <ItemSheet
           item={sheetItem}
+          hidePrices={quoteItem(sheetItem)}
           onClose={() => setSheetItem(null)}
           onAdd={addLine}
         />
@@ -1239,8 +1266,10 @@ function AnswerField({
   placeholder,
   value,
   onChange,
+  type="text",
 }: {
   id: string;
+  type?: "text"|"number";
   label: string;
   placeholder: string;
   value: string;
@@ -1253,6 +1282,9 @@ function AnswerField({
       </label>
       <input
         id={id}
+        type={type}
+        min={type==="number"?1:undefined}
+        max={type==="number"?100:undefined}
         placeholder={placeholder}
         value={value}
         onChange={(event) => onChange(event.target.value)}
@@ -1314,12 +1346,13 @@ function OrderItemImage({ src, className }: { src: string; className: string }) 
   );
 }
 
-function OrderCartItems({ lines, addons, onLineChange, onAddonChange, busy = false }: {
+function OrderCartItems({ lines, addons, onLineChange, onAddonChange, busy = false, hidePrices=false }: {
   lines: PublicCartLine[];
   addons: { addon: PublicOrderAddon; quantity: number }[];
   onLineChange: (key: string, delta: number) => void;
   onAddonChange: (id: string, quantity: number) => void;
   busy?: boolean;
+  hidePrices?: boolean;
 }) {
   const t = useT();
   const { formatCurrency } = useFormatters();
@@ -1330,7 +1363,7 @@ function OrderCartItems({ lines, addons, onLineChange, onAddonChange, busy = fal
         <li key={line.key} className="grid gap-2 py-3">
           <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
             <span className="min-w-0 flex-1 break-words text-sm font-extrabold">{line.quantity}× {line.item.name}</span>
-            <strong className="shrink-0 text-sm font-black tabular-nums text-[#193511]">{formatCurrency(cartLineUnitPrice(line) * line.quantity)}</strong>
+            {!hidePrices&&<strong className="shrink-0 text-sm font-black tabular-nums text-[#193511]">{formatCurrency(cartLineUnitPrice(line) * line.quantity)}</strong>}
           </div>
           {line.options.length > 0 && <p className="break-words text-xs text-[#161916]/70">{line.options.map((option) => option.label).join(", ")}</p>}
           {line.notes && <p className="break-words text-xs font-semibold text-amber-800">{line.notes}</p>}
@@ -1342,7 +1375,7 @@ function OrderCartItems({ lines, addons, onLineChange, onAddonChange, busy = fal
       ))}
       {addons.map(({ addon, quantity }) => (
         <li key={addon.id} className="grid gap-2 py-3">
-          <div className="flex flex-wrap items-baseline justify-between gap-2"><span className="min-w-0 flex-1 break-words text-sm font-bold">{quantity}× {addon.label}</span><strong className="shrink-0 text-sm tabular-nums">{formatCurrency(addon.price * quantity)}</strong></div>
+          <div className="flex flex-wrap items-baseline justify-between gap-2"><span className="min-w-0 flex-1 break-words text-sm font-bold">{quantity}× {addon.label}</span>{!hidePrices&&<strong className="shrink-0 text-sm tabular-nums">{formatCurrency(addon.price * quantity)}</strong>}</div>
           <div className="flex justify-end"><QtyControl value={quantity} label={addon.label} decreaseLabel={t("publicOrder.catalog.decrease")} increaseLabel={t("publicOrder.catalog.increase")} disabled={busy} onChange={(value) => onAddonChange(addon.id, value)} /></div>
         </li>
       ))}
@@ -1384,8 +1417,10 @@ function ItemSheet({
   item,
   onClose,
   onAdd,
+  hidePrices=false,
 }: {
   item: PublicOrderItem;
+  hidePrices?: boolean;
   onClose: () => void;
   onAdd: (line: PublicCartLine) => void;
 }) {
@@ -1427,7 +1462,7 @@ function ItemSheet({
           {item.imageUrl && <OrderItemImage key={item.imageUrl} src={item.imageUrl} className="size-24" />}
           <div className="min-w-0">
             {item.description && <p className="break-words text-sm leading-6 text-[#161916]/65">{item.description}</p>}
-            <p className="text-xl font-extrabold tabular-nums text-[#193511]">{item.price > 0 ? formatCurrency(item.price) : t("publicOrder.catalog.priceOnRequest")}</p>
+            <p className="text-xl font-extrabold tabular-nums text-[#193511]">{!hidePrices&&item.price>0?formatCurrency(item.price):t("publicOrder.catalog.priceOnRequest")}</p>
           </div>
         </div>
         {groups.length > 0 && (
@@ -1454,7 +1489,7 @@ function ItemSheet({
                     }`}
                   >
                     {option.label}
-                    {option.priceDelta !== 0 && (
+                    {!hidePrices && option.priceDelta !== 0 && (
                       <span className="ml-1.5 font-black text-[#849A55]">
                         {option.priceDelta > 0 ? "+" : ""}
                         {formatCurrency(option.priceDelta)}
@@ -1501,7 +1536,7 @@ function ItemSheet({
             }
             className="flex h-12 flex-1 items-center justify-center gap-2 rounded-2xl bg-[#193511] px-4 font-black text-[#FBF2E4]"
           >
-            {t("publicOrder.catalog.confirmItem")} · {formatCurrency(unitPrice * quantity)}
+            {t("publicOrder.catalog.confirmItem")} · {hidePrices?t("publicOrder.catalog.priceOnRequest"):formatCurrency(unitPrice * quantity)}
           </button>
         </div>
     </ModalDialog>

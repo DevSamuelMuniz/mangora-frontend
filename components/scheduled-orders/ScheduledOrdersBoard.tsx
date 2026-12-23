@@ -43,6 +43,8 @@ import ScheduledOrderForm from "@/components/scheduled-orders/ScheduledOrderForm
 import PublicOrderSettings from "@/components/public-order/PublicOrderSettings";
 import ScheduledOrderItemsSummary from "./ScheduledOrderItemsSummary";
 import ModalDialog from "@/components/ui/ModalDialog";
+import PublicQuoteAnswers from "@/components/public-order/PublicQuoteAnswers";
+import {quoteHasReviewablePrice} from "@/lib/public-order-questions";
 import { isPublicOrderSource } from "@/lib/public-order";
 import type { KitchenPrintFormat } from "@/types/settings";
 import type {
@@ -78,6 +80,8 @@ export default function ScheduledOrdersBoard() {
   const [whatsappOrder, setWhatsappOrder] = useState<ScheduledOrder | null>(null);
   const [cancelOrder, setCancelOrder] = useState<ScheduledOrder | null>(null);
   const [cancelError, setCancelError] = useState("");
+  const [quoteReview,setQuoteReview]=useState<ScheduledOrder|null>(null);
+  const [quoteReviewError,setQuoteReviewError]=useState("");
   const [capacityDraft, setCapacityDraft] = useState<string | null>(null);
 
   const range = useMemo(() => scheduledRange(rangeKey), [rangeKey]);
@@ -157,7 +161,11 @@ export default function ScheduledOrdersBoard() {
     }
   }
 
-  async function handleStatus(order: ScheduledOrder, status: ScheduledOrderStatus) {
+  async function handleStatus(order: ScheduledOrder, status: ScheduledOrderStatus, reviewed=false) {
+    if(status==="CONFIRMED"&&order.status==="QUOTE"&&order.needsHumanConversation&&!reviewed){
+      if(!quoteHasReviewablePrice(order)){setFormOrder(order);return;}
+      setQuoteReviewError("");setQuoteReview(order);return;
+    }
     if (status === "CANCELLED") {
       setCancelError("");
       setCancelOrder(order);
@@ -166,9 +174,10 @@ export default function ScheduledOrdersBoard() {
     try {
       const updated = await changeStatus.mutateAsync({ id: order.id, status });
       toast.success(t("scheduledOrders.statusChanged"));
+      if(reviewed)setQuoteReview(null);
       await maybeAutoPrint(updated);
     } catch (cause) {
-      fail(cause);
+      if(reviewed)setQuoteReviewError(cause instanceof Error?cause.message:t("scheduledOrders.saveError"));else fail(cause);
     }
   }
 
@@ -493,6 +502,7 @@ export default function ScheduledOrdersBoard() {
                         </div>
 
                         <ScheduledOrderItemsSummary items={order.items} />
+                        <PublicQuoteAnswers order={order} questions={company?.publicOrderConfig?.questions}/>
                         {order.notes && (
                           <div className="mt-3 rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm leading-5 text-amber-900">
                             <p className="mb-1 font-extrabold">{t("scheduledOrders.notes")}</p>
@@ -523,7 +533,7 @@ export default function ScheduledOrdersBoard() {
                                 className="flex h-10 items-center gap-2 rounded-xl bg-emerald-600 px-3 text-sm font-black text-white hover:bg-emerald-700 disabled:opacity-50"
                               >
                                 <Check className="size-4" />
-                                {t("scheduledOrders.approvePublic")}
+                                {t(order.needsHumanConversation?(quoteHasReviewablePrice(order)?"publicOrder.quote.reviewAction":"publicOrder.quote.editPrice"):"scheduledOrders.approvePublic")}
                               </button>
                               <button
                                 type="button"
@@ -653,6 +663,13 @@ export default function ScheduledOrdersBoard() {
         </div>
       )}
 
+      {quoteReview&&<ModalDialog title={t("publicOrder.quote.reviewAction")} busy={changeStatus.isPending} onClose={()=>setQuoteReview(null)}>
+        <p className="font-black text-slate-950">{quoteReview.customerName} · {quoteReview.code}</p>
+        <p className="mt-2 text-sm leading-6 text-slate-700">{t("publicOrder.quote.reviewConfirm")}</p>
+        <p className="mt-2 text-xl font-black text-slate-950">{formatCurrency(quoteReview.total)}</p>
+        {quoteReviewError&&<p role="alert" className="mt-2 text-sm font-bold text-red-700">{quoteReviewError}</p>}
+        <div className="mt-4 flex flex-wrap justify-end gap-2"><button type="button" disabled={changeStatus.isPending} onClick={()=>setQuoteReview(null)} className="min-h-11 rounded-xl border border-slate-300 px-4 text-sm font-bold">{t("common.actions.cancel")}</button><button type="button" disabled={changeStatus.isPending||!quoteHasReviewablePrice(quoteReview)} onClick={()=>void handleStatus(quoteReview,"CONFIRMED",true)} className="min-h-11 rounded-xl bg-emerald-700 px-4 text-sm font-bold text-white disabled:opacity-50">{t("publicOrder.quote.reviewApprove")}</button></div>
+      </ModalDialog>}
       {cancelOrder && (
         <ModalDialog title={t(isPublicOrderSource(cancelOrder) && cancelOrder.status === "QUOTE" ? "scheduledOrders.refusePublic" : "scheduledOrders.cancel")} busy={changeStatus.isPending} onClose={() => setCancelOrder(null)}>
           <p className="text-sm font-bold text-slate-950">#{cancelOrder.code} · {cancelOrder.customerName}</p>

@@ -28,6 +28,9 @@ export function getKanbanMove(card: KanbanCard, target: KanbanStage): KanbanMove
     if (card.data.status === "READY" && target === "completed") return { kind: "settlement" };
     return null;
   }
+  // Personalized cake/service quotes require a deliberate value/availability
+  // review in Encomendas before accepting, never an automatic kitchen command.
+  if (card.data.status==="QUOTE" && card.data.needsHumanConversation) return null;
   const next: Partial<Record<ScheduledOrderStatus, { target: KanbanStage; status: ScheduledOrderStatus }>> = {
     QUOTE: { target: "accepted", status: "CONFIRMED" },
     CONFIRMED: { target: "production", status: "IN_PRODUCTION" },

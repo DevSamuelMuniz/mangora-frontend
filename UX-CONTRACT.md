@@ -242,3 +242,23 @@ permissões da API e o isolamento entre unidades continuam vigentes.
   houvesse sucesso; a interface conserva o estado consultado e informa o erro.
   Acoes financeiras e cancelamento conservam as confirmacoes existentes.
   Mudar status exige conexao e nao entra na fila offline.
+
+
+## Catálogo e orçamento público por unidade
+- PublicOrderConfig.visibleItemIds preserva null, lista vazia e UUIDs; GET
+  público e validação de POST são responsabilidade do backend da unidade.
+- questions usa o contrato existente da API; a regra reservada
+  personalized:boolean é explícita e condicionada ao produto, categoria ou
+  evento escolhido. O cliente envia answers.personalized=true quando precisa
+  de orçamento, nunca needsHumanConversation como campo de mutação.
+- O cliente escolhe um item real do catálogo, e não um preço inventado. Detalhes
+  de bolo de festa em orçamento exigem data futura, quantidade de convidados,
+  descrição/link HTTPS de inspiração e escolha de doces, além de entrega/retirada
+  e contato. As perguntas aplicáveis adicionais são obrigatórias conforme a loja.
+- Referências de fotos são URLs HTTPS ou descritivos; nenhum upload direto
+  ou consulta automática a terceiros. Preços e disponibilidade são revistos
+  manualmente; valores ficam ocultos no fluxo público e no rastreio QUOTE.
+- Kanban não converte orçamento humano pendente em produção. A agenda pede
+  edição de valores simbólicos e confirmação explícita de orçamento e agenda.
+  Esse bloqueio é interface de operador; sem alteração na máquina de estados da
+  API, não substitui uma regra de autorização do backend.

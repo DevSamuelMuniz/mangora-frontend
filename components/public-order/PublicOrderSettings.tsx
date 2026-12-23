@@ -30,10 +30,13 @@ import {
   whatsappGreetingText,
 } from "@/lib/public-order";
 import { useToast } from "@/components/ui/toast";
+import PublicOrderBuilderSettings from "./PublicOrderBuilderSettings";
+import { normalizePublicQuestions, questionConfigurationValid } from "@/lib/public-order-questions";
 import type {
   PublicOrderAddon,
   PublicOrderConfig,
   PublicOrderConfigItemOption,
+  PublicOrderQuestion,
 } from "@/types/public-order";
 
 /**
@@ -59,6 +62,8 @@ type Draft = {
   personalizedRedirectText: string;
   addons: PublicOrderAddon[];
   itemOptions: PublicOrderConfigItemOption[];
+  visibleItemIds: string[] | null;
+  questions: PublicOrderQuestion[];
 };
 
 function draftFrom(
@@ -77,6 +82,8 @@ function draftFrom(
     publicLocationAddress: config?.publicLocationAddress ?? "",
     personalizedRedirectText: config?.personalizedRedirectText ?? "",
     ...normalizePublicOrderConfigOptions(config),
+    visibleItemIds: Array.isArray(config?.visibleItemIds) ? [...config.visibleItemIds] : null,
+    questions: normalizePublicQuestions(config?.questions),
   };
 }
 
@@ -117,6 +124,8 @@ function PublicOrderSettingsForm({
     && (!draft.capacityPerDay.trim() || (Number.isInteger(Number(draft.capacityPerDay)) && Number(draft.capacityPerDay) >= 0))
     && draft.addons.every((addon) => Number.isFinite(addon.price) && addon.price >= 0)
     && draft.itemOptions.every((option) => Number.isFinite(option.priceDelta));
+  const questionsValid = draft.questions.length<=50 && draft.questions.every(questionConfigurationValid);
+  const catalogValid = draft.visibleItemIds===null || draft.visibleItemIds.length<=500;
   const busy = saveSettings.isPending;
 
   async function copy(text: string, which: "link" | "greeting") {
@@ -133,7 +142,7 @@ function PublicOrderSettingsForm({
   }
 
   async function save() {
-    if (!slugValid || !numericValid || busy || !dirty) return;
+    if (!slugValid || !numericValid || !questionsValid || !catalogValid || busy || !dirty) return;
     setSaveError("");
     const deposit = draft.depositPercent.trim()
       ? Math.min(100, Math.max(0, Number(draft.depositPercent)))
@@ -144,6 +153,8 @@ function PublicOrderSettingsForm({
     const config = {
       ...(company.publicOrderConfig ?? {}),
       enabled: draft.enabled,
+      visibleItemIds: draft.visibleItemIds,
+      questions: draft.questions.map(question=>({...question,label:question.label.trim(),helpText:question.helpText?.trim()||null,options:question.options.map(option=>option.trim()).filter(Boolean)})),
       welcomeMessage: draft.welcomeMessage.trim() || null,
       depositPercent: deposit,
       capacityPerDay: capacity || null,
@@ -532,14 +543,16 @@ function PublicOrderSettingsForm({
         </fieldset>
       </div>
 
+          <PublicOrderBuilderSettings visibleItemIds={draft.visibleItemIds} questions={draft.questions} onVisibleChange={visibleItemIds=>setDraft(current=>({...current,visibleItemIds}))} onQuestionsChange={questions=>setDraft(current=>({...current,questions}))}/>
         </fieldset>
+        {!questionsValid && <p role="alert" className="mt-3 text-sm font-bold text-red-700">{t("publicOrder.builder.invalidQuestions")}</p>}
         {saveError && <p role="alert" className="mt-4 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-800">{saveError}</p>}
         {!numericValid && <p role="alert" className="mt-4 text-sm font-semibold text-red-700">{t("publicOrder.owner.invalidNumbers")}</p>}
         <footer className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 pt-4">
           <span role="status" className="text-sm font-semibold text-slate-600">{dirty ? t("publicOrder.owner.unsaved") : t("publicOrder.owner.upToDate")}</span>
           <div className="flex flex-wrap gap-2">
             {dirty && <button type="button" disabled={busy} onClick={() => { setDraft(draftFrom(company.slug, company.publicOrderConfig)); setSaveError(""); }} className="min-h-11 cursor-pointer rounded-xl border border-slate-200 bg-white px-4 text-sm font-bold text-slate-700 hover:bg-slate-50 disabled:opacity-50">{t("publicOrder.owner.discard")}</button>}
-            <button type="button" disabled={busy || !slugValid || !numericValid || !dirty} aria-busy={busy} onClick={() => void save()} className="flex min-h-11 cursor-pointer items-center gap-2 rounded-xl bg-orange-600 px-5 text-sm font-bold text-white disabled:cursor-default disabled:opacity-40">{busy ? <LoaderCircle className="size-4 animate-spin" /> : <Save className="size-4" />}{busy ? t("publicOrder.owner.saving") : t("publicOrder.owner.save")}</button>
+            <button type="button" disabled={busy || !slugValid || !numericValid || !questionsValid || !catalogValid || !dirty} aria-busy={busy} onClick={() => void save()} className="flex min-h-11 cursor-pointer items-center gap-2 rounded-xl bg-orange-600 px-5 text-sm font-bold text-white disabled:cursor-default disabled:opacity-40">{busy ? <LoaderCircle className="size-4 animate-spin" /> : <Save className="size-4" />}{busy ? t("publicOrder.owner.saving") : t("publicOrder.owner.save")}</button>
           </div>
         </footer>
       </div>

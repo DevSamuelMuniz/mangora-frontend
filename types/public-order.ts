@@ -41,6 +41,19 @@ export type PublicOrderAddon = {
   price: number;
 };
 
+export type PublicOrderQuestionType = "text" | "single" | "multi" | "number" | "boolean" | "date";
+export type PublicOrderQuestionScope = { eventTypes: string[]; categories: string[]; itemIds: string[] };
+export type PublicOrderQuestion = {
+  id: string;
+  label: string;
+  type: PublicOrderQuestionType;
+  required: boolean;
+  options: string[];
+  helpText: string | null;
+  appliesTo: PublicOrderQuestionScope;
+};
+export type PublicOrderQuestionAnswer = string | number | boolean | string[] | null;
+
 export type PublicOrderConfig = {
   enabled: boolean;
   welcomeMessage?: string | null;
@@ -57,6 +70,9 @@ export type PublicOrderConfig = {
   whatsappNumber?: string | null;
   /** Explicit opt-in: address publicly disclosed for Maps; not the company registration address. */
   publicLocationAddress?: string | null;
+  /** null/default: all eligible catalog items; []: none; ids are enforced by API. */
+  visibleItemIds?: string[] | null;
+  questions?: PublicOrderQuestion[];
 };
 
 export type PublicOrderConfigItemOption = PublicOrderItemOption & {
@@ -98,6 +114,8 @@ export type PublicOrderAnswers = {
   childGender?: string | null;
   wantsSweets?: boolean | null;
   inspirationPhotoUrl?: string | null;
+  inspiration?: string | null;
+  personalized?: boolean | null;
   professionalPreference?: string | null;
   deviceProblem?: string | null;
   [extra: string]: unknown;
@@ -136,6 +154,7 @@ export type PublicOrderConfirmation = {
   remaining: number;
   status: string;
   whatsappUrl?: string | null;
+  needsHumanConversation?: boolean | null;
 };
 
 export type PublicOrderTracking = {
@@ -154,4 +173,5 @@ export type PublicOrderTracking = {
   scheduledFor?: string | null;
   fulfillment?: PublicOrderFulfillment | string | null;
   customerName?: string | null;
+  needsHumanConversation?: boolean | null;
 };

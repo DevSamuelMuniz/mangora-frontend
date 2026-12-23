@@ -154,7 +154,7 @@ export default function ScheduledOrderForm({
       scheduledFor: new Date(scheduledFor).toISOString(),
       fulfillment,
       deliveryAddress: fulfillment === "DELIVERY" ? deliveryAddress.trim() : null,
-      status,
+      status: initial?.status==="QUOTE"&&initial.needsHumanConversation?"QUOTE":status,
       total,
       depositPaid: parseMoney(deposit),
       notes: notes.trim() || null,

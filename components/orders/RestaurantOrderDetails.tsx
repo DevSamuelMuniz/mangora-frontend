@@ -3,16 +3,19 @@
 import Link from "next/link";
 import { Check, ClipboardList } from "lucide-react";
 import ModalDialog from "@/components/ui/ModalDialog";
+import PublicQuoteAnswers from "@/components/public-order/PublicQuoteAnswers";
+import type { PublicOrderQuestion } from "@/types/public-order";
 import { useFormatters, useT } from "@/i18n/provider";
 import { cardDate, cardStage, type KanbanCard } from "@/lib/order-kanban";
 import { itemCompositionLines } from "@/lib/item-builder";
 import { formatDeliveryAddress } from "@/lib/order-fulfillment";
 
-export default function RestaurantOrderDetails({ card, saving, onClose, onOpenList }: {
+export default function RestaurantOrderDetails({ card, saving, onClose, onOpenList, questions }: {
   card: KanbanCard;
   saving: boolean;
   onClose: () => void;
   onOpenList: (id: string) => void;
+  questions?: PublicOrderQuestion[];
 }) {
   const t = useT();
   const { formatCurrency, formatDateTime } = useFormatters();
@@ -54,6 +57,7 @@ export default function RestaurantOrderDetails({ card, saving, onClose, onOpenLi
         {!items.length && <li className="p-4 text-sm text-slate-600">{t("orders.empty.items")}</li>}
       </ul>
     </section>
+    {card.kind==="scheduled"&&<PublicQuoteAnswers order={card.data} questions={questions}/>}
     {card.data.notes && <section className="rounded-xl border border-amber-200 bg-amber-50 p-3"><h3 className="text-xs font-black uppercase tracking-wide text-amber-900">{t("orders.form.notes")}</h3><p className="mt-1 whitespace-pre-wrap break-words text-sm font-medium text-amber-950">{card.data.notes}</p></section>}
     <section className="rounded-xl border border-slate-200 p-4">
       <h3 className="mb-3 text-sm font-black text-slate-900">{t("orders.form.dataSection")}</h3>
