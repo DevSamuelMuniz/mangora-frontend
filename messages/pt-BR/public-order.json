@@ -184,6 +184,8 @@
     "errorSubmit": "Não foi possível enviar agora. Confira os dados e tente de novo — ou fale com a loja no WhatsApp com o resumo pronto."
   },
   "confirmation": {
+    "rememberRoute": "Lembrar meu endereço nesta aba para consultar a rota",
+    "rememberRouteHint": "Opcional. Válido por até 24 horas nesta sessão. Seu endereço só será enviado ao Google Maps se você escolher abrir a rota.",
     "title": "Pedido enviado!",
     "humanTitle": "Solicitação enviada!",
     "body": "A loja recebeu e confirma disponibilidade e sinal com você. Guarde seu código:",
@@ -206,6 +208,36 @@
     "home": "Conhecer o Mangora"
   },
   "tracking": {
+    "currentStage": "Etapa atual",
+    "progress": "Etapas do pedido",
+    "liveHint": "Atualiza automaticamente a cada 15 segundos.",
+    "ended": "Acompanhamento finalizado.",
+    "refresh": "Atualizar",
+    "stale": "Não foi possível atualizar agora. O último status conhecido está visível; tentaremos novamente.",
+    "loading": "Consultando pedido",
+    "unavailableTitle": "Acompanhamento indisponível",
+    "unavailableBody": "Não foi possível consultar o pedido agora. Tente novamente em instantes.",
+    "unknownStatus": "Status indisponível",
+    "stepComplete": "Etapa concluída",
+    "steps": {
+      "QUOTE": "Recebido",
+      "CONFIRMED": "Aceito",
+      "IN_PRODUCTION": "Em preparo",
+      "READY": "Pronto",
+      "DELIVERED": "Entregue"
+    },
+    "routeTitle": "Trajeto da entrega",
+    "pickupTitle": "Retirada na loja",
+    "routeHint": "Consulte o trajeto no mapa. Não é rastreamento em tempo real do entregador.",
+    "destination": "Endereço de entrega",
+    "destinationLocal": "Destino informado por você",
+    "originUnavailable": "A loja ainda não publicou seu endereço.",
+    "routeUnavailable": "Busque a loja no mapa e confirme os endereços antes de traçar a rota.",
+    "destinationPlaceholder": "Rua, número, bairro, cidade",
+    "mapPrivacy": "Ao abrir a rota, os endereços são enviados ao Google Maps para mostrar o trajeto.",
+    "openRoute": "Abrir rota no Google Maps",
+    "openMap": "Abrir local no mapa",
+    "searchStore": "Buscar loja no mapa",
     "title": "Acompanhar pedido",
     "code": "Pedido {code}",
     "store": "Loja",
@@ -229,6 +261,9 @@
     }
   },
   "owner": {
+    "publicLocationAddress": "Endereço público da loja para o mapa (opcional)",
+    "publicLocationPlaceholder": "Rua, número, bairro, cidade - UF",
+    "publicLocationHint": "Preencha somente se quiser publicar este endereço na vitrine e no acompanhamento. Deixe vazio para não divulgar. Não informe o endereço particular.",
     "configure": "Configurar link",
     "sharingTitle": "Endereço e disponibilidade",
     "behaviorTitle": "Configurações do pedido",

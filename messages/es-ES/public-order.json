@@ -184,6 +184,8 @@
     "errorSubmit": "No se pudo enviar ahora. Revisa los datos e inténtalo de nuevo."
   },
   "confirmation": {
+    "rememberRoute": "Recordar mi dirección en esta pestaña para consultar la ruta",
+    "rememberRouteHint": "Opcional. Válido hasta 24 horas en esta sesión. Tu dirección solo se enviará a Google Maps si eliges abrir la ruta.",
     "title": "¡Pedido enviado!",
     "humanTitle": "¡Solicitud enviada!",
     "body": "La tienda lo recibió y confirmará disponibilidad y seña contigo. Guarda tu código:",
@@ -206,6 +208,36 @@
     "home": "Conocer Mangora"
   },
   "tracking": {
+    "currentStage": "Etapa actual",
+    "progress": "Progreso del pedido",
+    "liveHint": "Se actualiza automáticamente cada 15 segundos.",
+    "ended": "Seguimiento finalizado.",
+    "refresh": "Actualizar",
+    "stale": "No se pudo actualizar ahora. Se muestra el último estado conocido; volveremos a intentarlo.",
+    "loading": "Consultando pedido",
+    "unavailableTitle": "Seguimiento no disponible",
+    "unavailableBody": "No se pudo consultar el pedido ahora. Inténtalo de nuevo en unos instantes.",
+    "unknownStatus": "Estado no disponible",
+    "stepComplete": "Etapa completada",
+    "steps": {
+      "QUOTE": "Recibido",
+      "CONFIRMED": "Aceptado",
+      "IN_PRODUCTION": "Preparando",
+      "READY": "Listo",
+      "DELIVERED": "Entregado"
+    },
+    "routeTitle": "Ruta de entrega",
+    "pickupTitle": "Recogida en tienda",
+    "routeHint": "Consulta la ruta en el mapa. No es un seguimiento en tiempo real del repartidor.",
+    "destination": "Dirección de entrega",
+    "destinationLocal": "Destino que indicas",
+    "originUnavailable": "La tienda aún no ha publicado su dirección.",
+    "routeUnavailable": "Busca la tienda en el mapa y confirma las direcciones antes de calcular la ruta.",
+    "destinationPlaceholder": "Calle, número, ciudad",
+    "mapPrivacy": "Al abrir la ruta, las direcciones se envían a Google Maps para mostrar el trayecto.",
+    "openRoute": "Abrir ruta en Google Maps",
+    "openMap": "Abrir ubicación en el mapa",
+    "searchStore": "Buscar tienda en el mapa",
     "title": "Seguir pedido",
     "code": "Pedido {code}",
     "store": "Tienda",
@@ -229,6 +261,9 @@
     }
   },
   "owner": {
+    "publicLocationAddress": "Dirección pública de la tienda para el mapa (opcional)",
+    "publicLocationPlaceholder": "Calle, número, ciudad, provincia",
+    "publicLocationHint": "Rellena solo si quieres publicar esta dirección en el escaparate y el seguimiento. Déjalo vacío para no divulgarla. No indiques una dirección privada.",
     "configure": "Configurar enlace",
     "sharingTitle": "Dirección y disponibilidad",
     "behaviorTitle": "Configuración de pedidos",

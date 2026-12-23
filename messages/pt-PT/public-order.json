@@ -184,6 +184,8 @@
     "errorSubmit": "Não foi possível enviar agora. Confira os dados e tente de novo."
   },
   "confirmation": {
+    "rememberRoute": "Memorizar a minha morada neste separador para consultar o percurso",
+    "rememberRouteHint": "Opcional. Válido até 24 horas nesta sessão. A morada só será enviada para o Google Maps se escolher abrir o percurso.",
     "title": "Encomenda enviada!",
     "humanTitle": "Pedido enviado!",
     "body": "A loja recebeu e confirma disponibilidade e sinal consigo. Guarde o seu código:",
@@ -206,6 +208,36 @@
     "home": "Conhecer o Mangora"
   },
   "tracking": {
+    "currentStage": "Etapa atual",
+    "progress": "Etapas da encomenda",
+    "liveHint": "Atualiza automaticamente a cada 15 segundos.",
+    "ended": "Acompanhamento concluído.",
+    "refresh": "Atualizar",
+    "stale": "Não foi possível atualizar agora. Está visível o último estado conhecido; tentaremos novamente.",
+    "loading": "A consultar encomenda",
+    "unavailableTitle": "Acompanhamento indisponível",
+    "unavailableBody": "Não foi possível consultar a encomenda agora. Tente novamente dentro de instantes.",
+    "unknownStatus": "Estado indisponível",
+    "stepComplete": "Etapa concluída",
+    "steps": {
+      "QUOTE": "Recebido",
+      "CONFIRMED": "Aceite",
+      "IN_PRODUCTION": "Em preparação",
+      "READY": "Pronto",
+      "DELIVERED": "Entregue"
+    },
+    "routeTitle": "Percurso de entrega",
+    "pickupTitle": "Recolha na loja",
+    "routeHint": "Consulte o percurso no mapa. Não é localização em tempo real do estafeta.",
+    "destination": "Morada de entrega",
+    "destinationLocal": "Destino indicado por si",
+    "originUnavailable": "A loja ainda não publicou a sua morada.",
+    "routeUnavailable": "Procure a loja no mapa e confirme as moradas antes de traçar o percurso.",
+    "destinationPlaceholder": "Rua, número, localidade",
+    "mapPrivacy": "Ao abrir o percurso, as moradas são enviadas para o Google Maps para mostrar a rota.",
+    "openRoute": "Abrir percurso no Google Maps",
+    "openMap": "Abrir local no mapa",
+    "searchStore": "Procurar loja no mapa",
     "title": "Acompanhar encomenda",
     "code": "Encomenda {code}",
     "store": "Loja",
@@ -229,6 +261,9 @@
     }
   },
   "owner": {
+    "publicLocationAddress": "Morada pública da loja para o mapa (opcional)",
+    "publicLocationPlaceholder": "Rua, número, localidade",
+    "publicLocationHint": "Preencha apenas se quiser publicar esta morada na montra e no acompanhamento. Deixe vazio para não divulgar. Não indique a sua morada particular.",
     "configure": "Configurar ligação",
     "sharingTitle": "Endereço e disponibilidade",
     "behaviorTitle": "Configurações do pedido",

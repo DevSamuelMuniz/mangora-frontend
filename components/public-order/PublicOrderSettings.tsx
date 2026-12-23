@@ -55,6 +55,7 @@ type Draft = {
   depositPercent: string;
   capacityPerDay: string;
   whatsappNumber: string;
+  publicLocationAddress: string;
   personalizedRedirectText: string;
   addons: PublicOrderAddon[];
   itemOptions: PublicOrderConfigItemOption[];
@@ -73,6 +74,7 @@ function draftFrom(
     capacityPerDay:
       config?.capacityPerDay == null ? "" : String(config.capacityPerDay),
     whatsappNumber: config?.whatsappNumber ?? "",
+    publicLocationAddress: config?.publicLocationAddress ?? "",
     personalizedRedirectText: config?.personalizedRedirectText ?? "",
     ...normalizePublicOrderConfigOptions(config),
   };
@@ -146,6 +148,7 @@ function PublicOrderSettingsForm({
       depositPercent: deposit,
       capacityPerDay: capacity || null,
       whatsappNumber: draft.whatsappNumber.trim() || null,
+      publicLocationAddress: draft.publicLocationAddress.trim() || null,
       personalizedRedirectText: draft.personalizedRedirectText.trim() || null,
       addons: draft.addons
         .filter((addon) => addon.label.trim())
@@ -324,6 +327,11 @@ function PublicOrderSettingsForm({
             <p className="mt-1 text-xs text-slate-600">
               {t("publicOrder.owner.whatsappHint")}
             </p>
+          </div>
+          <div className="sm:col-span-2">
+            <label htmlFor="public-map-address" className={labelClass}>{t("publicOrder.owner.publicLocationAddress")}</label>
+            <input id="public-map-address" type="text" maxLength={300} aria-describedby="public-map-address-hint" value={draft.publicLocationAddress} autoComplete="off" onChange={(event) => setDraft({ ...draft, publicLocationAddress: event.target.value })} placeholder={t("publicOrder.owner.publicLocationPlaceholder")} className={inputClass + " mt-1.5"} />
+            <p id="public-map-address-hint" className="mt-1 text-xs leading-5 text-slate-600">{t("publicOrder.owner.publicLocationHint")}</p>
           </div>
           <div className="sm:col-span-2">
             <label htmlFor="public-personalized" className={labelClass}>
