@@ -34,6 +34,13 @@ afterEach(() => {
 });
 
 describe("public tracking", () => {
+  it("honors the backend price-on-request flag even without an older human flag",()=>{
+    const pending=normalizePublicTracking({...fixture,priceOnRequest:true,total:null,depositAmount:null,remaining:null,items:[{name:"Bolo",quantity:1,unitPrice:null}]});
+    expect(pending?.priceOnRequest).toBe(true);
+    renderTracking(pending);
+    expect(screen.getByText(publicOrder.quote.pendingPrice)).toBeTruthy();
+    expect(screen.queryByText(/R\$\s*0,00/)).toBeNull();
+  });
   it("hides unreviewed symbolic quote price until store confirms",async()=>{
     const pending={...fixture,needsHumanConversation:true,status:"QUOTE",items:[{name:"Bolo",quantity:1,unitPrice:0.01}],total:0.01,remaining:0.01};
     vi.stubGlobal("fetch",vi.fn(async()=>Response.json({...pending,status:"CONFIRMED",total:500,remaining:500,items:[{name:"Bolo",quantity:1,unitPrice:500}]})));

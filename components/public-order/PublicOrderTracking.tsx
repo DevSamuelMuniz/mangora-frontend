@@ -123,7 +123,7 @@ export default function PublicOrderTracking({ code, tracking: initial, initialUn
   }
 
   const cancelled = tracking.status === "CANCELLED";
-  const pendingQuote=tracking.needsHumanConversation===true&&(tracking.status==="QUOTE"||tracking.status==="CANCELLED");
+  const pendingQuote=tracking.priceOnRequest===true||(tracking.needsHumanConversation===true&&(tracking.status==="QUOTE"||tracking.status==="CANCELLED"));
   const terminal = isTerminalTracking(tracking.status);
   const currentIndex = FLOW.findIndex(({ status }) => status === tracking.status);
   const statusLabel = cancelled || currentIndex >= 0 ? t(`publicOrder.tracking.status.${tracking.status}`) : t("publicOrder.tracking.unknownStatus");

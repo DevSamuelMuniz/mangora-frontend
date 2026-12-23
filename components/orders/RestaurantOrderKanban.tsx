@@ -212,7 +212,7 @@ export default function RestaurantOrderKanban({ scheduledEnabled, posEnabled, ca
               </article>;
               const nextStage = kanbanStages.find(next => getKanbanPath(card, next).length > 0);
               const editable = canOperate && !!nextStage;
-              const pendingQuote=card.kind==="scheduled"&&card.data.status==="QUOTE"&&card.data.needsHumanConversation;
+              const pendingQuote=card.kind==="scheduled"&&card.data.status==="QUOTE"&&(card.data.needsHumanConversation||card.data.priceReviewPending);
               const lines = card.kind === "order" ? card.data.items.map(item => ({ id: item.id, title: item.productName, quantity: item.quantity })) : card.data.items.map(item => ({ id: item.id, title: [item.description, item.variation].filter(Boolean).join(" · "), quantity: item.quantity }));
               const source = card.kind === "scheduled" ? (card.data.source === "PUBLIC_LINK" || card.data.origin === "PUBLIC_LINK" ? t("orders.kanban.publicLink") : t("orders.kanban.scheduled")) : t(`orders.kanban.fulfillment.${card.data.fulfillment}`);
               return <article key={key} aria-label={card.data.code} draggable={editable}

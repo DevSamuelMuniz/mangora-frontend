@@ -162,7 +162,7 @@ export default function ScheduledOrdersBoard() {
   }
 
   async function handleStatus(order: ScheduledOrder, status: ScheduledOrderStatus, reviewed=false) {
-    if(status==="CONFIRMED"&&order.status==="QUOTE"&&order.needsHumanConversation&&!reviewed){
+    if(status==="CONFIRMED"&&order.status==="QUOTE"&&(order.needsHumanConversation||order.priceReviewPending)&&!reviewed){
       if(!quoteHasReviewablePrice(order)){setFormOrder(order);return;}
       setQuoteReviewError("");setQuoteReview(order);return;
     }
@@ -533,7 +533,7 @@ export default function ScheduledOrdersBoard() {
                                 className="flex h-10 items-center gap-2 rounded-xl bg-emerald-600 px-3 text-sm font-black text-white hover:bg-emerald-700 disabled:opacity-50"
                               >
                                 <Check className="size-4" />
-                                {t(order.needsHumanConversation?(quoteHasReviewablePrice(order)?"publicOrder.quote.reviewAction":"publicOrder.quote.editPrice"):"scheduledOrders.approvePublic")}
+                                {t((order.needsHumanConversation||order.priceReviewPending)?(quoteHasReviewablePrice(order)?"publicOrder.quote.reviewAction":"publicOrder.quote.editPrice"):"scheduledOrders.approvePublic")}
                               </button>
                               <button
                                 type="button"

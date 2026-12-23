@@ -27,6 +27,7 @@ export type PublicOrderItem = {
   id: string;
   name: string;
   description?: string | null;
+  priceOnRequest?: boolean;
   price: number;
   imageUrl?: string | null;
   category?: string | null;
@@ -155,6 +156,7 @@ export type PublicOrderConfirmation = {
   status: string;
   whatsappUrl?: string | null;
   needsHumanConversation?: boolean | null;
+  priceOnRequest?: boolean;
 };
 
 export type PublicOrderTracking = {
@@ -174,4 +176,5 @@ export type PublicOrderTracking = {
   fulfillment?: PublicOrderFulfillment | string | null;
   customerName?: string | null;
   needsHumanConversation?: boolean | null;
+  priceOnRequest?: boolean;
 };

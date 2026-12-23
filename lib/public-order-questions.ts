@@ -108,8 +108,8 @@ export function preparePublicAnswers(draft: PublicOrderAnswers, eventType: strin
 /** A custom quote can be reviewed only with an explicit non-placeholder amount.
  * Tiny (R$0.01) catalog reference prices are never real cake quotes.
  */
-export function quoteHasReviewablePrice(order:{total:number;items:{unitPrice:number}[]}):boolean {
-  return Number.isFinite(order.total)&&order.total>0.01&&order.items.length>0
+export function quoteHasReviewablePrice(order:{total:number;items:{unitPrice:number}[];priceReviewPending?:boolean}):boolean {
+  return order.priceReviewPending!==true&&Number.isFinite(order.total)&&order.total>0.01&&order.items.length>0
     &&order.items.every(item=>Number.isFinite(item.unitPrice)&&item.unitPrice>=0&&item.unitPrice!==0.01);
 }
 

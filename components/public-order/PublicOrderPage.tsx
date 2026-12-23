@@ -126,15 +126,15 @@ export default function PublicOrderPage({ data }: { data: PublicStorePageData })
 
   const configuredQuestions=config.questions??[];
   const chosenItems=lines.map(line=>line.item);
-  const human=needsHumanConversation(kind,eventType)||quoteModeFor(configuredQuestions,eventType,chosenItems)||(isConfectionery&&(!!answers.inspirationPhotoUrl?.trim()||Number(answers.cakeFloors)>2));
-  const confirmedHuman=human||confirmation?.needsHumanConversation===true;
+  const human=chosenItems.some(item=>item.priceOnRequest===true)||needsHumanConversation(kind,eventType)||quoteModeFor(configuredQuestions,eventType,chosenItems)||(isConfectionery&&(!!answers.inspirationPhotoUrl?.trim()||Number(answers.cakeFloors)>2));
+  const confirmedHuman=human||confirmation?.needsHumanConversation===true||confirmation?.priceOnRequest===true;
   const activeQuestions=applicablePublicQuestions(configuredQuestions,eventType,chosenItems).filter(question=>question.id!==QUOTE_QUESTION_ID);
   const guestCount=guests.trim()?Number(guests):null;
   const structuredAnswers=preparePublicAnswers(answers,eventType,guestCount,human,activeQuestions,customAnswers);
   const visibleQuestions=activeQuestions.filter(question=>!["eventType","guests","guestsCount","inspiration","inspirationPhotoUrl","wantsSweets","sweets"].includes(question.id)||!isConfectionery);
   const questionInvalid=activeQuestions.find(question=>!questionAnswerValid(question,structuredAnswers[question.id]));
   const detailsNeedDate=vocab.whenRequired||human;
-  const quoteItem=(item:PublicOrderItem)=>human||quoteModeFor(configuredQuestions,eventType,[...chosenItems,item]);
+  const quoteItem=(item:PublicOrderItem)=>item.priceOnRequest===true||human||quoteModeFor(configuredQuestions,eventType,[...chosenItems,item]);
   const depositPercent = config.depositPercent ?? 0;
   const selectedAddons = useMemo(
     () =>

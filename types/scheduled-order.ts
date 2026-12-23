@@ -58,6 +58,8 @@ export type ScheduledOrder = {
   answers?: import("@/types/public-order").PublicOrderAnswers | null;
   publicAnswers?: import("@/types/public-order").PublicOrderAnswers | null;
   needsHumanConversation?: boolean | null;
+  priceOnRequest?: boolean;
+  priceReviewPending?: boolean;
 };
 
 export type ScheduledOrderAgendaDay = {

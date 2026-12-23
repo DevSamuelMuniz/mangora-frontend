@@ -14,6 +14,7 @@ describe("structured questions and quote policy",()=>{
     expect(quoteHasReviewablePrice({total:100,items:[{unitPrice:.01},{unitPrice:99.99}]})).toBe(false);
     expect(quoteHasReviewablePrice({total:20,items:[{unitPrice:.01}]})).toBe(false);
     expect(quoteHasReviewablePrice({total:100,items:[{unitPrice:100}]})).toBe(true);
+    expect(quoteHasReviewablePrice({total:100,items:[{unitPrice:100}],priceReviewPending:true})).toBe(false);
   });
   it("preserves false and selected typed answers, omits hidden and UI-only aliases",()=>{
     const [q]=normalizePublicQuestions([{id:"q-model",label:"Modelo",type:"single",required:true,options:["A","B"]}]);
