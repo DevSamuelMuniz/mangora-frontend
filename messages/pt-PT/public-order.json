@@ -378,6 +378,7 @@
       "errorSweets": "Escolha apenas bolo ou bolo e doces.",
       "detailsTitle": "Informações do orçamento",
       "operatorHint": "Reveja o pedido, calcule o preço real e confirme a disponibilidade antes de aceitar.",
+      "invalidReviewPrice": "Indique um preço unitário real superior a 0,01 e uma quantidade positiva para cada artigo.",
       "reviewAction": "Rever orçamento",
       "editPrice": "Editar valor do orçamento",
       "reviewConfirm": "Confirme apenas se já reviu o modelo, a disponibilidade e se o valor abaixo é o orçamento real. A confirmação altera o estado e pode imprimir o pedido.",

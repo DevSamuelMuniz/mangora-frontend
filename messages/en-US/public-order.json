@@ -378,6 +378,7 @@
       "errorSweets": "Choose cake only or cake and sweets.",
       "detailsTitle": "Quote information",
       "operatorHint": "Review the request, calculate the actual price, and confirm availability before accepting.",
+      "invalidReviewPrice": "Enter a real unit price above 0.01 and a positive quantity for every item.",
       "reviewAction": "Review quote",
       "editPrice": "Edit quote price",
       "reviewConfirm": "Confirm only once you have reviewed the design and availability and the amount below is the actual quote. Confirmation changes the status and may print the kitchen ticket.",

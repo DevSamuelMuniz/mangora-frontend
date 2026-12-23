@@ -110,7 +110,7 @@ export function preparePublicAnswers(draft: PublicOrderAnswers, eventType: strin
  */
 export function quoteHasReviewablePrice(order:{total:number;items:{unitPrice:number}[];priceReviewPending?:boolean}):boolean {
   return order.priceReviewPending!==true&&Number.isFinite(order.total)&&order.total>0.01&&order.items.length>0
-    &&order.items.every(item=>Number.isFinite(item.unitPrice)&&item.unitPrice>=0&&item.unitPrice!==0.01);
+    &&order.items.every(item=>Number.isFinite(item.unitPrice)&&item.unitPrice>0.01);
 }
 
 /** Called only when the customer advances or submits the wizard. */

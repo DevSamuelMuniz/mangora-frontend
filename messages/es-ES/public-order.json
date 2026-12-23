@@ -378,6 +378,7 @@
       "errorSweets": "Elige solo tarta o tarta y dulces.",
       "detailsTitle": "Información del presupuesto",
       "operatorHint": "Revisa la solicitud, calcula el precio real y confirma la disponibilidad antes de aceptar.",
+      "invalidReviewPrice": "Indica un precio unitario real superior a 0,01 y una cantidad positiva para cada artículo.",
       "reviewAction": "Revisar presupuesto",
       "editPrice": "Editar importe del presupuesto",
       "reviewConfirm": "Confirma solo si has revisado el modelo y la disponibilidad y el importe indicado es el presupuesto real. La confirmación cambia el estado y puede imprimir el pedido de cocina.",
