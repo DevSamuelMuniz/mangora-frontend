@@ -1,3 +1,4 @@
+import { normalizePublicQuestions } from "@/lib/public-order-questions";
 import { normalizeSegment, type SegmentKey } from "@/lib/segments";
 import { whatsappUrl } from "@/lib/scheduled-orders";
 import type {
@@ -25,7 +26,7 @@ export type PublicOrderKind =
   | "FASHION"
   | "MARKET";
 
-export function publicOrderKind(segment: string | null | undefined): PublicOrderKind {
+export function publicOrderKind(segment: string | null | undefined, storeName?: string | null): PublicOrderKind {
   const raw = (segment ?? "").trim().toUpperCase();
   if (
     /CONFEIT|CONFECTION|CAKE|BAKERY|DOCE|SWEET|BOLOS|PADARIA/.test(raw)
@@ -33,6 +34,9 @@ export function publicOrderKind(segment: string | null | undefined): PublicOrder
     return "CONFECTIONERY";
   }
   const key: SegmentKey = normalizeSegment(raw);
+  // Confectionery units use the RESTAURANT preset on the backend. A shop
+  // explicitly named bakery/confectionery has the appropriate public journey.
+  if (key === "RESTAURANT" && /CONFEIT|CONFECTION|CAKES|BOLOS|PADARIA/.test((storeName??"").toUpperCase())) return "CONFECTIONERY";
   return key;
 }
 
@@ -295,6 +299,7 @@ export type PublicOrderSummaryData = {
   remainingLabel?: string | null;
   code?: string | null;
   needsHuman?: boolean;
+  customQuestionLabels?: string[];
 };
 
 /**
@@ -322,6 +327,7 @@ export function publicOrderWhatsappMessage(data: PublicOrderSummaryData): string
     ["Nome no bolo", a.nameOnCake],
     ["Menino/menina", a.childGender],
     ["Doces", a.wantsSweets == null ? null : a.wantsSweets ? "bolo + doces" : "só o bolo"],
+    ["Modelo de inspiração",a.inspiration],
     ["Foto de inspiração", a.inspirationPhotoUrl],
     ["Profissional", a.professionalPreference],
     ["Aparelho/problema", a.deviceProblem],
@@ -329,12 +335,13 @@ export function publicOrderWhatsappMessage(data: PublicOrderSummaryData): string
   for (const [label, value] of answerRows) {
     if (typeof value === "string" && value.trim()) rows.push(`${label}: ${value.trim()}`);
   }
+  if(data.customQuestionLabels?.length) rows.push(...data.customQuestionLabels);
   if (data.fulfillmentLabel) {
     rows.push(
       `Entrega/retirada: ${data.fulfillmentLabel}${data.address?.trim() ? ` — ${data.address.trim()}` : ""}`,
     );
   }
-  if (data.totalLabel) {
+  if (!data.needsHuman && data.totalLabel) {
     rows.push(
       `Total estimado: ${data.totalLabel}${data.depositLabel ? ` · sinal ${data.depositLabel}` : ""}${data.remainingLabel ? ` · restante ${data.remainingLabel}` : ""}`,
     );
@@ -396,6 +403,7 @@ function normalizeItem(raw: unknown): PublicOrderItem | null {
     name,
     description: asString(item.description),
     price: asNumber(item.price),
+    priceOnRequest: item.priceOnRequest === true,
     imageUrl: asString(item.imageUrl),
     category: asString(item.category),
     kind: asString(item.kind),
@@ -425,6 +433,7 @@ export function normalizePublicStore(raw: unknown): PublicStorePageData | null {
   const config: PublicOrderConfig = {
     enabled: configRaw.enabled !== false,
     publicLocationAddress: asString(configRaw.publicLocationAddress),
+    questions: normalizePublicQuestions(configRaw.questions),
     welcomeMessage: asString(configRaw.welcomeMessage) ?? asString(storeRaw.description),
     depositPercent:
       configRaw.depositPercent == null ? null : asNumber(configRaw.depositPercent),
@@ -475,6 +484,8 @@ export function normalizePublicTracking(raw: unknown): PublicOrderTracking | nul
   return {
     code,
     status: asString(order.status) ?? "QUOTE",
+    needsHumanConversation: order.needsHumanConversation === true,
+    priceOnRequest: order.priceOnRequest === true,
     storeName: asString(order.storeName) ?? asString(store.name) ?? asString(store.tradeName),
     storeSlug: asString(order.storeSlug) ?? asString(store.slug),
     storeAddress: asString(order.storeAddress) ?? asString(store.address),

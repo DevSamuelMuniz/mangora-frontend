@@ -61,6 +61,13 @@ describe("restaurant order Kanban contract", () => {
     expect(cardStage(projectKanbanCard(regular("NEW"), "completed"))).toBe("ready");
     expect(getKanbanPath(scheduled("READY"), "accepted")).toEqual([]);
   });
+  it("does not let a personalized pending quote jump directly to kitchen production",()=>{
+    const quote=scheduled("QUOTE",{needsHumanConversation:true});
+    expect(getKanbanPath(quote,"accepted")).toEqual([]);
+    expect(getKanbanPath(quote,"production")).toEqual([]);
+    expect(cardStage(projectKanbanCard(quote,"production"))).toBe("approval");
+    expect(getKanbanPath(scheduled("CONFIRMED",{needsHumanConversation:true}),"production")).toEqual([{kind:"scheduled",status:"IN_PRODUCTION"}]);
+  });
   it("keeps source identity distinct and offers date, kind and item filters", () => {
     const cards = [regular("NEW"), scheduled("QUOTE"), regular("COMPLETED", { id: "previous", completedAt: "2026-12-21T13:00:00-03:00" }), scheduled("CANCELLED"), scheduled("CONFIRMED", { id: "future", scheduledFor: "2027-01-03T14:00:00-03:00" })];
     expect(cardKey(cards[0])).not.toBe(cardKey(cards[1]));

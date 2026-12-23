@@ -123,6 +123,7 @@ export default function PublicOrderTracking({ code, tracking: initial, initialUn
   }
 
   const cancelled = tracking.status === "CANCELLED";
+  const pendingQuote=tracking.priceOnRequest===true||(tracking.needsHumanConversation===true&&(tracking.status==="QUOTE"||tracking.status==="CANCELLED"));
   const terminal = isTerminalTracking(tracking.status);
   const currentIndex = FLOW.findIndex(({ status }) => status === tracking.status);
   const statusLabel = cancelled || currentIndex >= 0 ? t(`publicOrder.tracking.status.${tracking.status}`) : t("publicOrder.tracking.unknownStatus");
@@ -201,15 +202,15 @@ export default function PublicOrderTracking({ code, tracking: initial, initialUn
                     {item.notes && <p className="break-words text-xs font-semibold leading-5 text-[#42574a]">{item.notes}</p>}
                   </div>
                 </div>
-                {item.unitPrice != null && <span className="shrink-0 font-black text-[#193511]">{formatCurrency(item.unitPrice * item.quantity)}</span>}
+                {!pendingQuote&&item.unitPrice != null && <span className="shrink-0 font-black text-[#193511]">{formatCurrency(item.unitPrice * item.quantity)}</span>}
               </li>
             ))}
           </ul>}
-          <dl className="mt-4 space-y-2 border-t border-[#193511]/10 pt-4 text-sm font-bold">
+          {pendingQuote?<div className="mt-4 rounded-xl bg-[#FBF2E4] p-3"><p className="font-extrabold text-[#193511]">{t("publicOrder.quote.pendingPrice")}</p><p className="mt-1 text-sm text-[#42574a]">{t("publicOrder.quote.pendingHint")}</p></div>:<dl className="mt-4 space-y-2 border-t border-[#193511]/10 pt-4 text-sm font-bold">
             <div className="flex justify-between gap-3"><dt>{t("publicOrder.tracking.deposit")}</dt><dd>{formatCurrency(tracking.depositAmount)}</dd></div>
             <div className="flex justify-between gap-3"><dt>{t("publicOrder.tracking.remaining")}</dt><dd>{formatCurrency(tracking.remaining)}</dd></div>
             <div className="flex justify-between gap-3 border-t border-[#193511]/10 pt-3 text-lg text-[#193511]"><dt>{t("publicOrder.tracking.total")}</dt><dd className="font-black">{formatCurrency(tracking.total)}</dd></div>
-          </dl>
+          </dl>}
         </section>
 
         <div className="flex flex-col gap-2 sm:flex-row">

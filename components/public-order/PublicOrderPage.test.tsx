@@ -39,7 +39,7 @@ function mockOrderEndpoint() {
   // needsHumanConversation from the event rather than accepting it from callers.
   const fetchMock = vi.fn(async (_url: string, init: RequestInit) => {
     const payload = JSON.parse(String(init.body));
-    if (Object.hasOwn(payload, "needsHumanConversation")) {
+    if (Object.hasOwn(payload, "needsHumanConversation") || !payload.items?.length) {
       return Response.json({
         statusCode: 400,
         message: ["property needsHumanConversation should not exist"],
@@ -51,7 +51,7 @@ function mockOrderEndpoint() {
       remaining: 39.9,
       depositAmount: 0,
       status: "QUOTE",
-      needsHumanConversation: payload.eventType === "CASAMENTO_PERSONALIZADO",
+      needsHumanConversation: payload.answers?.personalized===true || payload.eventType === "CASAMENTO_PERSONALIZADO",
     }, { status: 201 });
   });
   vi.stubGlobal("fetch", fetchMock);
@@ -120,31 +120,46 @@ describe("PublicOrderPage — contrato de envio", () => {
     expect(getTrackingDestination("MNG-TESTE")).toBe("Rua Cliente, 123");
   });
 
-  it("preserva o evento personalizado e o fluxo de atendimento humano", async () => {
-    const fetchMock = mockOrderEndpoint();
-    renderOrder({ ...restaurant, store: { ...restaurant.store, segment: "CONFECTIONERY" } });
-
-    fireEvent.click(screen.getByRole("radio", { name: /Casamento \/ personalizado/ }));
-    advance();
-    fireEvent.change(screen.getByLabelText("Data e hora do evento/entrega"), { target: { value: "2027-01-20T15:00" } });
-    fireEvent.change(screen.getByLabelText("Quantidade de convidados"), { target: { value: "40" } });
-    advance();
-    advance();
-    advance();
-    fireEvent.click(screen.getByRole("button", { name: "Retirada na loja" }));
-    advance();
-    fillCustomer();
-
-    fireEvent.click(screen.getByRole("button", { name: "Enviar e falar com atendente" }));
-    expect(fetchMock).toHaveBeenCalledTimes(1);
-    const payload = JSON.parse(String(fetchMock.mock.calls[0][1].body));
-    expect(payload).not.toHaveProperty("needsHumanConversation");
-    expect(payload).toMatchObject({
-      eventType: "CASAMENTO_PERSONALIZADO",
-      guestsCount: 40,
-      answers: { eventType: "CASAMENTO_PERSONALIZADO", guestsCount: 40 },
+  it("orça bolo de casamento na unidade RESTAURANT confeitaria sem mostrar preço simbólico", async () => {
+    const fetchMock=mockOrderEndpoint();
+    renderOrder({
+      ...restaurant,store:{...restaurant.store,name:"Confeitaria Demo",segment:"RESTAURANT"},
+      config:{enabled:true,questions:[
+        {id:"personalized",label:"Orçamento",type:"boolean",required:true,options:[],helpText:null,appliesTo:{itemIds:["cake"],categories:[],eventTypes:[]}},
+        {id:"q-tema",label:"Decoração preferida",type:"single",required:true,options:["Flores","Laços"],helpText:null,appliesTo:{itemIds:["cake"],categories:[],eventTypes:[]}},
+        {id:"q-irrelevante",label:"Pergunta não aplicável",type:"text",required:true,options:[],helpText:null,appliesTo:{itemIds:["other"],categories:[],eventTypes:[]}}
+      ]},
+      items:[{id:"cake",name:"Bolo casamento personalizado",category:"Bolos de festa",price:0.01,options:[]}]
     });
-    expect(await screen.findByRole("heading", { name: "Solicitação enviada!" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("radio",{name:/Casamento \/ personalizado/}));
+    fireEvent.click(screen.getByRole("button",{name:/Quero este/}));
+    expect(screen.queryByText(/R\$\s*0,01/)).toBeNull();
+    advance();
+    fireEvent.change(screen.getByLabelText("Data e hora do evento/entrega"),{target:{value:"2030-01-20T15:00"}});
+    advance();
+    expect(screen.getByRole("alert").textContent).toContain(publicOrder.quote.errorGuests);
+    fireEvent.change(screen.getByLabelText("Quantidade de convidados"),{target:{value:"40"}});
+    advance();advance();
+    advance();
+    expect(screen.getByRole("alert").textContent).toContain(publicOrder.quote.errorModel);
+    fireEvent.change(screen.getByLabelText(publicOrder.quote.model),{target:{value:"Branco com flores e dois andares"}});
+    fireEvent.click(screen.getByRole("button",{name:publicOrder.details.cakeAndSweets}));
+    advance();
+    expect(screen.queryByText("Pergunta não aplicável")).toBeNull();
+    advance();expect(screen.getByRole("alert").textContent).toContain("Decoração preferida");
+    fireEvent.change(screen.getByLabelText(/Decoração preferida/),{target:{value:"Flores"}});
+    advance();
+    fireEvent.click(screen.getByRole("button",{name:"Retirada na loja"}));
+    advance();fillCustomer();
+    expect(screen.queryByText(/R\$\s*0,01/)).toBeNull();
+    fireEvent.click(screen.getByRole("button",{name:"Enviar e falar com atendente"}));
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    const payload=JSON.parse(String(fetchMock.mock.calls[0][1].body));
+    expect(payload).not.toHaveProperty("needsHumanConversation");
+    expect(payload).toMatchObject({eventType:"CASAMENTO_PERSONALIZADO",guestsCount:40,fulfillment:"PICKUP",items:[{itemId:"cake"}],answers:{personalized:true,guestsCount:40,inspiration:"Branco com flores e dois andares",wantsSweets:true,"q-tema":"Flores"}});
+    expect(payload.answers).not.toHaveProperty("q-irrelevante");
+    expect(await screen.findByRole("heading",{name:"Solicitação enviada!"})).toBeTruthy();
+    expect(screen.queryByText(/R\$\s*39,90/)).toBeNull();
   });
 
   it("limpa uma busca sem resultados e edita o carrinho sem sair do catálogo", () => {

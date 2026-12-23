@@ -9,6 +9,7 @@ import { useKitchenTicketPrinter } from "@/components/printing/KitchenTicket";
 import { ticketFromScheduledOrder } from "@/lib/kitchen-ticket";
 import { scheduledBalance } from "@/lib/scheduled-orders";
 import type { KitchenPrintFormat } from "@/types/settings";
+import type { PublicOrderQuestion } from "@/types/public-order";
 import { useFormatters, useT } from "@/i18n/provider";
 import { useOrders, useOrderStatus } from "@/features/orders/hooks/useOrders";
 import { useScheduledOrderList, useScheduledOrderStatus } from "@/features/scheduled-orders/hooks/useScheduledOrders";
@@ -26,7 +27,7 @@ const stages = {
 type PendingMove = { card: KanbanCard; target: KanbanStage; move: KanbanMove };
 type RunningMove = { actual: KanbanCard; target: KanbanStage; settlement: boolean };
 
-export default function RestaurantOrderKanban({ scheduledEnabled, posEnabled, canOperate, onOpenList, printing }: { scheduledEnabled: boolean; posEnabled: boolean; canOperate: boolean; onOpenList: (id: string) => void; printing?: { enabled: boolean; format: KitchenPrintFormat; showBalance: boolean } }) {
+export default function RestaurantOrderKanban({ scheduledEnabled, posEnabled, canOperate, onOpenList, printing, questions }: { scheduledEnabled: boolean; posEnabled: boolean; canOperate: boolean; onOpenList: (id: string) => void; printing?: { enabled: boolean; format: KitchenPrintFormat; showBalance: boolean }; questions?: PublicOrderQuestion[] }) {
   const t = useT();
   const { formatCurrency, formatDateTime } = useFormatters();
   const printer = useKitchenTicketPrinter();
@@ -211,6 +212,7 @@ export default function RestaurantOrderKanban({ scheduledEnabled, posEnabled, ca
               </article>;
               const nextStage = kanbanStages.find(next => getKanbanPath(card, next).length > 0);
               const editable = canOperate && !!nextStage;
+              const pendingQuote=card.kind==="scheduled"&&card.data.status==="QUOTE"&&(card.data.needsHumanConversation||card.data.priceReviewPending);
               const lines = card.kind === "order" ? card.data.items.map(item => ({ id: item.id, title: item.productName, quantity: item.quantity })) : card.data.items.map(item => ({ id: item.id, title: [item.description, item.variation].filter(Boolean).join(" · "), quantity: item.quantity }));
               const source = card.kind === "scheduled" ? (card.data.source === "PUBLIC_LINK" || card.data.origin === "PUBLIC_LINK" ? t("orders.kanban.publicLink") : t("orders.kanban.scheduled")) : t(`orders.kanban.fulfillment.${card.data.fulfillment}`);
               return <article key={key} aria-label={card.data.code} draggable={editable}
@@ -219,10 +221,11 @@ export default function RestaurantOrderKanban({ scheduledEnabled, posEnabled, ca
                 onClick={() => { setError(""); setDetailsId(key); }}
                 className={`group space-y-2 rounded-xl border border-slate-200 bg-white p-3 shadow-sm ${editable ? "cursor-grab active:cursor-grabbing" : ""} ${dragged === key ? "opacity-50" : ""}`}>
                 <div className="flex items-start gap-2"><button type="button" onClick={event => { event.stopPropagation(); setError(""); setDetailsId(key); }} className="min-w-0 flex-1 text-left focus-visible:outline-2 focus-visible:outline-orange-600"><p className="font-mono text-[11px] font-bold text-orange-700">{card.data.code}</p><p className="break-words text-sm font-black text-slate-950">{card.data.customerName}</p></button>{editable && <GripVertical aria-hidden className="mt-0.5 size-4 shrink-0 text-slate-400"/>}</div>
-                <div className="flex flex-wrap items-center gap-1.5">{optimistic[key] && <span role="status" className="inline-flex items-center gap-1 rounded-md bg-orange-50 px-2 py-1 text-[11px] font-semibold text-orange-800"><LoaderCircle className="size-3 animate-spin"/>{t("orders.kanban.saving")}</span>}<span className="rounded-md bg-slate-100 px-2 py-1 text-[11px] font-semibold text-slate-700">{source}</span>{card.kind === "order" && card.data.tableLabel && <span className="rounded-md bg-orange-50 px-2 py-1 text-[11px] font-bold text-orange-800">{card.data.tableLabel}</span>}</div>
+                <div className="flex flex-wrap items-center gap-1.5">{optimistic[key] && <span role="status" className="inline-flex items-center gap-1 rounded-md bg-orange-50 px-2 py-1 text-[11px] font-semibold text-orange-800"><LoaderCircle className="size-3 animate-spin"/>{t("orders.kanban.saving")}</span>}<span className="rounded-md bg-slate-100 px-2 py-1 text-[11px] font-semibold text-slate-700">{source}</span>{pendingQuote&&<span className="rounded-md bg-purple-100 px-2 py-1 text-[11px] font-bold text-purple-900">{t("publicOrder.quote.pendingPrice")}</span>}{card.kind === "order" && card.data.tableLabel && <span className="rounded-md bg-orange-50 px-2 py-1 text-[11px] font-bold text-orange-800">{card.data.tableLabel}</span>}</div>
                 <p className="flex items-center gap-1.5 text-[11px] text-slate-600"><CalendarClock className="size-3.5 shrink-0"/>{formatDateTime(new Date(cardDate(card)))}</p>
                 <ul className="space-y-1 border-y border-slate-100 py-2">{lines.slice(0, 3).map(line => <li key={line.id} className="flex gap-1.5 text-xs leading-relaxed text-slate-800"><span className="shrink-0 font-black tabular-nums">{line.quantity}×</span><span className="break-words">{line.title}</span></li>)}{lines.length > 3 && <li className="text-[11px] font-semibold text-slate-500">{t("orders.kanban.moreItems", { count: lines.length - 3 })}</li>}</ul>
-                <div className="flex flex-wrap items-center justify-between gap-1 text-xs"><strong className="text-sm tabular-nums text-slate-950">{formatCurrency(card.data.total)}</strong>{card.kind === "scheduled" && card.data.balanceDue > 0 && <span className="text-[11px] text-slate-600">{t("orders.kanban.balance")}: {formatCurrency(card.data.balanceDue)}</span>}</div>
+                <div className="flex flex-wrap items-center justify-between gap-1 text-xs"><strong className="text-sm tabular-nums text-slate-950">{pendingQuote?t("publicOrder.quote.pendingPrice"):formatCurrency(card.data.total)}</strong>{card.kind === "scheduled" && card.data.balanceDue > 0 && !pendingQuote && <span className="text-[11px] text-slate-600">{t("orders.kanban.balance")}: {formatCurrency(card.data.balanceDue)}</span>}</div>
+                {pendingQuote&&canOperate&&<button type="button" onClick={event=>{event.stopPropagation();setDetailsId(key);}} className="min-h-10 w-full rounded-lg border border-purple-200 px-3 text-xs font-bold text-purple-900 hover:bg-purple-50">{t("publicOrder.quote.reviewAction")}</button>}
                 {nextStage && canOperate && <button type="button" onClick={event => { event.stopPropagation(); requestMove(card, nextStage); }} className="inline-flex min-h-10 w-full items-center justify-between gap-2 rounded-lg border border-slate-200 px-2.5 text-xs font-bold text-slate-800 hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-orange-600 disabled:opacity-60"><span>{t(`orders.kanban.move.${nextStage}`)}</span><ArrowRight className="size-4"/></button>}
               </article>;
             })}</div>
@@ -232,7 +235,7 @@ export default function RestaurantOrderKanban({ scheduledEnabled, posEnabled, ca
       </div>
     </div>}
     <p className="text-xs text-slate-500">{t("orders.kanban.legend")}</p>
-    {details && <RestaurantOrderDetails card={details} saving={!!optimistic[cardKey(details)]} onClose={() => setDetailsId(null)} onOpenList={id => { setDetailsId(null); onOpenList(id); }} />}
+    {details && <RestaurantOrderDetails card={details} questions={questions} saving={!!optimistic[cardKey(details)]} onClose={() => setDetailsId(null)} onOpenList={id => { setDetailsId(null); onOpenList(id); }} />}
     {pending && <ModalDialog title={pending.move.kind === "settlement" ? t(posEnabled ? "orders.kanban.settlementTitle" : "orders.kanban.manage") : t("orders.kanban.confirmDelivery")} onClose={() => setPending(null)}>
       <p className="text-sm font-black">{pending.card.data.code} · {pending.card.data.customerName}</p>
       <p className="text-sm leading-relaxed text-slate-600">{pending.move.kind === "settlement" ? t(posEnabled ? "orders.kanban.settlementExplanation" : "orders.kanban.settlementNoPdv") : t("orders.kanban.deliveryExplanation", { amount: formatCurrency(pending.card.kind === "scheduled" ? pending.card.data.balanceDue : 0) })}</p>

@@ -330,3 +330,17 @@ Mapa estatico abre rota apenas por acao do cliente, usando endereco da loja
 explicitamente publicado e destino local opt-in da sessao ou informado na tela.
 Nao publicar endereco privado do cliente no endpoint de acompanhamento nem
 solicitar GPS; sem dados suficientes, mostrar estado honesto e busca da loja.
+
+
+## Orçamento de confeitaria e catálogo por unidade
+A configuração do link público de cada unidade possui lista de elegibilidade
+autoritativa da API (null = todos os itens elegíveis, [] = nenhum, UUIDs = só
+selecionados) e editor de perguntas condicionais por categoria/produto/evento.
+Seleções mantêm dados anteriores em falha; mudança exige salvar. O roteiro de
+bolo usa o mesmo cartão creme, tinta verde e etapas do pedido já existente,
+com data, convidados, modelo descrito ou referência HTTPS, bolo/doces, entrega
+ou retirada, contato e revisão. Respostas recebem rótulos e erros explícitos.
+A regra de orçamento não decorre de um valor simbólico: a seleção configura
+atendimento humano e oculta preços em todas as telas públicas enquanto QUOTE.
+A agenda destaca perguntas, requer valor real por linha e confirmação da
+disponibilidade antes do aceite; orçamento não pula os passos via Kanban.

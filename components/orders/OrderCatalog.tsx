@@ -45,7 +45,7 @@ export default function OrderCatalog({ restaurant = false, scheduledEnabled = fa
       </div>
       {canOperate && view === "board" && <Link href={showPos ? "/pdv" : "/pedidos?acao=novo"} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-orange-600 px-4 text-sm font-bold text-white"><ShoppingBag className="size-4"/>{t("orders.actions.create")}</Link>}
     </div>
-    {view === "board" ? <RestaurantOrderKanban scheduledEnabled={showScheduled} posEnabled={showPos} canOperate={canOperate} printing={company ? { enabled: company.scheduledOrderAutoPrint ?? true, format: company.scheduledOrderPrintFormat ?? "THERMAL_80", showBalance: Boolean(company.scheduledOrderShowBalance) } : undefined} onOpenList={id => { setInitialSelectedId(id); setView("list"); }} /> : <ClassicOrderCatalog initialSelectedId={initialSelectedId} />}
+    {view === "board" ? <RestaurantOrderKanban questions={company?.publicOrderConfig?.questions} scheduledEnabled={showScheduled} posEnabled={showPos} canOperate={canOperate} printing={company ? { enabled: company.scheduledOrderAutoPrint ?? true, format: company.scheduledOrderPrintFormat ?? "THERMAL_80", showBalance: Boolean(company.scheduledOrderShowBalance) } : undefined} onOpenList={id => { setInitialSelectedId(id); setView("list"); }} /> : <ClassicOrderCatalog initialSelectedId={initialSelectedId} />}
   </div>;
 }
 

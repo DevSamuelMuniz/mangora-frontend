@@ -56,7 +56,10 @@ export type ScheduledOrder = {
   origin?: string | null;
   /** Fluxo guiado do link público: respostas e desvio para conversa humana. */
   answers?: import("@/types/public-order").PublicOrderAnswers | null;
+  publicAnswers?: import("@/types/public-order").PublicOrderAnswers | null;
   needsHumanConversation?: boolean | null;
+  priceOnRequest?: boolean;
+  priceReviewPending?: boolean;
 };
 
 export type ScheduledOrderAgendaDay = {

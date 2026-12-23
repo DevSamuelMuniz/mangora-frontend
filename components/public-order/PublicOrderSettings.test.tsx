@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import I18nProvider from "@/i18n/provider";
 import publicOrder from "@/messages/pt-BR/public-order.json";
 import PublicOrderSettings from "./PublicOrderSettings";
+const productId="11111111-1111-4111-8111-111111111111";
 
 const mocks = vi.hoisted(() => ({
   save: vi.fn(),
@@ -10,6 +11,8 @@ const mocks = vi.hoisted(() => ({
   error: vi.fn(),
   company: { id: "store-1", slug: "loja-publicada", tradeName: "Minha Loja", publicOrderConfig: { enabled: true } },
 }));
+vi.mock("@/features/products/hooks/useProducts",()=>({useProducts:()=>({data:[{id:"11111111-1111-4111-8111-111111111111",name:"Bolo de casamento",category:"Bolos de festa",active:true}],isLoading:false,isError:false})}));
+vi.mock("@/features/services/hooks/useServices",()=>({useServices:()=>({data:[],isLoading:false,isError:false})}));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
 vi.mock("@/features/settings/hooks/useSettings", () => ({
   useCompanySettings: () => ({ data: mocks.company }),
@@ -30,6 +33,24 @@ beforeEach(() => {
 afterEach(cleanup);
 
 describe("PublicOrderSettings", () => {
+  it("persiste uma seleção autoritativa de itens da unidade e o modo orçamento por produto",async()=>{
+    renderSettings();fireEvent.click(screen.getByRole("button",{name:"Configurar link"}));
+    fireEvent.click(screen.getByRole("button",{name:publicOrder.builder.showSelected}));
+    expect(screen.getByText(publicOrder.builder.noneVisible)).toBeTruthy();
+    fireEvent.click(screen.getByRole("checkbox",{name:/Bolo de casamento/}));
+    fireEvent.click(screen.getByRole("checkbox",{name:publicOrder.builder.quoteEnable}));
+    fireEvent.change(screen.getByRole("combobox",{name:publicOrder.builder.scope}),{target:{value:"itemIds"}});
+    expect((screen.getByRole("button",{name:publicOrder.owner.save}) as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.click(screen.getAllByRole("checkbox",{name:/Bolo de casamento/}).at(-1)!);
+    fireEvent.click(screen.getByRole("button",{name:publicOrder.owner.save}));
+    await waitFor(()=>expect(mocks.save).toHaveBeenCalledWith(expect.objectContaining({publicOrderConfig:expect.objectContaining({visibleItemIds:[productId],questions:[expect.objectContaining({id:"personalized",type:"boolean",required:true,appliesTo:{itemIds:[productId],categories:[],eventTypes:[]}})]})})));
+  });
+  it("salva vazio explicitamente se a unidade não publicar nenhum item",async()=>{
+    renderSettings();fireEvent.click(screen.getByRole("button",{name:"Configurar link"}));
+    fireEvent.click(screen.getByRole("button",{name:publicOrder.builder.showSelected}));
+    fireEvent.click(screen.getByRole("button",{name:publicOrder.owner.save}));
+    await waitFor(()=>expect(mocks.save).toHaveBeenCalledWith(expect.objectContaining({publicOrderConfig:expect.objectContaining({visibleItemIds:[]})})));
+  });
   it("mostra o link publicado sem ocupar toda a agenda e preserva o rascunho", () => {
     renderSettings();
     const openLink = screen.getByRole("link", { name: /Abrir/ });

@@ -48,6 +48,12 @@ export function scheduledItemsTotal(
   return items.reduce((sum, item) => sum + cents(item.quantity * item.unitPrice), 0) / 100;
 }
 
+/** Quote review uses the backend contract: sum all line amounts, then round once. */
+export function quoteItemsTotal(items: {quantity:number;unitPrice:number}[]): number {
+  const raw = items.reduce((sum,item)=>sum+item.quantity*item.unitPrice,0);
+  return Math.round((raw+Number.EPSILON)*100)/100;
+}
+
 /** Restante a pagar = total − sinal, nunca negativo. */
 export function scheduledBalance(total: number, depositPaid: number): number {
   return Math.max(0, cents(total) - cents(depositPaid)) / 100;

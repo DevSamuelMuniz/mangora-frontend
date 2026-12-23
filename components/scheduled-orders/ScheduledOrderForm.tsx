@@ -7,7 +7,7 @@ import { useFormatters, useT } from "@/i18n/provider";
 import { useCustomers } from "@/features/customers/hooks/useCustomers";
 import { useEmployees } from "@/features/employees/hooks/useEmployees";
 import { useProducts } from "@/features/products/hooks/useProducts";
-import { scheduledBalance, scheduledItemsTotal } from "@/lib/scheduled-orders";
+import { scheduledBalance, scheduledItemsTotal, quoteItemsTotal } from "@/lib/scheduled-orders";
 import type {
   ScheduledOrder,
   ScheduledOrderFulfillment,
@@ -29,7 +29,7 @@ const inputClass =
 const labelClass = "block text-xs font-bold text-slate-700";
 
 function parseMoney(value: string): number {
-  const parsed = Number(value.replace(/\./g, "").replace(",", "."));
+  const normalized = value.trim(); const parsed = Number(normalized.includes(",") ? normalized.replace(/\./g, "").replace(",", ".") : normalized);
   return Number.isFinite(parsed) ? parsed : 0;
 }
 
@@ -98,18 +98,19 @@ export default function ScheduledOrderForm({
         }))
       : [{ productId: null, description: "", variation: "", quantity: "1", unitPrice: "", notes: "" }],
   );
+  const isQuoteReview=initial?.status==="QUOTE"&&(initial.needsHumanConversation||initial.priceReviewPending);
   const [productSearch, setProductSearch] = useState("");
   const [error, setError] = useState("");
 
   const total = useMemo(
     () =>
-      scheduledItemsTotal(
-        items.map((item) => ({
-          quantity: Number(item.quantity.replace(",", ".")) || 0,
+      (isQuoteReview ? quoteItemsTotal : scheduledItemsTotal)(
+        items.filter(item=>item.description.trim()).map((item) => ({
+          quantity: Number(item.quantity.replace(",", ".")) || 1,
           unitPrice: parseMoney(item.unitPrice),
         })),
       ),
-    [items],
+    [items,isQuoteReview],
   );
   const balance = scheduledBalance(total, parseMoney(deposit));
 
@@ -145,6 +146,7 @@ export default function ScheduledOrderForm({
     if (fulfillment === "DELIVERY" && !deliveryAddress.trim()) {
       return setError(t("scheduledOrders.requiredAddress"));
     }
+    if(isQuoteReview && cleanItems.some(item=>parseMoney(item.unitPrice)<=0.01 || !Number.isFinite(Number(item.quantity.replace(",", "."))) || Number(item.quantity.replace(",", "."))<=0)) return setError(t("publicOrder.quote.invalidReviewPrice"));
     setError("");
     const previousChecklist = new Map((initial?.checklist ?? []).map((item) => [item.label, item]));
     await onSubmit({
@@ -154,7 +156,7 @@ export default function ScheduledOrderForm({
       scheduledFor: new Date(scheduledFor).toISOString(),
       fulfillment,
       deliveryAddress: fulfillment === "DELIVERY" ? deliveryAddress.trim() : null,
-      status,
+      ...(!initial ? {status} : {}),
       total,
       depositPaid: parseMoney(deposit),
       notes: notes.trim() || null,
@@ -335,6 +337,7 @@ export default function ScheduledOrderForm({
 
       <div className="mt-5">
         <h3 className="text-sm font-black text-slate-950">{t("scheduledOrders.items")}</h3>
+        {isQuoteReview && <p className="mt-2 rounded-xl bg-amber-100 p-3 text-sm font-semibold text-amber-900">{t("publicOrder.quote.operatorHint")}</p>}
         <div className="relative mt-2 max-w-md">
           <input
             className={inputClass}
