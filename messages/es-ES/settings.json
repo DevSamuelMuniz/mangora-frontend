@@ -18,6 +18,15 @@
     "loading": "Cargando configuración...",
     "saving": "Guardando...",
     "submit": "Guardar cambios",
+    "saveBar": {
+      "dirty": "Cambios sin guardar",
+      "clean": "Todo guardado",
+      "invalid": "Revisa los campos destacados antes de guardar.",
+      "discardTitle": "¿Descartar cambios?",
+      "discardDescription": "Tienes cambios sin guardar en esta sección. Si sales, se perderán.",
+      "keepEditing": "Seguir editando",
+      "discard": "Descartar y salir"
+    },
     "submitConfirmations": "Guardar confirmaciones",
     "saved": "Configuración guardada y aplicada a la empresa actual.",
     "tabs": {

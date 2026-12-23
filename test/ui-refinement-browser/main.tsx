@@ -29,6 +29,7 @@ import MetricCard from "@/components/dashboard/MetricCard";
 import QuickActions from "@/components/dashboard/QuickActions";
 import SalesChart from "@/components/dashboard/SalesChart";
 import ProductCatalog from "@/components/products/ProductCatalog";
+import SettingsPanel from "@/components/settings/SettingsPanel";
 import PdvScreen from "@/components/pdv/PdvScreen";
 import ModalDialog from "@/components/ui/ModalDialog";
 import type { AuthSession } from "@/lib/auth/types";
@@ -43,7 +44,7 @@ function App() {
   return <div className="mangora-app min-h-screen"><Sidebar open={open} onClose={() => setOpen(false)} session={session} simpleMode={simple} />
     <div className="mangora-workspace lg:pl-64"><DashboardHeader onOpenSidebar={() => setOpen(true)} session={session} simpleMode={simple} onSimpleModeChange={setSimple} />
       <main className="mangora-content px-4 py-5 sm:px-6 lg:px-8"><div className="mx-auto max-w-[1600px]">
-        {location.pathname === "/produtos" ? <ProductCatalog /> : <>
+        {location.pathname === "/produtos" ? <ProductCatalog /> : location.pathname === "/configuracoes" ? <SettingsPanel /> : <>
           <div className="mangora-dashboard-intro flex flex-wrap items-end justify-between gap-3"><div><h1 className="text-3xl font-bold text-slate-950">Bom dia, Marina.</h1><p className="mt-2 text-sm text-slate-500">Acompanhe as vendas e a operação do seu mercado.</p></div><button type="button" onClick={() => setDialog(true)} className="h-11 rounded-xl border border-slate-200 bg-white px-4 text-xs font-semibold text-slate-700">Revisar formulário</button></div>
           <div className="my-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-4"><MetricCard title="Faturamento" value="R$ 1.840,00" description="Receita de hoje" variation="8,2%" trend="up" icon={CircleDollarSign} /><MetricCard title="Vendas" value="24" description="Vendas concluídas" icon={ShoppingBag} /><MetricCard title="Ticket médio" value="R$ 76,67" description="Valor médio por venda" icon={TrendingUp} /><MetricCard title="Clientes ativos" value="128" description="Clientes cadastrados" icon={Users} /></div>
           <div className="grid gap-5 xl:grid-cols-[1.2fr_1fr]"><SalesChart charts={{ "7d":chart,"30d":chart,"90d":chart }} /><QuickActions /></div>
