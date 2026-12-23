@@ -291,7 +291,6 @@ export default function PublicOrderPage({ data }: { data: PublicStorePageData })
       inspirationPhotoUrl: answers.inspirationPhotoUrl?.trim() || null,
       wantsSweets: answers.wantsSweets ?? null,
       answers: { ...answers, eventType, guestsCount },
-      needsHumanConversation: human,
     };
     try {
       setSubmitting(true);

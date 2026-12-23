@@ -121,9 +121,8 @@ export type PublicOrderInput = {
   eventType?: string | null;
   inspirationPhotoUrl?: string | null;
   wantsSweets?: boolean | null;
-  /** Fluxo guiado: respostas estruturadas + desvio para conversa humana. */
+  /** Respostas estruturadas; o backend deriva a necessidade de atendimento humano. */
   answers?: PublicOrderAnswers;
-  needsHumanConversation?: boolean;
 };
 
 export type PublicOrderConfirmation = {
