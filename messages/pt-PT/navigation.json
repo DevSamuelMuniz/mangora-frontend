@@ -34,5 +34,16 @@
     "systemAdmin": "Admin do sistema",
     "scheduledOrders": "Encomendas"
   },
-  "admin": "Administração"
+  "admin": "Administração",
+  "operationTabs": {
+    "orders": "Pedidos",
+    "tables": "Mesas",
+    "salesAndCash": "Vendas e caixa",
+    "sales": "Histórico de vendas",
+    "cash": "Caixa",
+    "pos": "Abrir POS",
+    "ordersArea": "Pedidos e atendimento",
+    "kitchen": "Cozinha",
+    "newOrder": "Novo pedido"
+  }
 }

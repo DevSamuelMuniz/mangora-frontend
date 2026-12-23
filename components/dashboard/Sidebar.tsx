@@ -45,6 +45,7 @@ import { isSystemAdminEmail } from "@/lib/auth/system-admin";
 import { useSwitchCompany, useUnitGroup } from "@/features/units/hooks/useUnits";
 import { useCompanySettings } from "@/features/settings/hooks/useSettings";
 import { getSegmentPreset, isNavItemVisible, normalizeSegment, resolveModules, scheduledOrdersLabel, segmentLabel, sortByPresetOrder } from "@/lib/segments";
+import { restaurantOperationMenu, restaurantOperationArea } from "@/lib/restaurant-operation";
 import { SEGMENT_ICONS } from "@/components/segments/segmentIcons";
 
 type SidebarProps = {
@@ -60,6 +61,7 @@ type NavigationItem = {
   icon: LucideIcon;
   roles?: MembershipRole[];
   simple?: boolean;
+  area?: "orders" | "salesAndCash";
 };
 
 type NavigationGroup = { key: string; icon: LucideIcon; items: NavigationItem[] };
@@ -156,12 +158,15 @@ export default function Sidebar({
   const preset = getSegmentPreset(segment);
   const modules = resolveModules(segment, companySettings?.modules ?? session.company.modules);
   const SegmentIcon = SEGMENT_ICONS[segment];
-  const itemLabel = (key: string) => key === "scheduledOrders" ? scheduledOrdersLabel(segment, locale) : segmentLabel(preset, key, key === "pos" ? "PDV" : t(`navigation.items.${key}`));
+  const itemLabel = (key: string) => key === "salesAndCash" ? t("navigation.operationTabs.salesAndCash") : key === "scheduledOrders" ? scheduledOrdersLabel(segment, locale) : segmentLabel(preset, key, key === "pos" ? "PDV" : t(`navigation.items.${key}`));
+  const restaurantIcons = { orders: FileText, kitchen: ChefHat, salesAndCash: Banknote };
+  const restaurantOperation: NavigationItem[] = restaurantOperationMenu(modules, session.membership.role, simpleMode)
+    .map((item) => ({ ...item, icon: restaurantIcons[item.key] }));
   const visibleNavigationGroups = sortByPresetOrder(
     navigationGroups
       .map((group) => ({
         ...group,
-        items: sortByPresetOrder(
+        items: segment === "RESTAURANT" && group.key === "operation" ? restaurantOperation : sortByPresetOrder(
           group.items.filter((item) => isNavItemVisible(item.key, modules) && (!item.roles || item.roles.includes(session.membership.role)) && (!simpleMode || item.simple)),
           preset.itemOrder,
           (item) => item.key,
@@ -193,6 +198,12 @@ export default function Sidebar({
     // Casa por segmento: /configuracoes não ativa /configuracoes-fiscais
     return pathname === href || pathname.startsWith(href + "/");
   }
+
+  function itemIsActive(item: NavigationItem) {
+    return item.area ? restaurantOperationArea(pathname) === item.area : isActive(item.href);
+  }
+
+  const primaryHref = segment === "RESTAURANT" && !modules.has("pos") ? (modules.has("orders") ? "/pedidos?acao=novo" : null) : preset.primaryAction.href;
 
   return (
     <>
@@ -295,12 +306,12 @@ export default function Sidebar({
           )}
         </div>
 
-        <div className="px-3 pb-1">
-          <Link href={preset.primaryAction.href} onClick={onClose} className="flex h-11 items-center justify-center gap-2 rounded-xl bg-orange-600 px-3 text-sm font-black text-white shadow-sm transition hover:bg-orange-700">
+        {primaryHref && <div className="px-3 pb-1">
+          <Link href={primaryHref} onClick={onClose} className="flex h-11 items-center justify-center gap-2 rounded-xl bg-orange-600 px-3 text-sm font-black text-white shadow-sm transition hover:bg-orange-700">
             <SegmentIcon className="size-4" />
-            {preset.primaryAction.label}
+            {segment === "RESTAURANT" ? t("navigation.operationTabs.newOrder") : preset.primaryAction.label}
           </Link>
-        </div>
+        </div>}
 
         <nav className="flex-1 overflow-y-auto px-3 pb-4">
           <p className="mb-2 px-3 text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400">
@@ -313,14 +324,14 @@ export default function Sidebar({
             </Link>
             {simpleMode ? visibleNavigationGroups.flatMap((group) => group.items).map((item) => {
               const ItemIcon = item.icon;
-              const active = isActive(item.href);
-              return <Link key={item.href} href={item.href} onClick={onClose} className={`flex h-10 items-center gap-3 rounded-xl px-3 text-sm font-semibold transition ${active ? "bg-orange-50 text-orange-700" : "text-slate-600 hover:bg-slate-100 hover:text-slate-950"}`}>
+              const active = itemIsActive(item);
+              return <Link key={item.href} aria-current={active ? "page" : undefined} href={item.href} onClick={onClose} className={`flex h-10 items-center gap-3 rounded-xl px-3 text-sm font-semibold transition ${active ? "bg-orange-50 text-orange-700" : "text-slate-600 hover:bg-slate-100 hover:text-slate-950"}`}>
                 <ItemIcon className={`size-4.5 ${active ? "text-orange-600" : "text-slate-400"}`} />
                 {itemLabel(item.key)}
               </Link>;
             }) : visibleNavigationGroups.map((group) => {
               const GroupIcon = group.icon;
-              const active = group.items.some((item) => isActive(item.href));
+              const active = group.items.some(itemIsActive);
               const expanded = Boolean(openGroups[group.key]);
               return <div key={group.key} className="rounded-xl">
                 <button type="button" data-active={active} onClick={() => setOpenGroups((current) => ({ ...current, [group.key]: !expanded }))} aria-expanded={expanded} className="mangora-nav-group flex h-10 w-full items-center gap-3 rounded-xl px-3 text-sm font-semibold transition">
@@ -329,7 +340,7 @@ export default function Sidebar({
                   <ChevronDown className={`size-3.5 text-slate-400 transition-transform ${expanded ? "rotate-180" : ""}`} />
                 </button>
                 {expanded && <div className="mb-1 ml-5 space-y-0.5 border-l border-white/15 pl-2">
-                  {group.items.map((item) => { const ItemIcon = item.icon; const itemActive = isActive(item.href); return <Link key={item.href} href={item.href} data-active={itemActive} onClick={onClose} className="mangora-nav-child flex h-9 items-center gap-2.5 rounded-lg px-2.5 text-xs font-semibold transition"><ItemIcon className="size-3.5" />{itemLabel(item.key)}</Link>; })}
+                  {group.items.map((item) => { const ItemIcon = item.icon; const itemActive = itemIsActive(item); return <Link key={item.href} href={item.href} aria-current={itemActive ? "page" : undefined} data-active={itemActive} onClick={onClose} className="mangora-nav-child flex h-9 items-center gap-2.5 rounded-lg px-2.5 text-xs font-semibold transition"><ItemIcon className="size-3.5" />{itemLabel(item.key)}</Link>; })}
                 </div>}
               </div>;
             })}

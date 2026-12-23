@@ -8,6 +8,7 @@ import { usePathname } from "next/navigation";
 import { Bot } from "lucide-react";
 import { useT } from "@/i18n/provider";
 import Sidebar from "./Sidebar";
+import RestaurantOperationTabs from "./RestaurantOperationTabs";
 import DashboardHeader from "./DashboardHeader";
 import type { AuthSession } from "@/lib/auth/types";
 import RouteToast from "@/components/ui/RouteToast";
@@ -80,6 +81,7 @@ export default function DashboardShell({
 
         <main className="mangora-content px-4 py-5 sm:px-6 lg:px-8">
           <div className="mx-auto max-w-[1600px]">
+            <RestaurantOperationTabs session={session} />
             {children}
           </div>
         </main>

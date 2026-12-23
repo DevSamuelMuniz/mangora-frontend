@@ -16,6 +16,12 @@ describe("offline security", () => {
     await cacheWrite(path, { name: "Produto" });
     expect(await cacheRead(path)).toEqual({ name: "Produto" });
   });
+  it.each(["/orders/id/status", "/scheduled-orders/id/status"])("never queues live status transitions for %s", async path => {
+    expect(isSensitivePath(path)).toBe(true);
+    await expect(enqueueMutation("PATCH", path, '{"status":"READY"}')).rejects.toThrow();
+    expect(isSensitivePath("/orders")).toBe(false);
+    expect(isSensitivePath("/scheduled-orders")).toBe(false);
+  });
   it("keeps normal sales and orders in their existing workflow", () => {
     expect(requiresOnlineOperationAuthorization("/sales")).toBe(false);
     expect(requiresOnlineOperationAuthorization("/orders")).toBe(false);

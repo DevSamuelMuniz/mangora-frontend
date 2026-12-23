@@ -36,5 +36,16 @@
     "tables": "Mesas",
     "scheduledOrders": "Encargos"
   },
-  "admin": "Administración"
+  "admin": "Administración",
+  "operationTabs": {
+    "orders": "Pedidos",
+    "tables": "Mesas",
+    "salesAndCash": "Ventas y caja",
+    "sales": "Historial de ventas",
+    "cash": "Caja",
+    "pos": "Abrir TPV",
+    "ordersArea": "Pedidos y atención",
+    "kitchen": "Cocina",
+    "newOrder": "Nuevo pedido"
+  }
 }

@@ -19,13 +19,37 @@ import { useKitchenTicketPrinter } from "@/components/printing/KitchenTicket";
 import { FilterSelect } from "@/components/shared/FilterSelect";
 import { PageButton } from "@/components/shared/PageButton";
 import { SummaryCard } from "@/components/shared/SummaryCard";
+import { normalizeSegment, resolveModules } from "@/lib/segments";
+import RestaurantOrderKanban from "./RestaurantOrderKanban";
 
 const PAGE_SIZE = 6;
 const statuses = Object.keys(orderStatusLabels) as OrderStatus[];
 const channels = Object.keys(orderChannelLabels) as OrderChannel[];
 const paymentMethods = Object.keys(paymentMethodLabels) as PaymentMethod[];
 
-export default function OrderCatalog() {
+export default function OrderCatalog({ restaurant = false, scheduledEnabled = false, posEnabled = true, canOperate = false }: { restaurant?: boolean; scheduledEnabled?: boolean; posEnabled?: boolean; canOperate?: boolean } = {}) {
+  const { data: company } = useCompanySettings();
+  const liveSegment = company?.presetSegment ?? company?.segment;
+  const segment = liveSegment ? normalizeSegment(liveSegment) : (restaurant ? "RESTAURANT" : "MARKET");
+  const modules = company?.modules != null ? resolveModules(segment, company.modules) : null;
+  const showScheduled = modules?.has("scheduledOrders") ?? scheduledEnabled; const showPos = modules?.has("pos") ?? posEnabled;
+  const t = useT();
+  const [view, setView] = useState<"board" | "list">("board");
+  const [initialSelectedId, setInitialSelectedId] = useState<string | null>(null);
+
+  if (segment !== "RESTAURANT") return <ClassicOrderCatalog />;
+  return <div className="space-y-5">
+    <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
+      <div role="group" aria-label={t("orders.kanban.view")} className="inline-flex w-fit gap-1 rounded-xl border border-slate-200 bg-white p-1">
+        {(["board", "list"] as const).map(value => <button key={value} type="button" aria-pressed={view === value} onClick={() => { setInitialSelectedId(null); setView(value); }} className={`min-h-10 rounded-lg px-4 text-sm font-bold focus-visible:outline-2 focus-visible:outline-orange-600 ${view === value ? "bg-orange-600 text-white" : "text-slate-700 hover:bg-slate-50"}`}>{t(`orders.kanban.${value}`)}</button>)}
+      </div>
+      {canOperate && view === "board" && <Link href={showPos ? "/pdv" : "/pedidos?acao=novo"} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-orange-600 px-4 text-sm font-bold text-white"><ShoppingBag className="size-4"/>{t("orders.actions.create")}</Link>}
+    </div>
+    {view === "board" ? <RestaurantOrderKanban scheduledEnabled={showScheduled} posEnabled={showPos} canOperate={canOperate} printing={company ? { enabled: company.scheduledOrderAutoPrint ?? true, format: company.scheduledOrderPrintFormat ?? "THERMAL_80", showBalance: Boolean(company.scheduledOrderShowBalance) } : undefined} onOpenList={id => { setInitialSelectedId(id); setView("list"); }} /> : <ClassicOrderCatalog initialSelectedId={initialSelectedId} />}
+  </div>;
+}
+
+function ClassicOrderCatalog({ initialSelectedId = null }: { initialSelectedId?: string | null }) {
   const { formatCurrency, formatDateTime } = useFormatters();
   const t = useT();
   const { locale } = useI18n();
@@ -42,7 +66,7 @@ export default function OrderCatalog() {
   const [status, setStatus] = useState("all");
   const [channel, setChannel] = useState("all");
   const [page, setPage] = useState(1);
-  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [selectedId, setSelectedId] = useState<string | null>(initialSelectedId);
 
   const errorMessage = actionError || (error instanceof Error ? error.message : "");
 
