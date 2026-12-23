@@ -46,7 +46,8 @@ export function useSaveCompanySettings() {
     return useMutation<CompanySettings, Error, Record<string, unknown>>({
         mutationFn: (payload) =>
             apiRequest<CompanySettings>("/companies/current", { method: "PATCH", body: JSON.stringify(payload) }),
-        onSuccess: () => {
+        onSuccess: (company) => {
+            queryClient.setQueryData(companySettingsQueryKey, company);
             void queryClient.invalidateQueries({ queryKey: companySettingsQueryKey });
         },
     });
@@ -118,9 +119,10 @@ export type RegionalPreferences = {
 
 export const accountPreferencesQueryKey = ["account-preferences"] as const;
 
-export function useAccountPreferences() {
+export function useAccountPreferences(enabled = true) {
     return useQuery<RegionalPreferences, Error>({
         queryKey: accountPreferencesQueryKey,
+        enabled,
         queryFn: async () => {
             const session = await apiRequest<{ user: RegionalPreferences }>("/auth/me");
             return session.user;
@@ -132,7 +134,8 @@ export function useUpdatePreferences() {
     const queryClient = useQueryClient();
     return useMutation<RegionalPreferences, Error, Partial<RegionalPreferences>>({
         mutationFn: (payload) => apiRequest<RegionalPreferences>("/auth/preferences", { method: "PATCH", body: JSON.stringify(payload) }),
-        onSuccess: () => {
+        onSuccess: (preferences) => {
+            queryClient.setQueryData(accountPreferencesQueryKey, preferences);
             void queryClient.invalidateQueries({ queryKey: accountPreferencesQueryKey });
         },
     });
