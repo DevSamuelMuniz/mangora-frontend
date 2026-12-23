@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import {
   CalendarClock,
+  ChevronDown,
   Check,
   MessageCircle,
   Pencil,
@@ -40,6 +41,8 @@ import { useKitchenTicketPrinter } from "@/components/printing/KitchenTicket";
 import { useToast } from "@/components/ui/toast";
 import ScheduledOrderForm from "@/components/scheduled-orders/ScheduledOrderForm";
 import PublicOrderSettings from "@/components/public-order/PublicOrderSettings";
+import ScheduledOrderItemsSummary from "./ScheduledOrderItemsSummary";
+import ModalDialog from "@/components/ui/ModalDialog";
 import { isPublicOrderSource } from "@/lib/public-order";
 import type { KitchenPrintFormat } from "@/types/settings";
 import type {
@@ -73,6 +76,8 @@ export default function ScheduledOrdersBoard() {
   const [statusFilter, setStatusFilter] = useState<ScheduledOrderStatus | "ALL">("ALL");
   const [formOrder, setFormOrder] = useState<ScheduledOrder | null | undefined>(undefined);
   const [whatsappOrder, setWhatsappOrder] = useState<ScheduledOrder | null>(null);
+  const [cancelOrder, setCancelOrder] = useState<ScheduledOrder | null>(null);
+  const [cancelError, setCancelError] = useState("");
   const [capacityDraft, setCapacityDraft] = useState<string | null>(null);
 
   const range = useMemo(() => scheduledRange(rangeKey), [rangeKey]);
@@ -153,13 +158,29 @@ export default function ScheduledOrdersBoard() {
   }
 
   async function handleStatus(order: ScheduledOrder, status: ScheduledOrderStatus) {
-    if (status === "CANCELLED" && !window.confirm(t("scheduledOrders.cancelConfirm"))) return;
+    if (status === "CANCELLED") {
+      setCancelError("");
+      setCancelOrder(order);
+      return;
+    }
     try {
       const updated = await changeStatus.mutateAsync({ id: order.id, status });
       toast.success(t("scheduledOrders.statusChanged"));
       await maybeAutoPrint(updated);
     } catch (cause) {
       fail(cause);
+    }
+  }
+
+  async function confirmCancel() {
+    if (!cancelOrder || changeStatus.isPending) return;
+    setCancelError("");
+    try {
+      await changeStatus.mutateAsync({ id: cancelOrder.id, status: "CANCELLED" });
+      toast.success(t("scheduledOrders.statusChanged"));
+      setCancelOrder(null);
+    } catch (cause) {
+      setCancelError(cause instanceof Error ? cause.message : t("scheduledOrders.saveError"));
     }
   }
 
@@ -223,15 +244,14 @@ export default function ScheduledOrdersBoard() {
         </p>
       )}
 
-      <section
-        aria-label={t("scheduledOrders.settingsTitle")}
-        className="mt-5 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm"
-      >
+      <details className="group mt-5 rounded-2xl border border-slate-200 bg-white">
+        <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 rounded-2xl px-4 py-3 font-bold text-slate-950 focus-visible:outline-2 focus-visible:outline-orange-600 sm:px-5">
+          <span className="flex items-center gap-2"><Printer className="size-4 text-orange-600" aria-hidden />{t("scheduledOrders.settingsTitle")}</span>
+          <ChevronDown className="size-4 shrink-0 transition-transform group-open:rotate-180" aria-hidden />
+        </summary>
+        <div className="border-t border-slate-200 p-4 sm:p-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h2 className="flex items-center gap-2 text-sm font-black text-slate-950">
-              <Printer className="size-4 text-orange-600" /> {t("scheduledOrders.settingsTitle")}
-            </h2>
             <p className="mt-1 max-w-xl text-xs text-slate-500">{t("scheduledOrders.settingsBody")}</p>
           </div>
           <button
@@ -312,7 +332,8 @@ export default function ScheduledOrdersBoard() {
             </span>
           </label>
         </div>
-      </section>
+        </div>
+      </details>
 
       <PublicOrderSettings />
 
@@ -417,21 +438,23 @@ export default function ScheduledOrdersBoard() {
                     {t("scheduledOrders.capacityWarning")}
                   </p>
                 )}
-                <div className="mt-3 grid gap-3 lg:grid-cols-2">
+                <div className={day.orders.length === 1 ? "mt-3 max-w-3xl" : "mt-3 grid gap-4 lg:grid-cols-2"}>
                   {day.orders.map((order) => {
                     const next = nextScheduledOrderStatus(order.status);
                     const balance = scheduledBalance(order.total, order.depositPaid);
+                    const publicPending = isPublicOrderSource(order) && order.status === "QUOTE";
+                    const checklist = Array.isArray(order.checklist) ? order.checklist : [];
                     return (
                       <article
                         key={order.id}
-                        className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm"
+                        className={`min-w-0 rounded-2xl border bg-white p-4 sm:p-5 ${publicPending ? "border-amber-300" : "border-slate-200"}`}
                       >
                         <div className="flex flex-wrap items-start justify-between gap-3">
                           <div>
-                            <p className="text-3xl font-black leading-none text-slate-950">
+                            <p className="text-2xl font-black leading-none tabular-nums text-slate-950 sm:text-3xl">
                               {formatTime(order.scheduledFor)}
                             </p>
-                            <p className="mt-1 text-sm font-bold text-slate-700">
+                            <p className="mt-2 break-words text-base font-extrabold text-slate-950">
                               {order.customerName}
                               {order.customerPhone ? (
                                 <span className="font-semibold text-slate-400"> · {order.customerPhone}</span>
@@ -442,7 +465,7 @@ export default function ScheduledOrdersBoard() {
                               {t(
                                 order.fulfillment === "DELIVERY"
                                   ? "scheduledOrders.delivery"
-                                  : "scheduledOrders.pickup",
+                                  : order.fulfillment === "ON_SITE" ? "publicOrder.details.onSite" : "scheduledOrders.pickup",
                               )}
                               {employeeName(order.assigneeId)
                                 ? ` · ${employeeName(order.assigneeId)}`
@@ -454,7 +477,7 @@ export default function ScheduledOrdersBoard() {
                           </div>
                           <span className="flex flex-wrap justify-end gap-1.5">
                             {isPublicOrderSource(order) && (
-                              <span className="rounded-full bg-orange-600 px-3 py-1 text-xs font-black text-white">
+                              <span className="rounded-full border border-slate-200 bg-slate-50 px-3 py-1 text-xs font-bold text-slate-700">
                                 {t("scheduledOrders.publicOrigin")}
                               </span>
                             )}
@@ -463,96 +486,32 @@ export default function ScheduledOrdersBoard() {
                                 {t("scheduledOrders.needsHuman")}
                               </span>
                             )}
-                            <span className={`rounded-full px-3 py-1 text-xs font-black ${statusStyles[order.status]}`}>
-                              {t(`scheduledOrders.status.${order.status}`)}
+                            <span className={`rounded-full px-3 py-1 text-xs font-extrabold ${publicPending ? "bg-amber-100 text-amber-900" : statusStyles[order.status]}`}>
+                              {t(publicPending ? "scheduledOrders.publicPending" : `scheduledOrders.status.${order.status}`)}
                             </span>
                           </span>
                         </div>
 
-                        <ul className="mt-3 space-y-1 text-sm font-semibold text-slate-800">
-                          {(Array.isArray(order.items) ? order.items : []).map((item) => (
-                            <li key={item.id}>
-                              {item.quantity}× {item.description}
-                              {item.variation ? <span className="text-slate-500"> ({item.variation})</span> : null}
-                              {item.notes ? <span className="block pl-4 text-xs font-bold text-amber-700">{item.notes}</span> : null}
-                            </li>
-                          ))}
-                        </ul>
+                        <ScheduledOrderItemsSummary items={order.items} />
                         {order.notes && (
-                          <p className="mt-2 rounded-xl bg-amber-50 px-3 py-2 text-xs font-bold text-amber-900">
-                            {order.notes}
-                          </p>
+                          <div className="mt-3 rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm leading-5 text-amber-900">
+                            <p className="mb-1 font-extrabold">{t("scheduledOrders.notes")}</p>
+                            <p className="whitespace-pre-wrap break-words">{order.notes}</p>
+                          </div>
                         )}
 
-                        <div className="mt-3 flex flex-wrap gap-2 text-xs font-black">
-                          <span className="rounded-full bg-slate-100 px-3 py-1.5 text-slate-700">
-                            {t("scheduledOrders.totalLabel", { value: formatCurrency(order.total) })}
-                          </span>
-                          <span className="rounded-full bg-sky-50 px-3 py-1.5 text-sky-800">
-                            {t("scheduledOrders.depositLabel", { value: formatCurrency(order.depositPaid) })}
-                          </span>
-                          <span className="rounded-full bg-emerald-50 px-3 py-1.5 text-emerald-800">
-                            {t("scheduledOrders.balanceLabel", { value: formatCurrency(balance) })}
-                          </span>
-                        </div>
-
-                        <div className="mt-4 border-t border-slate-100 pt-3">
-                          <h3 className="text-xs font-black uppercase tracking-wide text-slate-500">
-                            {t("scheduledOrders.checklist")}
-                          </h3>
-                          {(Array.isArray(order.checklist) ? order.checklist : []).length === 0 ? (
-                            <p className="mt-1 text-xs font-semibold text-slate-400">
-                              {t("scheduledOrders.checklistEmpty")}
-                            </p>
-                          ) : (
-                            <ul className="mt-2 space-y-2">
-                              {(Array.isArray(order.checklist) ? order.checklist : []).map((item, index) => (
-                                <li key={item.id} className="flex flex-wrap items-center gap-2">
-                                  <label className="flex flex-1 items-center gap-2 text-sm font-semibold text-slate-800">
-                                    <input
-                                      type="checkbox"
-                                      checked={item.done}
-                                      disabled={busy}
-                                      onChange={(event) =>
-                                        void handleChecklist(order, index, { done: event.target.checked })
-                                      }
-                                      className="size-4 accent-emerald-600"
-                                    />
-                                    <span className={item.done ? "text-slate-400 line-through" : ""}>
-                                      {item.label}
-                                    </span>
-                                  </label>
-                                  <select
-                                    aria-label={t("scheduledOrders.assignee")}
-                                    className="h-8 rounded-lg border border-slate-200 px-2 text-xs font-bold text-slate-600"
-                                    value={item.assigneeId ?? ""}
-                                    disabled={busy}
-                                    onChange={(event) =>
-                                      void handleChecklist(order, index, {
-                                        assigneeId: event.target.value || null,
-                                      })
-                                    }
-                                  >
-                                    <option value="">{t("scheduledOrders.noAssignee")}</option>
-                                    {(employees ?? [])
-                                      .filter((employee) => employee.active)
-                                      .map((employee) => (
-                                        <option key={employee.id} value={employee.id}>
-                                          {employee.name}
-                                        </option>
-                                      ))}
-                                  </select>
-                                </li>
-                              ))}
-                            </ul>
-                          )}
-                          <ChecklistAdder
-                            placeholder={t("scheduledOrders.checklistAdd")}
-                            buttonLabel={t("scheduledOrders.checklistAddButton")}
-                            disabled={busy}
-                            onAdd={(label) => void handleAddChecklist(order, label)}
-                          />
-                        </div>
+                        <dl className="mt-3 grid grid-cols-1 gap-2 min-[420px]:grid-cols-3">
+                          {[
+                            [t("scheduledOrders.total"), formatCurrency(order.total), "text-slate-950"],
+                            [t("scheduledOrders.deposit"), formatCurrency(order.depositPaid), "text-sky-800"],
+                            [t("scheduledOrders.balance"), formatCurrency(balance), "text-emerald-800"],
+                          ].map(([label, value, tone]) => (
+                            <div key={label} className="min-w-0 rounded-xl border border-slate-200 bg-white p-3">
+                              <dt className="text-xs font-bold text-slate-600">{label}</dt>
+                              <dd className={`mt-1 break-words text-base font-black tabular-nums ${tone}`}>{value}</dd>
+                            </div>
+                          ))}
+                        </dl>
 
                         <div className="mt-4 flex flex-wrap gap-2">
                           {isPublicOrderSource(order) && order.status === "QUOTE" && (
@@ -612,7 +571,7 @@ export default function ScheduledOrdersBoard() {
                               <MessageCircle className="size-4" /> {t("scheduledOrders.whatsapp")}
                             </button>
                           )}
-                          {order.status !== "CANCELLED" && order.status !== "DELIVERED" && (
+                          {!publicPending && order.status !== "CANCELLED" && order.status !== "DELIVERED" && (
                             <button
                               type="button"
                               disabled={busy}
@@ -623,6 +582,67 @@ export default function ScheduledOrdersBoard() {
                             </button>
                           )}
                         </div>
+                        <details open={!publicPending} className="group mt-4 rounded-xl border border-slate-200 bg-white">
+                          <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 rounded-xl px-3 py-2 text-sm font-bold text-slate-700 focus-visible:outline-2 focus-visible:outline-orange-600">
+                            <span>{t("scheduledOrders.checklist")} <span className="ml-1 tabular-nums text-slate-500">{checklist.filter((item) => item.done).length}/{checklist.length}</span></span>
+                            <ChevronDown className="size-4 transition-transform group-open:rotate-180" aria-hidden />
+                          </summary>
+                          <div className="border-t border-slate-200 p-3">
+                          {checklist.length === 0 ? (
+                            <p className="mt-1 text-xs font-semibold text-slate-400">
+                              {t("scheduledOrders.checklistEmpty")}
+                            </p>
+                          ) : (
+                            <ul className="mt-2 space-y-2">
+                              {checklist.map((item, index) => (
+                                <li key={item.id} className="flex min-w-0 flex-wrap items-center gap-2">
+                                  <label className="flex flex-1 items-center gap-2 text-sm font-semibold text-slate-800">
+                                    <input
+                                      type="checkbox"
+                                      checked={item.done}
+                                      disabled={busy}
+                                      onChange={(event) =>
+                                        void handleChecklist(order, index, { done: event.target.checked })
+                                      }
+                                      className="size-4 accent-emerald-600"
+                                    />
+                                    <span className={item.done ? "text-slate-400 line-through" : ""}>
+                                      {item.label}
+                                    </span>
+                                  </label>
+                                  <select
+                                    aria-label={t("scheduledOrders.assignee")}
+                                    className="min-h-10 max-w-full rounded-lg border border-slate-200 px-2 text-xs font-bold text-slate-700"
+                                    value={item.assigneeId ?? ""}
+                                    disabled={busy}
+                                    onChange={(event) =>
+                                      void handleChecklist(order, index, {
+                                        assigneeId: event.target.value || null,
+                                      })
+                                    }
+                                  >
+                                    <option value="">{t("scheduledOrders.noAssignee")}</option>
+                                    {(employees ?? [])
+                                      .filter((employee) => employee.active)
+                                      .map((employee) => (
+                                        <option key={employee.id} value={employee.id}>
+                                          {employee.name}
+                                        </option>
+                                      ))}
+                                  </select>
+                                </li>
+                              ))}
+                            </ul>
+                          )}
+                          <ChecklistAdder
+                            placeholder={t("scheduledOrders.checklistAdd")}
+                            buttonLabel={t("scheduledOrders.checklistAddButton")}
+                            disabled={busy}
+                            onAdd={(label) => void handleAddChecklist(order, label)}
+                          />
+                          </div>
+                        </details>
+
                       </article>
                     );
                   })}
@@ -633,6 +653,17 @@ export default function ScheduledOrdersBoard() {
         </div>
       )}
 
+      {cancelOrder && (
+        <ModalDialog title={t(isPublicOrderSource(cancelOrder) && cancelOrder.status === "QUOTE" ? "scheduledOrders.refusePublic" : "scheduledOrders.cancel")} busy={changeStatus.isPending} onClose={() => setCancelOrder(null)}>
+          <p className="text-sm font-bold text-slate-950">#{cancelOrder.code} · {cancelOrder.customerName}</p>
+          <p className="text-sm leading-6 text-slate-700">{t("scheduledOrders.cancelConfirm")}</p>
+          {cancelError && <p role="alert" className="rounded-xl bg-red-50 p-3 text-sm text-red-700">{cancelError}</p>}
+          <div className="flex flex-wrap justify-end gap-2">
+            <button type="button" disabled={changeStatus.isPending} onClick={() => setCancelOrder(null)} className="min-h-11 cursor-pointer rounded-xl border border-slate-200 px-4 text-sm font-bold text-slate-700 focus-visible:outline-2 focus-visible:outline-orange-600">{t("scheduledOrders.close")}</button>
+            <button type="button" disabled={changeStatus.isPending} aria-busy={changeStatus.isPending} onClick={() => void confirmCancel()} className="min-h-11 cursor-pointer rounded-xl bg-red-700 px-4 text-sm font-bold text-white hover:bg-red-800 focus-visible:outline-2 focus-visible:outline-red-600 disabled:opacity-50">{t(isPublicOrderSource(cancelOrder) && cancelOrder.status === "QUOTE" ? "scheduledOrders.refusePublic" : "scheduledOrders.cancel")}</button>
+          </div>
+        </ModalDialog>
+      )}
       {whatsappOrder && (
         <WhatsappModal
           order={whatsappOrder}

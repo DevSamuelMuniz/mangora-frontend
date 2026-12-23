@@ -8,6 +8,9 @@
     "capacityChip": "Até {capacity} pedidos por dia"
   },
   "steps": {
+    "nextDetails": "Escolher entrega ou detalhes",
+    "nextData": "Informar meus dados",
+    "nextReview": "Revisar pedido",
     "choose": "Escolha",
     "details": "Detalhes",
     "yourData": "Seus dados",
@@ -88,6 +91,10 @@
     "talkToAttendant": "Falar com atendente"
   },
   "catalog": {
+    "clearSearch": "Limpar busca",
+    "noResults": "Nenhum item encontrado",
+    "clearFilters": "Ver todos os itens",
+    "customize": "Personalizar",
     "search": "Buscar",
     "all": "Tudo",
     "emptyTitle": "Catálogo em preparação",
@@ -103,6 +110,7 @@
     "decrease": "Diminuir"
   },
   "cart": {
+    "backToOrder": "Voltar ao pedido",
     "title": "Seu pedido",
     "empty": "Nada por aqui ainda. Escolha um item para começar.",
     "total": "Total estimado",
@@ -221,8 +229,17 @@
     }
   },
   "owner": {
+    "configure": "Configurar link",
+    "sharingTitle": "Endereço e disponibilidade",
+    "behaviorTitle": "Configurações do pedido",
+    "availability": "Aceitar pedidos pelo link",
+    "copyError": "Não foi possível copiar. Selecione o texto e copie manualmente.",
+    "invalidNumbers": "Confira o sinal, a capacidade e os valores informados.",
+    "unsaved": "Alterações não salvas",
+    "upToDate": "Configurações salvas",
+    "discard": "Descartar alterações",
     "title": "Link público de pedido",
-    "subtitle": "Um link só da sua loja para o cliente montar o pedido sem login — ideal para a saudação automática do WhatsApp Business. Catálogo, opções e adicionais são os seus, editáveis aqui e nos produtos/serviços.",
+    "subtitle": "Compartilhe o link para receber pedidos sem login. Personalize os detalhes da loja.",
     "enabled": "Link ligado",
     "disabled": "Link desligado",
     "slug": "Endereço do link",

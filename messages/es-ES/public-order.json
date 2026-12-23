@@ -8,6 +8,9 @@
     "capacityChip": "Hasta {capacity} pedidos por día"
   },
   "steps": {
+    "nextDetails": "Elegir entrega o detalles",
+    "nextData": "Introducir mis datos",
+    "nextReview": "Revisar pedido",
     "choose": "Elige",
     "details": "Detalles",
     "yourData": "Tus datos",
@@ -88,6 +91,10 @@
     "talkToAttendant": "Hablar con un asistente"
   },
   "catalog": {
+    "clearSearch": "Borrar búsqueda",
+    "noResults": "No se encontraron artículos",
+    "clearFilters": "Ver todos los artículos",
+    "customize": "Personalizar",
     "search": "Buscar",
     "all": "Todo",
     "emptyTitle": "Catálogo en preparación",
@@ -103,6 +110,7 @@
     "decrease": "Disminuir"
   },
   "cart": {
+    "backToOrder": "Volver al pedido",
     "title": "Tu pedido",
     "empty": "Nada por aquí todavía. Elige un artículo para empezar.",
     "total": "Total estimado",
@@ -221,8 +229,17 @@
     }
   },
   "owner": {
+    "configure": "Configurar enlace",
+    "sharingTitle": "Dirección y disponibilidad",
+    "behaviorTitle": "Configuración de pedidos",
+    "availability": "Aceptar pedidos por enlace",
+    "copyError": "No se pudo copiar. Selecciona y copia el texto manualmente.",
+    "invalidNumbers": "Revisa la señal, la capacidad y los importes indicados.",
+    "unsaved": "Cambios sin guardar",
+    "upToDate": "Configuración guardada",
+    "discard": "Descartar cambios",
     "title": "Enlace público de pedido",
-    "subtitle": "El enlace de tu tienda para que el cliente arme el pedido sin iniciar sesión — ideal para el saludo automático de WhatsApp Business.",
+    "subtitle": "Comparte el enlace para recibir pedidos sin iniciar sesión. Personaliza los detalles de la tienda.",
     "enabled": "Enlace activo",
     "disabled": "Enlace desactivado",
     "slug": "Dirección del enlace",

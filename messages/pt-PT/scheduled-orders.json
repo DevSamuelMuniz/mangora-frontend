@@ -1,4 +1,8 @@
 {
+  "orderedItems": "Artigos do pedido",
+  "itemCount": "{count} un.",
+  "noItemsProvided": "Nenhum artigo detalhado. Consulte as observações do cliente.",
+  "publicPending": "A aguardar aprovação",
   "subtitle": "Agenda por dia com sinal, restante, checklist e talão — para não esquecer nenhuma entrega.",
   "new": "Nova encomenda",
   "edit": "Editar encomenda",

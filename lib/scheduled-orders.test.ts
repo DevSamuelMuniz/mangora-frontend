@@ -1,3 +1,4 @@
+import { scheduledDayKey } from "@/lib/scheduled-orders";
 import { describe, expect, it } from "vitest";
 
 import {
@@ -111,4 +112,9 @@ describe("WhatsApp manual (wa.me)", () => {
     expect(whatsappTemplate("balance", data)).toContain("restante de R$ 120,00");
     expect(whatsappTemplate("ready", data)).toContain("pronta para retirada");
   });
+});
+
+it("preserva o dia de calendário recebido na agenda sem deslocá-lo pelo fuso", () => {
+  expect(scheduledDayKey("2026-12-22")).toBe("2026-12-22");
+  expect(scheduledDayKey("2026-02-30")).toBe("");
 });

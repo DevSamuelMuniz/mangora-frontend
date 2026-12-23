@@ -8,6 +8,9 @@
     "capacityChip": "Até {capacity} encomendas por dia"
   },
   "steps": {
+    "nextDetails": "Escolher entrega ou detalhes",
+    "nextData": "Preencher os meus dados",
+    "nextReview": "Rever pedido",
     "choose": "Escolha",
     "details": "Detalhes",
     "yourData": "Os seus dados",
@@ -88,6 +91,10 @@
     "talkToAttendant": "Falar com atendente"
   },
   "catalog": {
+    "clearSearch": "Limpar pesquisa",
+    "noResults": "Nenhum artigo encontrado",
+    "clearFilters": "Ver todos os artigos",
+    "customize": "Personalizar",
     "search": "Pesquisar",
     "all": "Tudo",
     "emptyTitle": "Catálogo em preparação",
@@ -103,6 +110,7 @@
     "decrease": "Diminuir"
   },
   "cart": {
+    "backToOrder": "Voltar ao pedido",
     "title": "A sua encomenda",
     "empty": "Nada por aqui ainda. Escolha um item para começar.",
     "total": "Total estimado",
@@ -221,8 +229,17 @@
     }
   },
   "owner": {
+    "configure": "Configurar ligação",
+    "sharingTitle": "Endereço e disponibilidade",
+    "behaviorTitle": "Configurações do pedido",
+    "availability": "Aceitar pedidos pela ligação",
+    "copyError": "Não foi possível copiar. Selecione o texto e copie manualmente.",
+    "invalidNumbers": "Verifique o sinal, a capacidade e os valores indicados.",
+    "unsaved": "Alterações não guardadas",
+    "upToDate": "Configurações guardadas",
+    "discard": "Descartar alterações",
     "title": "Ligação pública de encomenda",
-    "subtitle": "Uma ligação da sua loja para o cliente montar a encomenda sem iniciar sessão — ideal para a saudação automática do WhatsApp Business.",
+    "subtitle": "Partilhe a ligação para receber pedidos sem iniciar sessão. Personalize os detalhes da loja.",
     "enabled": "Ligação ativa",
     "disabled": "Ligação desativada",
     "slug": "Endereço da ligação",

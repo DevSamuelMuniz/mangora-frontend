@@ -18,6 +18,7 @@ import {
   whatsappGreetingText,
   type PublicCartLine,
 } from "@/lib/public-order";
+import { isSensitivePath } from "@/lib/offline/security-policy";
 import type { PublicOrderItem } from "@/types/public-order";
 
 // Exemplo genérico de teste (catálogo real é sempre o da loja, editável).
@@ -188,5 +189,17 @@ describe("normalização das respostas da API", () => {
     expect(isPublicOrderSource({ source: "PUBLIC_LINK" })).toBe(true);
     expect(isPublicOrderSource({ origin: "MANUAL" })).toBe(false);
     expect(isPublicOrderSource({})).toBe(false);
+  });
+});
+
+describe("segurança e identidade das linhas do pedido público", () => {
+  it("não agrupa observações diferentes", () => {
+    expect(cartLineKey("p", [], "sem cebola")).not.toBe(cartLineKey("p", [], "com cebola"));
+    expect(cartLineKey("p", [], "  ")).toBe(cartLineKey("p", []));
+  });
+  it("não permite guardar pedidos públicos e rastreamento em cache ou fila offline", () => {
+    expect(isSensitivePath("/public/stores/pizzaria-demo-teste/orders")).toBe(true);
+    expect(isSensitivePath("/public/orders/MNG-123")).toBe(true);
+    expect(isSensitivePath("/public/stores/pizzaria-demo-teste")).toBe(false);
   });
 });

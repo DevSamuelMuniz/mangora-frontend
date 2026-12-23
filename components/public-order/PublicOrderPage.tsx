@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   ArrowLeft,
   ArrowRight,
@@ -26,6 +26,7 @@ import {
 } from "lucide-react";
 
 import BrandLogo from "@/components/brand/BrandLogo";
+import ModalDialog from "@/components/ui/ModalDialog";
 import { useFormatters, useT } from "@/i18n/provider";
 import { apiRequest } from "@/lib/api/client";
 import {
@@ -42,6 +43,7 @@ import {
   type PublicCartLine,
 } from "@/lib/public-order";
 import type {
+  PublicOrderAddon,
   PublicOrderAnswers,
   PublicOrderConfirmation,
   PublicOrderFulfillment,
@@ -82,6 +84,7 @@ export default function PublicOrderPage({ data }: { data: PublicStorePageData })
   const [search, setSearch] = useState("");
   const [category, setCategory] = useState<string | null>(null);
   const [sheetItem, setSheetItem] = useState<PublicOrderItem | null>(null);
+  const [cartOpen, setCartOpen] = useState(false);
 
   const [scheduledFor, setScheduledFor] = useState("");
   const [guests, setGuests] = useState("");
@@ -98,6 +101,21 @@ export default function PublicOrderPage({ data }: { data: PublicStorePageData })
   const [submitting, setSubmitting] = useState(false);
   const [confirmation, setConfirmation] = useState<PublicOrderConfirmation | null>(null);
   const topRef = useRef<HTMLDivElement>(null);
+  const searchRef = useRef<HTMLInputElement>(null);
+  const errorRef = useRef<HTMLParagraphElement>(null);
+  const submitLock = useRef(false);
+
+  useEffect(() => {
+    if (!error) return;
+    const fields: Record<string, string> = {
+      [t("publicOrder.review.errorName")]: "customerName",
+      [t("publicOrder.review.errorPhone")]: "customerPhone",
+      [t("publicOrder.review.errorAddress")]: "address",
+      [t("publicOrder.review.errorWhen")]: document.getElementById("scheduledFor") ? "scheduledFor" : "scheduledFor2",
+    };
+    const field = document.getElementById(fields[error] ?? "");
+    (field ?? errorRef.current)?.focus();
+  }, [error, t]);
 
   const human = needsHumanConversation(kind, eventType);
   const depositPercent = config.depositPercent ?? 0;
@@ -129,8 +147,8 @@ export default function PublicOrderPage({ data }: { data: PublicStorePageData })
         (item) =>
           !search.trim() ||
           `${item.name} ${item.description ?? ""}`
-            .toLocaleLowerCase("pt-BR")
-            .includes(search.trim().toLocaleLowerCase("pt-BR")),
+            .normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLocaleLowerCase()
+            .includes(search.trim().normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLocaleLowerCase()),
       ),
     }))
     .filter((group) => group.items.length > 0);
@@ -154,7 +172,7 @@ export default function PublicOrderPage({ data }: { data: PublicStorePageData })
     guestsCount: guests ? Number(guests) : null,
     linesLabel: lines.map(
       (line) =>
-        `${line.quantity}× ${line.item.name}${line.options.length ? ` (${line.options.map((option) => option.label).join(", ")})` : ""}`,
+        `${line.quantity}× ${line.item.name}${line.options.length ? ` (${line.options.map((option) => option.label).join(", ")})` : ""}${line.notes ? ` — ${line.notes}` : ""}`,
     ),
     addonsLabel: selectedAddons.map(
       (entry) => `${entry.quantity}× ${entry.addon.label}`,
@@ -170,10 +188,11 @@ export default function PublicOrderPage({ data }: { data: PublicStorePageData })
   const whatsappFallbackUrl = publicOrderWhatsappUrl(store.whatsapp, summaryData);
 
   function scrollTop() {
-    topRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+    topRef.current?.scrollIntoView({ block: "start" });
   }
 
   function goTo(nextStep: number, nextDetail = 0) {
+    if (submitLock.current) return;
     setError("");
     setStep(nextStep);
     setDetailIndex(nextDetail);
@@ -220,6 +239,7 @@ export default function PublicOrderPage({ data }: { data: PublicStorePageData })
   }
 
   function back() {
+    if (submitLock.current) return;
     setError("");
     if (step === 1 && detailIndex > 0) {
       setDetailIndex(detailIndex - 1);
@@ -244,6 +264,7 @@ export default function PublicOrderPage({ data }: { data: PublicStorePageData })
   }
 
   function changeLineQty(key: string, delta: number) {
+    if (submitLock.current) return;
     setLines((current) =>
       current
         .map((line) =>
@@ -254,11 +275,12 @@ export default function PublicOrderPage({ data }: { data: PublicStorePageData })
   }
 
   async function submit() {
+    if (submitLock.current) return;
     for (const current of [0, 1, 2]) {
       const problem = validateStep(current);
       if (problem) {
-        setError(problem);
         goTo(current);
+        setError(problem);
         return;
       }
     }
@@ -291,9 +313,9 @@ export default function PublicOrderPage({ data }: { data: PublicStorePageData })
       inspirationPhotoUrl: answers.inspirationPhotoUrl?.trim() || null,
       wantsSweets: answers.wantsSweets ?? null,
       answers: { ...answers, eventType, guestsCount },
-      needsHumanConversation: human,
     };
     try {
+      submitLock.current = true;
       setSubmitting(true);
       setError("");
       const result = await apiRequest<PublicOrderConfirmation>(
@@ -305,6 +327,7 @@ export default function PublicOrderPage({ data }: { data: PublicStorePageData })
     } catch {
       setError(t("publicOrder.review.errorSubmit"));
     } finally {
+      submitLock.current = false;
       setSubmitting(false);
     }
   }
@@ -410,7 +433,7 @@ export default function PublicOrderPage({ data }: { data: PublicStorePageData })
       <div ref={topRef} />
       {/* Hero: nome da loja é o gancho; logo Mangora uma vez, pequena. */}
       <header className="bg-[#193511] text-[#FBF2E4]">
-        <div className="mx-auto max-w-3xl px-4 pb-8 pt-5 sm:px-6">
+        <div className="mx-auto max-w-6xl px-4 pb-5 pt-4 sm:px-6 lg:px-8">
           <div className="flex items-center justify-between gap-3">
             <span className="rounded-full bg-white/10 px-3 py-1 text-[11px] font-extrabold uppercase tracking-wider text-[#F89E09]">
               {t(`publicOrder.segment.${kind}`)}
@@ -419,24 +442,24 @@ export default function PublicOrderPage({ data }: { data: PublicStorePageData })
               <BrandLogo className="h-6" priority />
             </span>
           </div>
-          <div className="mt-6 flex items-start gap-4">
+          <div className="mt-3 flex items-center gap-3 sm:mt-4">
             {store.logoUrl ? (
               // eslint-disable-next-line @next/next/no-img-element
               <img
                 src={store.logoUrl}
                 alt={store.name}
-                className="size-16 shrink-0 rounded-3xl object-cover ring-2 ring-[#F89E09]/60"
+                className="size-12 shrink-0 rounded-2xl object-cover ring-1 ring-[#F89E09]/60 sm:size-14"
               />
             ) : (
               <span
                 aria-hidden
-                className={`flex size-16 shrink-0 items-center justify-center rounded-3xl bg-[#F89E09] text-2xl font-extrabold text-[#193511] ${displayFont}`}
+                className={`flex size-12 shrink-0 items-center justify-center rounded-2xl bg-[#F89E09] text-xl sm:size-14 font-extrabold text-[#193511] ${displayFont}`}
               >
                 {store.name.trim().charAt(0).toUpperCase()}
               </span>
             )}
             <div className="min-w-0">
-              <h1 className={`text-3xl font-extrabold leading-tight sm:text-4xl ${displayFont}`}>
+              <h1 className={`text-2xl font-extrabold leading-tight break-words sm:text-3xl ${displayFont}`}>
                 {store.name}
               </h1>
               <p className="mt-1 text-sm font-bold uppercase tracking-wider text-[#F89E09]">
@@ -444,12 +467,12 @@ export default function PublicOrderPage({ data }: { data: PublicStorePageData })
               </p>
             </div>
           </div>
-          {config.welcomeMessage && (
-            <p className="mt-4 max-w-xl text-base leading-7 text-[#FBF2E4]/85">
+          {step === 0 && config.welcomeMessage && (
+            <p className="mt-3 max-w-xl text-sm leading-6 text-[#FBF2E4]/85">
               {config.welcomeMessage}
             </p>
           )}
-          <ul className="mt-5 flex flex-wrap gap-2 text-xs font-extrabold">
+          <ul className="mt-3 flex flex-wrap gap-1.5 text-[11px] font-bold sm:text-xs">
             {depositPercent > 0 && (
               <li className="rounded-full bg-[#F89E09] px-3 py-1.5 text-[#193511]">
                 {t("publicOrder.hero.depositChip", { percent: depositPercent })}
@@ -473,16 +496,16 @@ export default function PublicOrderPage({ data }: { data: PublicStorePageData })
 
       {/* Progresso do fluxo guiado */}
       <div className="sticky top-0 z-20 border-b border-[#193511]/10 bg-[#FBF2E4]/95 backdrop-blur">
-        <div className="mx-auto max-w-3xl px-4 py-3 sm:px-6">
-          <ol className="flex items-center gap-1" aria-label={t("publicOrder.steps.progress", { current: step + 1, total: 4 })}>
+        <div className="mx-auto max-w-6xl px-3 py-2 sm:px-6 lg:px-8">
+          <ol className="grid grid-cols-4 gap-1.5" aria-label={t("publicOrder.steps.progress", { current: step + 1, total: 4 })}>
             {stepLabels.map((label, index) => (
-              <li key={label} className="flex flex-1 items-center gap-1">
+              <li key={label} className="min-w-0">
                 <button
                   type="button"
-                  disabled={index > step}
+                  disabled={submitting || index > step}
                   onClick={() => index < step && goTo(index)}
                   aria-current={index === step ? "step" : undefined}
-                  className={`flex items-center gap-1.5 rounded-full px-2 py-1 text-[11px] font-extrabold sm:text-xs ${
+                  className={`flex min-h-11 w-full flex-col items-center justify-center gap-1 rounded-xl px-1.5 py-1 text-[10px] font-bold leading-tight focus-visible:outline-2 focus-visible:outline-[#F89E09] enabled:cursor-pointer disabled:cursor-default sm:flex-row sm:gap-2 sm:text-sm ${
                     index === step
                       ? "bg-[#193511] text-[#FBF2E4]"
                       : index < step
@@ -497,9 +520,8 @@ export default function PublicOrderPage({ data }: { data: PublicStorePageData })
                   >
                     {index < step ? <Check className="size-3" /> : index + 1}
                   </span>
-                  <span className="hidden sm:inline">{label}</span>
+                  <span className="text-center break-words">{label}</span>
                 </button>
-                {index < 3 && <span aria-hidden className="h-px flex-1 bg-[#193511]/15" />}
               </li>
             ))}
           </ol>
@@ -509,13 +531,15 @@ export default function PublicOrderPage({ data }: { data: PublicStorePageData })
         </div>
       </div>
 
-      <main className="mx-auto max-w-3xl px-4 pb-36 pt-6 sm:px-6">
+      <main className="mx-auto max-w-6xl px-4 pb-44 pt-5 sm:px-6 sm:pb-28 lg:px-8">
         {error && (
-          <p role="alert" className="mb-4 rounded-2xl bg-red-50 px-4 py-3 text-sm font-bold text-red-800">
+          <p ref={errorRef} id="public-order-error" role="alert" tabIndex={-1} className="mb-4 scroll-mt-28 rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-bold text-red-800 focus:outline-none">
             {error}
           </p>
         )}
 
+        <div className={step === 0 ? "grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_19rem]" : "mx-auto max-w-2xl"}>
+        <div className="min-w-0">
         {step === 0 && (
           <>
             {isConfectionery && (
@@ -588,16 +612,19 @@ export default function PublicOrderPage({ data }: { data: PublicStorePageData })
                 </div>
               ) : (
                 <>
-                  <label className="relative mt-4 block">
-                    <span className="sr-only">{t("publicOrder.catalog.search")}</span>
-                    <Search className="absolute left-4 top-1/2 size-5 -translate-y-1/2 text-[#161916]/35" />
+                  <div className="relative mt-4">
+                    <label htmlFor="public-catalog-search" className="sr-only">{t("publicOrder.catalog.search")}</label>
+                    <Search aria-hidden className="pointer-events-none absolute left-4 top-1/2 size-5 -translate-y-1/2 text-[#161916]/55" />
                     <input
+                      id="public-catalog-search"
+                      ref={searchRef}
                       value={search}
                       onChange={(event) => setSearch(event.target.value)}
                       placeholder={t("publicOrder.catalog.search")}
-                      className={`${inputClass} pl-11`}
+                      className={`${inputClass} pl-11 pr-14`}
                     />
-                  </label>
+                    {search && <button type="button" aria-label={t("publicOrder.catalog.clearSearch")} onClick={() => { setSearch(""); searchRef.current?.focus(); }} className="absolute right-1 top-1 grid size-10 cursor-pointer place-items-center rounded-xl text-[#193511] hover:bg-[#FBF2E4] focus-visible:outline-2 focus-visible:outline-[#F89E09]"><X size={18} /></button>}
+                  </div>
                   {categories.length > 1 && (
                     <div className="mt-3 flex gap-2 overflow-x-auto pb-1" role="group" aria-label={t(`publicOrder.vocab.${kind}.catalog`)}>
                       {[null, ...categories.map((group) => group.category)].map((value) => (
@@ -617,9 +644,15 @@ export default function PublicOrderPage({ data }: { data: PublicStorePageData })
                       ))}
                     </div>
                   )}
+                  {visibleGroups.length === 0 && (
+                    <div role="status" className="mt-5 rounded-2xl border border-[#193511]/12 bg-white p-5 text-center">
+                      <p className="font-bold text-[#193511]">{t("publicOrder.catalog.noResults")}</p>
+                      <button type="button" onClick={() => { setSearch(""); setCategory(null); searchRef.current?.focus(); }} className="mt-2 min-h-11 cursor-pointer rounded-xl px-4 font-bold text-[#193511] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-[#F89E09]">{t("publicOrder.catalog.clearFilters")}</button>
+                    </div>
+                  )}
                   {visibleGroups.map((group) => (
                     <div key={group.category} className="mt-7">
-                      <h3 className="text-xs font-black uppercase tracking-[0.14em] text-[#849A55]">
+                      <h3 className="border-b border-[#193511]/12 pb-2 text-sm font-extrabold text-[#193511]">
                         {group.category}
                       </h3>
                       <ul className="mt-3 grid gap-3 sm:grid-cols-2">
@@ -628,40 +661,23 @@ export default function PublicOrderPage({ data }: { data: PublicStorePageData })
                             .filter((line) => line.item.id === item.id)
                             .reduce((sum, line) => sum + line.quantity, 0);
                           return (
-                            <li key={item.id} className="overflow-hidden rounded-3xl bg-white shadow-sm ring-1 ring-[#193511]/8">
-                              {item.imageUrl ? (
-                                // eslint-disable-next-line @next/next/no-img-element
-                                <img src={item.imageUrl} alt="" className="h-40 w-full object-cover" loading="lazy" />
-                              ) : (
-                                <div aria-hidden className="flex h-24 items-center justify-center bg-gradient-to-br from-[#FBF2E4] to-[#F89E09]/25">
-                                  <Package className="size-8 text-[#F89E09]" />
+                            <li key={item.id} className="flex min-w-0 flex-col justify-between gap-3 rounded-2xl border border-[#193511]/10 bg-white p-3.5 sm:p-4">
+                              <div className="flex min-w-0 items-start gap-3">
+                                <div className="min-w-0 flex-1">
+                                  <p className="break-words text-base font-extrabold leading-snug text-[#161916]">{item.name}</p>
+                                  {item.description && <p className="mt-1 break-words text-sm leading-5 text-[#161916]/65">{item.description}</p>}
                                 </div>
-                              )}
-                              <div className="p-4">
-                                <p className="font-black leading-snug text-[#161916]">{item.name}</p>
-                                {item.description && (
-                                  <p className="mt-1 line-clamp-2 text-sm leading-5 text-[#161916]/55">
-                                    {item.description}
-                                  </p>
-                                )}
-                                <div className="mt-3 flex items-center justify-between gap-2">
-                                  <strong className="text-lg font-black text-[#193511]">
-                                    {item.price > 0
-                                      ? formatCurrency(item.price)
-                                      : t("publicOrder.catalog.priceOnRequest")}
-                                  </strong>
-                                  <button
-                                    type="button"
-                                    onClick={() => setSheetItem(item)}
-                                    className="flex h-11 items-center gap-1.5 rounded-2xl bg-[#F89E09] px-4 text-sm font-black text-[#193511] transition hover:brightness-105 focus-visible:outline-3 focus-visible:outline-[#193511]"
-                                  >
-                                    <Plus className="size-4" />
-                                    {t(`publicOrder.vocab.${kind}.add`)}
-                                    {inCart > 0 && (
-                                      <span className="rounded-full bg-[#193511] px-2 py-0.5 text-xs text-[#FBF2E4]">
-                                        {inCart}
-                                      </span>
-                                    )}
+                                {item.imageUrl && <OrderItemImage key={item.imageUrl} src={item.imageUrl} className="size-20 sm:size-24" />}
+                              </div>
+                              <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#193511]/8 pt-3">
+                                <strong className="text-lg font-black tabular-nums text-[#193511]">{item.price > 0 ? formatCurrency(item.price) : t("publicOrder.catalog.priceOnRequest")}</strong>
+                                <div className="flex flex-wrap items-center gap-1">
+                                  {item.options.length === 0 && (
+                                    <button type="button" onClick={() => setSheetItem(item)} aria-label={`${t("publicOrder.catalog.customize")} ${item.name}`} className="grid size-11 cursor-pointer place-items-center rounded-xl border border-[#193511]/15 text-[#193511] hover:bg-[#FBF2E4] focus-visible:outline-2 focus-visible:outline-[#F89E09]"><Pencil className="size-4" aria-hidden /></button>
+                                  )}
+                                  <button type="button" onClick={() => item.options.length > 0 ? setSheetItem(item) : addLine({ key: cartLineKey(item.id, []), item, quantity: 1, options: [] })} className="flex min-h-11 cursor-pointer items-center gap-1.5 rounded-xl bg-[#F89E09] px-3 text-sm font-extrabold text-[#193511] hover:bg-[#ed9605] active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#193511]">
+                                    <Plus className="size-4" aria-hidden /> {t(`publicOrder.vocab.${kind}.add`)}
+                                    {inCart > 0 && <span className="rounded-full bg-[#193511] px-2 py-0.5 text-xs text-white">{inCart}</span>}
                                   </button>
                                 </div>
                               </div>
@@ -741,6 +757,8 @@ export default function PublicOrderPage({ data }: { data: PublicStorePageData })
                   </label>
                   <input
                     id="scheduledFor"
+                      aria-invalid={error === t("publicOrder.review.errorWhen")}
+                      aria-describedby={error === t("publicOrder.review.errorWhen") ? "public-order-error" : undefined}
                     type="datetime-local"
                     required={vocab.whenRequired}
                     value={scheduledFor}
@@ -897,6 +915,8 @@ export default function PublicOrderPage({ data }: { data: PublicStorePageData })
                     </label>
                     <input
                       id="scheduledFor2"
+                      aria-invalid={error === t("publicOrder.review.errorWhen")}
+                      aria-describedby={error === t("publicOrder.review.errorWhen") ? "public-order-error" : undefined}
                       type="datetime-local"
                       required={vocab.whenRequired}
                       value={scheduledFor}
@@ -949,6 +969,8 @@ export default function PublicOrderPage({ data }: { data: PublicStorePageData })
                     </label>
                     <input
                       id="address"
+                      aria-invalid={error === t("publicOrder.review.errorAddress")}
+                      aria-describedby={error === t("publicOrder.review.errorAddress") ? "public-order-error" : undefined}
                       autoComplete="street-address"
                       placeholder={t("publicOrder.details.addressPlaceholder")}
                       value={address}
@@ -974,6 +996,8 @@ export default function PublicOrderPage({ data }: { data: PublicStorePageData })
                 </label>
                 <input
                   id="customerName"
+                      aria-invalid={error === t("publicOrder.review.errorName")}
+                      aria-describedby={error === t("publicOrder.review.errorName") ? "public-order-error" : undefined}
                   autoComplete="name"
                   placeholder={t("publicOrder.data.namePlaceholder")}
                   value={customerName}
@@ -987,6 +1011,8 @@ export default function PublicOrderPage({ data }: { data: PublicStorePageData })
                 </label>
                 <input
                   id="customerPhone"
+                      aria-invalid={error === t("publicOrder.review.errorPhone")}
+                      aria-describedby={error === t("publicOrder.review.errorPhone") ? "public-order-error" : undefined}
                   type="tel"
                   inputMode="tel"
                   autoComplete="tel"
@@ -1025,57 +1051,9 @@ export default function PublicOrderPage({ data }: { data: PublicStorePageData })
               {t("publicOrder.review.title")}
             </h2>
             <div className="mt-5 space-y-3">
-              <ReviewCard title={t("publicOrder.steps.choose")} editLabel={t("publicOrder.steps.edit")} onEdit={() => goTo(0)}>
+              <ReviewCard title={t("publicOrder.cart.title")} editLabel={t("publicOrder.steps.edit")} onEdit={() => goTo(0)}>
                 {eventLabel && <p className="font-extrabold text-[#193511]">{eventLabel}</p>}
-                {lines.length === 0 && selectedAddons.length === 0 ? (
-                  <p className="text-sm text-[#161916]/55">{t("publicOrder.cart.empty")}</p>
-                ) : (
-                  <ul className="divide-y divide-[#193511]/8">
-                    {lines.map((line) => (
-                      <li key={line.key} className="flex items-center gap-2 py-2.5">
-                        <div className="min-w-0 flex-1">
-                          <p className="truncate text-sm font-bold">
-                            {line.quantity}× {line.item.name}
-                          </p>
-                          {line.options.length > 0 && (
-                            <p className="truncate text-xs font-semibold text-[#161916]/50">
-                              {line.options.map((option) => option.label).join(", ")}
-                            </p>
-                          )}
-                          {line.notes && (
-                            <p className="text-xs font-semibold text-amber-700">{line.notes}</p>
-                          )}
-                        </div>
-                        <strong className="text-sm font-black text-[#193511]">
-                          {formatCurrency(cartLineUnitPrice(line) * line.quantity)}
-                        </strong>
-                        <QtyControl
-                          value={line.quantity}
-                          label={line.item.name}
-                          decreaseLabel={t("publicOrder.catalog.decrease")}
-                          increaseLabel={t("publicOrder.catalog.increase")}
-                          onChange={(value) => changeLineQty(line.key, value - line.quantity)}
-                        />
-                        <button
-                          type="button"
-                          aria-label={`${t("publicOrder.cart.remove")} ${line.item.name}`}
-                          onClick={() => changeLineQty(line.key, -line.quantity)}
-                          className="rounded-lg p-2 text-[#161916]/35 hover:text-red-600"
-                        >
-                          <Trash2 className="size-4" />
-                        </button>
-                      </li>
-                    ))}
-                    {selectedAddons.map((entry) => (
-                      <li key={entry.addon.id} className="flex justify-between py-2.5 text-sm font-bold">
-                        <span>{entry.quantity}× {entry.addon.label}</span>
-                        <strong className="font-black text-[#193511]">
-                          {formatCurrency(entry.addon.price * entry.quantity)}
-                        </strong>
-                      </li>
-                    ))}
-                  </ul>
-                )}
+                <OrderCartItems lines={lines} addons={selectedAddons} onLineChange={changeLineQty} onAddonChange={(id, quantity) => setAddonQty((current) => ({ ...current, [id]: quantity }))} busy={submitting} />
               </ReviewCard>
 
               <ReviewCard title={t("publicOrder.steps.details")} editLabel={t("publicOrder.steps.edit")} onEdit={() => goTo(1)}>
@@ -1138,50 +1116,70 @@ export default function PublicOrderPage({ data }: { data: PublicStorePageData })
             </div>
           </section>
         )}
+        </div>
+        {step === 0 && (
+          <aside className="hidden rounded-2xl border border-[#193511]/12 bg-white p-5 lg:sticky lg:top-24 lg:block" aria-label={t("publicOrder.cart.title")}>
+            <h2 className={`flex items-center gap-2 text-xl font-extrabold text-[#193511] ${displayFont}`}>
+              <ShoppingBag className="size-5" aria-hidden /> {t("publicOrder.cart.title")}
+            </h2>
+            <p className="mt-1 text-sm font-semibold text-[#161916]/65">{t("publicOrder.cart.itemsCount", { count: totals.count })}</p>
+            {totals.count === 0 ? (
+              <p className="mt-5 rounded-xl bg-[#FBF2E4] p-4 text-sm text-[#193511]">{t("publicOrder.cart.empty")}</p>
+            ) : (
+              <ul className="mt-4 space-y-3 border-y border-dashed border-[#193511]/20 py-4 text-sm">
+                {lines.map((line) => (
+                  <li key={line.key} className="flex justify-between gap-3"><span className="min-w-0 break-words">{line.quantity}× {line.item.name}</span><strong className="shrink-0 tabular-nums">{formatCurrency(cartLineUnitPrice(line) * line.quantity)}</strong></li>
+                ))}
+                {selectedAddons.map(({ addon, quantity }) => (
+                  <li key={addon.id} className="flex justify-between gap-3"><span className="min-w-0 break-words">{quantity}× {addon.label}</span><strong className="shrink-0 tabular-nums">{formatCurrency(addon.price * quantity)}</strong></li>
+                ))}
+              </ul>
+            )}
+            <div className="mt-4 flex flex-wrap items-baseline justify-between gap-1 text-sm font-bold"><span>{t("publicOrder.cart.total")}</span><strong className="text-xl tabular-nums text-[#193511]">{formatCurrency(totals.total)}</strong></div>
+          </aside>
+        )}
+        </div>
       </main>
 
       {/* Barra fixa: total/sinal ao vivo + ação principal no polegar */}
       <div className="fixed inset-x-0 bottom-0 z-30 border-t border-[#193511]/10 bg-white/97 shadow-[0_-8px_30px_rgba(25,53,17,0.12)] backdrop-blur">
-        <div className="mx-auto flex max-w-3xl items-center gap-3 px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-6">
+        <div className="mx-auto grid max-w-6xl grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 gap-y-2 px-4 py-2.5 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:flex sm:px-6 lg:px-8">
           {(step > 0 || detailIndex > 0) && (
             <button
               type="button"
               onClick={back}
-              className="flex h-12 shrink-0 items-center gap-1 rounded-2xl border-2 border-[#193511]/12 px-3 font-extrabold text-[#193511]"
+              disabled={submitting}
+              aria-label={t("publicOrder.steps.back")}
+              className="flex h-11 cursor-pointer items-center gap-1 rounded-xl border border-[#193511]/15 px-3 font-bold text-[#193511] hover:bg-[#FBF2E4] focus-visible:outline-2 focus-visible:outline-[#F89E09] disabled:opacity-50"
             >
               <ArrowLeft className="size-4" />
               <span className="hidden sm:inline">{t("publicOrder.steps.back")}</span>
             </button>
           )}
-          <div className="min-w-0 flex-1" aria-live="polite">
-            <p className="flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-wide text-[#161916]/45">
-              <ShoppingBag className="size-3.5" />
-              {t("publicOrder.cart.itemsCount", { count: totals.count })}
-            </p>
-            <p className="truncate text-lg font-black leading-tight text-[#193511]">
-              {formatCurrency(totals.total)}
-              {depositPercent > 0 && totals.total > 0 && (
-                <span className="ml-2 text-xs font-extrabold text-[#849A55]">
-                  {t("publicOrder.cart.deposit", { percent: depositPercent })}:{" "}
-                  {formatCurrency(totals.deposit)}
-                </span>
-              )}
-            </p>
+          <div className={`min-w-0 flex-1 ${step === 0 ? "col-span-2" : ""}`}>
+            <button type="button" disabled={submitting} onClick={() => setCartOpen(true)} className="flex min-h-11 w-full cursor-pointer items-center justify-between gap-3 rounded-xl px-1 text-left text-[#193511] hover:bg-[#FBF2E4] focus-visible:outline-2 focus-visible:outline-[#F89E09] disabled:cursor-default disabled:opacity-70" aria-haspopup="dialog">
+              <span className="min-w-0">
+                <span className="flex items-center gap-1.5 text-xs font-bold"><ShoppingBag aria-hidden className="size-4" />{t("publicOrder.cart.title")}</span>
+                <span className="block text-xs text-[#161916]/65" aria-live="polite">{t("publicOrder.cart.itemsCount", { count: totals.count })}</span>
+              </span>
+              <span className="max-w-[60%] break-words text-right text-xl font-extrabold leading-tight tabular-nums" aria-live="polite">{formatCurrency(totals.total)}</span>
+            </button>
           </div>
           {step < 3 ? (
             <button
               type="button"
               onClick={next}
-              className="flex h-12 shrink-0 items-center gap-2 rounded-2xl bg-[#F89E09] px-5 font-black text-[#193511] shadow-lg shadow-[#F89E09]/30 transition hover:brightness-105 focus-visible:outline-3 focus-visible:outline-[#193511]"
+              className="col-span-2 flex min-h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-[#F89E09] px-4 font-black text-[#193511] transition hover:brightness-105 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#193511] sm:w-auto"
             >
-              {t("publicOrder.steps.continue")} <ArrowRight className="size-4" />
+              {t(step === 0 ? "publicOrder.steps.nextDetails" : step === 2 ? "publicOrder.steps.nextReview" : detailIndex === detailSteps.length - 1 ? "publicOrder.steps.nextData" : "publicOrder.steps.continue")} <ArrowRight className="size-4" />
             </button>
           ) : (
             <button
               type="button"
               disabled={submitting}
+              aria-busy={submitting}
               onClick={() => void submit()}
-              className="flex h-12 shrink-0 items-center gap-2 rounded-2xl bg-[#193511] px-5 font-black text-[#FBF2E4] shadow-lg transition disabled:opacity-60"
+              className="col-span-2 flex min-h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-[#193511] px-4 font-black text-[#FBF2E4] transition hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F89E09] disabled:cursor-wait disabled:opacity-60 sm:w-auto"
             >
               {submitting ? (
                 <LoaderCircle className="size-5 animate-spin" />
@@ -1196,6 +1194,13 @@ export default function PublicOrderPage({ data }: { data: PublicStorePageData })
         </div>
       </div>
 
+      {cartOpen && (
+        <ModalDialog variant="public-order" title={t("publicOrder.cart.title")} onClose={() => setCartOpen(false)}>
+          <OrderCartItems lines={lines} addons={selectedAddons} onLineChange={changeLineQty} onAddonChange={(id, quantity) => setAddonQty((current) => ({ ...current, [id]: quantity }))} />
+          <div className="flex flex-wrap justify-between gap-2 border-t border-[#193511]/12 pt-4 font-bold"><span>{t("publicOrder.cart.total")}</span><strong className="text-xl tabular-nums">{formatCurrency(totals.total)}</strong></div>
+          <button type="button" onClick={() => setCartOpen(false)} className="min-h-12 w-full cursor-pointer rounded-xl bg-[#193511] px-4 font-bold text-white hover:brightness-110 focus-visible:outline-2 focus-visible:outline-[#F89E09]">{t("publicOrder.cart.backToOrder")}</button>
+        </ModalDialog>
+      )}
       {sheetItem && (
         <ItemSheet
           item={sheetItem}
@@ -1253,21 +1258,23 @@ function QtyControl({
   decreaseLabel,
   increaseLabel,
   onChange,
+  disabled = false,
 }: {
   value: number;
   label: string;
   decreaseLabel: string;
   increaseLabel: string;
   onChange: (value: number) => void;
+  disabled?: boolean;
 }) {
   return (
     <span className="flex shrink-0 items-center rounded-2xl border border-[#193511]/12 bg-[#FBF2E4] p-1">
       <button
         type="button"
         aria-label={`${decreaseLabel} ${label}`}
-        disabled={value === 0}
+        disabled={disabled || value === 0}
         onClick={() => onChange(Math.max(0, value - 1))}
-        className="flex size-9 items-center justify-center rounded-xl font-black text-[#193511] disabled:opacity-30"
+        className="flex size-10 cursor-pointer items-center justify-center rounded-lg font-black text-[#193511] hover:bg-white focus-visible:outline-2 focus-visible:outline-[#F89E09] disabled:cursor-default disabled:opacity-30"
       >
         <Minus className="size-4" />
       </button>
@@ -1277,12 +1284,59 @@ function QtyControl({
       <button
         type="button"
         aria-label={`${increaseLabel} ${label}`}
+        disabled={disabled}
         onClick={() => onChange(value + 1)}
-        className="flex size-9 items-center justify-center rounded-xl bg-[#F89E09] font-black text-[#193511]"
+        className="flex size-10 cursor-pointer items-center justify-center rounded-lg bg-[#F89E09] font-black text-[#193511] hover:brightness-105 focus-visible:outline-2 focus-visible:outline-[#193511] disabled:opacity-30"
       >
         <Plus className="size-4" />
       </button>
     </span>
+  );
+}
+
+function OrderItemImage({ src, className }: { src: string; className: string }) {
+  const [failed, setFailed] = useState(false);
+  return failed ? (
+    <span aria-hidden className={`grid shrink-0 place-items-center rounded-xl bg-[#FBF2E4] text-[#193511]/60 ${className}`}><Package className="size-6" /></span>
+  ) : (
+    // eslint-disable-next-line @next/next/no-img-element
+    <img src={src} alt="" onError={() => setFailed(true)} className={`shrink-0 rounded-xl object-cover ${className}`} loading="lazy" />
+  );
+}
+
+function OrderCartItems({ lines, addons, onLineChange, onAddonChange, busy = false }: {
+  lines: PublicCartLine[];
+  addons: { addon: PublicOrderAddon; quantity: number }[];
+  onLineChange: (key: string, delta: number) => void;
+  onAddonChange: (id: string, quantity: number) => void;
+  busy?: boolean;
+}) {
+  const t = useT();
+  const { formatCurrency } = useFormatters();
+  if (!lines.length && !addons.length) return <p className="text-sm text-[#161916]/65">{t("publicOrder.cart.empty")}</p>;
+  return (
+    <ul className="divide-y divide-[#193511]/10">
+      {lines.map((line) => (
+        <li key={line.key} className="grid gap-2 py-3">
+          <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+            <span className="min-w-0 flex-1 break-words text-sm font-extrabold">{line.quantity}× {line.item.name}</span>
+            <strong className="shrink-0 text-sm font-black tabular-nums text-[#193511]">{formatCurrency(cartLineUnitPrice(line) * line.quantity)}</strong>
+          </div>
+          {line.options.length > 0 && <p className="break-words text-xs text-[#161916]/70">{line.options.map((option) => option.label).join(", ")}</p>}
+          {line.notes && <p className="break-words text-xs font-semibold text-amber-800">{line.notes}</p>}
+          <div className="flex items-center justify-end gap-2">
+            <QtyControl value={line.quantity} label={line.item.name} decreaseLabel={t("publicOrder.catalog.decrease")} increaseLabel={t("publicOrder.catalog.increase")} disabled={busy} onChange={(value) => onLineChange(line.key, value - line.quantity)} />
+            <button type="button" disabled={busy} aria-label={`${t("publicOrder.cart.remove")} ${line.item.name}`} onClick={() => onLineChange(line.key, -line.quantity)} className="grid size-11 cursor-pointer place-items-center rounded-xl text-red-700 hover:bg-red-50 focus-visible:outline-2 focus-visible:outline-red-700 disabled:opacity-40"><Trash2 className="size-4" aria-hidden /></button>
+          </div>
+        </li>
+      ))}
+      {addons.map(({ addon, quantity }) => (
+        <li key={addon.id} className="grid gap-2 py-3">
+          <div className="flex flex-wrap items-baseline justify-between gap-2"><span className="min-w-0 flex-1 break-words text-sm font-bold">{quantity}× {addon.label}</span><strong className="shrink-0 text-sm tabular-nums">{formatCurrency(addon.price * quantity)}</strong></div>
+          <div className="flex justify-end"><QtyControl value={quantity} label={addon.label} decreaseLabel={t("publicOrder.catalog.decrease")} increaseLabel={t("publicOrder.catalog.increase")} disabled={busy} onChange={(value) => onAddonChange(addon.id, value)} /></div>
+        </li>
+      ))}
+    </ul>
   );
 }
 
@@ -1304,6 +1358,7 @@ function ReviewCard({
         <button
           type="button"
           onClick={onEdit}
+          aria-label={`${editLabel} ${title}`}
           className="flex items-center gap-1 rounded-full bg-[#FBF2E4] px-3 py-1.5 text-xs font-extrabold text-[#193511]"
         >
           <Pencil className="size-3" /> {editLabel}
@@ -1357,37 +1412,14 @@ function ItemSheet({
   }
 
   return (
-    <div
-      className="fixed inset-0 z-40 flex items-end justify-center bg-[#193511]/55 p-0 sm:items-center sm:p-4"
-      role="dialog"
-      aria-modal="true"
-      aria-label={item.name}
-      onClick={onClose}
-    >
-      <div
-        className="max-h-[92dvh] w-full max-w-lg overflow-y-auto rounded-t-[2rem] bg-[#FBF2E4] p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] shadow-2xl sm:rounded-[2rem]"
-        onClick={(event) => event.stopPropagation()}
-      >
-        <div className="flex items-start justify-between gap-3">
-          <div>
-            <h3 className={`text-xl font-extrabold text-[#193511] ${displayFont}`}>{item.name}</h3>
-            {item.description && (
-              <p className="mt-1 text-sm leading-5 text-[#161916]/60">{item.description}</p>
-            )}
-            <p className="mt-2 text-lg font-black text-[#193511]">
-              {item.price > 0 ? formatCurrency(item.price) : t("publicOrder.catalog.priceOnRequest")}
-            </p>
+    <ModalDialog variant="public-order" title={item.name} onClose={onClose}>
+        <div className="flex items-start gap-3">
+          {item.imageUrl && <OrderItemImage key={item.imageUrl} src={item.imageUrl} className="size-24" />}
+          <div className="min-w-0">
+            {item.description && <p className="break-words text-sm leading-6 text-[#161916]/65">{item.description}</p>}
+            <p className="text-xl font-extrabold tabular-nums text-[#193511]">{item.price > 0 ? formatCurrency(item.price) : t("publicOrder.catalog.priceOnRequest")}</p>
           </div>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label={t("publicOrder.catalog.close")}
-            className="rounded-full bg-white p-2.5 text-[#193511] shadow-sm"
-          >
-            <X className="size-5" />
-          </button>
         </div>
-
         {groups.length > 0 && (
           <p className="mt-4 text-xs font-black uppercase tracking-[0.14em] text-[#849A55]">
             {t("publicOrder.catalog.optionsTitle")}
@@ -1450,7 +1482,7 @@ function ItemSheet({
             type="button"
             onClick={() =>
               onAdd({
-                key: cartLineKey(item.id, selected),
+                key: cartLineKey(item.id, selected, notes),
                 item,
                 quantity,
                 options: chosen,
@@ -1462,7 +1494,6 @@ function ItemSheet({
             {t("publicOrder.catalog.confirmItem")} · {formatCurrency(unitPrice * quantity)}
           </button>
         </div>
-      </div>
-    </div>
+    </ModalDialog>
   );
 }
