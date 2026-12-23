@@ -1,5 +1,6 @@
 "use client";
 
+import { scopedDownload } from "@/lib/api/client";
 import { useState } from "react";
 import { CalendarRange, Download, FileSpreadsheet, FileText, LoaderCircle, X } from "lucide-react";
 
@@ -26,14 +27,8 @@ export default function FinancialReportExport({ onClose }: { onClose: () => void
     setDownloading(format);
     setError("");
     try {
-      const response = await fetch(`/api/backend/financial/report?${query}&format=${format}`, { credentials: "include" });
-      if (!response.ok) {
-        const payload = (await response.json().catch(() => ({}))) as { message?: string | string[] };
-        const message = Array.isArray(payload.message) ? payload.message.join(" ") : payload.message;
-        throw new Error(message || t("finance.report.errors.download"));
-      }
-      const blob = await response.blob();
-      const disposition = response.headers.get("content-disposition") ?? "";
+      const {blob,headers} = await scopedDownload(`/financial/report?${query}&format=${format}`);
+      const disposition = headers.get("content-disposition") ?? "";
       const filename = /filename="([^"]+)"/.exec(disposition)?.[1] ?? `relatorio-financeiro.${format}`;
       const url = URL.createObjectURL(blob);
       const link = document.createElement("a");

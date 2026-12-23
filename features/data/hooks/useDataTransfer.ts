@@ -1,6 +1,6 @@
 import { useMutation } from "@tanstack/react-query";
 
-import { apiRequest } from "@/lib/api/client";
+import { apiRequest, scopedDownload } from "@/lib/api/client";
 
 export type ImportKind = "products" | "customers" | "suppliers";
 
@@ -15,12 +15,7 @@ export function useImportCsv(kind: ImportKind) {
 
 /** Baixa o CSV de exportação usando a mesma origem do proxy (cookie de sessão). */
 export async function downloadCsv(kind: ImportKind) {
-  const response = await fetch(`/api/backend/data-transfer/${kind}.csv`, { credentials: "include" });
-  if (!response.ok) {
-    const message = await response.text().catch(() => "");
-    throw new Error(message || "Não foi possível baixar o arquivo.");
-  }
-  const blob = await response.blob();
+  const {blob}=await scopedDownload(`/data-transfer/${kind}.csv`);
   const url = URL.createObjectURL(blob);
   const link = document.createElement("a");
   link.href = url;

@@ -7,6 +7,7 @@ import { ArrowLeft, ArrowRight, Building2, Check, CheckCircle2, Eye, EyeOff, Glo
 import AuthVisualPanel from "@/components/auth/AuthVisualPanel";
 import { useT } from "@/i18n/provider";
 import BrandLogo from "@/components/brand/BrandLogo";
+import { notifyContextChanged } from "@/lib/auth/unit-scope";
 import { apiRequest } from "@/lib/api/client";
 import { setUserProperties, track } from "@/lib/analytics";
 import type { AuthSession } from "@/lib/auth/types";
@@ -71,6 +72,7 @@ export default function CadastroPage() {
     try {
       setLoading(true);
       const session = await apiRequest<AuthSession>("/auth/register", { method: "POST", body: JSON.stringify(registerData) });
+      notifyContextChanged();
       track("signup_completed");
       setUserProperties({ logged_in: "true", signup: "completed" });
       setSuccess(true);

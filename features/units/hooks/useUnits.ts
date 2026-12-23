@@ -1,3 +1,4 @@
+import { beginUnitTransition, endUnitTransition, notifyContextChanged } from "@/lib/auth/unit-scope";
 import { updateBillingAccess } from "@/lib/billing/access";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
@@ -50,7 +51,7 @@ export function useCreateUnit() {
             const legalName = input.legalName?.trim() || undefined;
             return apiRequest("/companies/units", {
                 method: "POST",
-                body: JSON.stringify({ ...input, document, email, legalName }),
+                body: JSON.stringify({ ...input, copyCatalog:input.copyCatalog===true, document, email, legalName }),
             });
         },
         onSuccess: () => {
@@ -62,9 +63,14 @@ export function useCreateUnit() {
 export function useSwitchCompany() {
     const queryClient = useQueryClient();
     return useMutation<void, Error, { membershipId: string }>({
-        mutationFn: ({ membershipId }) =>
-            apiRequest("/auth/switch-company", { method: "POST", body: JSON.stringify({ membershipId }) }),
+        mutationFn: async ({ membershipId }) =>
+            {
+              beginUnitTransition();
+              try { await apiRequest("/auth/switch-company", { method: "POST", body: JSON.stringify({ membershipId }) }); }
+              catch (error) { endUnitTransition(); throw error; }
+            },
         onSuccess: async () => {
+            notifyContextChanged();
             await queryClient.cancelQueries();
             queryClient.clear();
             updateBillingAccess(null);

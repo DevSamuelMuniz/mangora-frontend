@@ -3,6 +3,7 @@
  * Usa IndexedDB quando disponível e cai para memória quando não (SSR/tests).
  */
 
+import { scopeKey, getUnitScope, type UnitScope } from "@/lib/auth/unit-scope";
 import { isSensitivePath, requiresOnlineOperationAuthorization } from "./security-policy";
 
 export type QueuedMutation = {
@@ -11,6 +12,7 @@ export type QueuedMutation = {
   url: string;
   body?: string;
   createdAt: number;
+  scope?: UnitScope; // Legacy records without scope are quarantined, never replayed.
 };
 
 const DB_NAME = "mangora-offline";
@@ -134,39 +136,40 @@ export function subscribeOffline(fn: Listener): () => void {
 
 // ---------------------------------------------------------------- API
 
-export const cacheKeyFor = (path: string): string => `GET:${path}`;
+/** No fallback to a legacy path-only cache: owning store cannot be established. */
+export const cacheKeyFor = (path: string, scope: UnitScope): string => `GET:${scopeKey(scope)}:${path}`;
 
-export async function cacheRead(path: string): Promise<unknown | undefined> {
-  if (isSensitivePath(path)) return undefined;
-  return storage.cacheGet(cacheKeyFor(path));
+export async function cacheRead(path: string, scope = getUnitScope()): Promise<unknown | undefined> {
+  if (!scope || isSensitivePath(path)) return undefined;
+  return storage.cacheGet(cacheKeyFor(path,scope));
 }
 
-export async function cacheWrite(path: string, data: unknown): Promise<void> {
-  if (isSensitivePath(path)) return;
-  await storage.cacheSet(cacheKeyFor(path), data);
+export async function cacheWrite(path: string, data: unknown, scope = getUnitScope()): Promise<void> {
+  if (!scope || isSensitivePath(path)) return;
+  await storage.cacheSet(cacheKeyFor(path,scope), data);
 }
 
-export async function enqueueMutation(method: string, url: string, body?: string): Promise<void> {
-  if (isSensitivePath(url) || requiresOnlineOperationAuthorization(url)) throw new Error("Esta operação exige conexão e não pode ser armazenada offline.");
-  const item: QueuedMutation = { id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`, method, url, body, createdAt: Date.now() };
+export async function enqueueMutation(method: string, url: string, body?: string, scope = getUnitScope()): Promise<void> {
+  if (!scope || isSensitivePath(url) || requiresOnlineOperationAuthorization(url)) throw new Error("Esta operação exige conexão e não pode ser armazenada offline.");
+  const item: QueuedMutation = { id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`, method, url, body, createdAt: Date.now(), scope };
   await storage.queueAdd(item);
   notify();
 }
 
-export async function queueList(): Promise<QueuedMutation[]> {
-  return storage.queueList();
+export async function queueList(scope = getUnitScope()): Promise<QueuedMutation[]> {
+  if (!scope) return [];
+  return (await storage.queueList()).filter(item=>item.scope && scopeKey(item.scope)===scopeKey(scope));
 }
 
 export async function pendingCount(): Promise<number> {
-  return (await storage.queueList()).length;
+  return (await queueList()).length;
+}
+
+export async function quarantinedCount(): Promise<number> {
+  return (await storage.queueList()).filter(item=>!item.scope).length;
 }
 
 export async function removeQueued(id: string): Promise<void> {
   await storage.queueRemove(id);
-  notify();
-}
-
-export async function clearQueue(): Promise<void> {
-  await storage.queueClear();
   notify();
 }

@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 import { useState } from "react";
 import {
   ArrowRightLeft,
@@ -138,7 +138,7 @@ export default function Sidebar({
   const pathname = usePathname();
   const t = useT();
   const locale = useLocale();
-  const router = useRouter();
+
   const { data: group } = useUnitGroup();
   const switchCompany = useSwitchCompany();
   const [companyOpen, setCompanyOpen] = useState(false);
@@ -183,8 +183,8 @@ export default function Sidebar({
     try {
       setSwitching(membershipId);
       await switchCompany.mutateAsync({ membershipId });
-      router.push("/dashboard?toast=Unidade%20alterada");
-      router.refresh();
+      window.location.replace("/dashboard?toast=Unidade%20alterada");
+
     } finally {
       setSwitching("");
     }

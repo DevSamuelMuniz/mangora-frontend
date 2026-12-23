@@ -1,4 +1,5 @@
 "use client";
+import { notifyContextChanged } from "@/lib/auth/unit-scope";
 
 import { useLocale, useT } from "@/i18n/provider";
 import Link from "next/link";
@@ -64,6 +65,7 @@ export default function AccountSecurity({ embedded = false }: { embedded?: boole
     } catch {
       // A sessão local ainda deve ser encerrada quando a API já a invalidou.
     } finally {
+      notifyContextChanged();
       window.location.replace("/login");
     }
   }

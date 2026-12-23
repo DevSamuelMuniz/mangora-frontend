@@ -7,6 +7,7 @@ import AuthVisualPanel from "@/components/auth/AuthVisualPanel";
 import BrandLogo from "@/components/brand/BrandLogo";
 import LocaleSwitcher from "@/components/i18n/LocaleSwitcher";
 import { useT } from "@/i18n/provider";
+import { notifyContextChanged } from "@/lib/auth/unit-scope";
 import { apiRequest } from "@/lib/api/client";
 import { setUserProperties, track } from "@/lib/analytics";
 import type { AuthSession } from "@/lib/auth/types";
@@ -30,6 +31,7 @@ export default function LoginPage() {
 
     try {
       const session = await apiRequest<AuthSession>("/auth/login", { method: "POST", body: JSON.stringify(loginData) });
+      notifyContextChanged();
       track("login");
       setUserProperties({ logged_in: "true" });
       window.location.replace(session.security.nextStep ? "/seguranca-da-conta" : "/dashboard");

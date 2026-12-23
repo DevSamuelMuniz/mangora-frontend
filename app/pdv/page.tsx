@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
 
+import UnitQueryProvider from "@/components/providers/UnitQueryProvider";
 import PdvScreen from "@/components/pdv/PdvScreen";
 import { getCurrentSession } from "@/lib/auth/server";
 import { PrintScopeProvider } from "@/lib/printing/scope";
@@ -15,5 +16,5 @@ export default async function PdvPage() {
     if (!session) redirect("/login");
     if (session.company.accessBlocked) redirect("/assinatura/cobrancas");
 
-    return <PrintScopeProvider key={session.company.id} companyId={session.company.id}><Suspense><PdvScreen session={session} /></Suspense></PrintScopeProvider>;
+    return <UnitQueryProvider key={session.user.id+":"+session.company.id} scope={{userId:session.user.id,companyId:session.company.id}}><PrintScopeProvider companyId={session.company.id}><Suspense><PdvScreen session={session} /></Suspense></PrintScopeProvider></UnitQueryProvider>;
 }

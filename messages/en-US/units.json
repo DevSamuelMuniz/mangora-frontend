@@ -51,7 +51,7 @@
     "document": "Company tax ID (optional)",
     "email": "Email",
     "copyCatalog": "Copy catalogue from current store",
-    "copyCatalogHint": "Products and prices are copied; stock balance starts at zero.",
+    "copyCatalogHint": "Optional one-time copy of products and prices. The new store is independent, with zero stock and no ongoing synchronization.",
     "submit": "Add store",
     "created": "New store created with independent stock.",
     "failed": "Could not create the store."
