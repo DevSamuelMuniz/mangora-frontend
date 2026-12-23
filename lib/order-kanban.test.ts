@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cardKey, cardStage, filterKanbanCards, getKanbanMove, type KanbanCard } from "./order-kanban";
+import { cardKey, cardStage, filterKanbanCards, getKanbanMove, getKanbanPath, projectKanbanCard, type KanbanCard } from "./order-kanban";
 import type { Order } from "@/types/order";
 import type { ScheduledOrder } from "@/types/scheduled-order";
 
@@ -41,6 +41,25 @@ describe("restaurant order Kanban contract", () => {
     expect(getKanbanMove(scheduled("READY"), "completed")).toEqual({ kind: "scheduled", status: "DELIVERED", confirmReceipt: true });
     expect(getKanbanMove(scheduled("DELIVERED"), "ready")).toBeNull();
     expect(getKanbanMove(scheduled("CANCELLED"), "accepted")).toBeNull();
+  });
+  it("plans skipped steps without inventing a payment or reversing states", () => {
+    expect(getKanbanPath(scheduled("QUOTE"), "production")).toEqual([
+      { kind: "scheduled", status: "CONFIRMED" },
+      { kind: "scheduled", status: "IN_PRODUCTION" },
+    ]);
+    expect(getKanbanPath(scheduled("QUOTE"), "completed")).toEqual([
+      { kind: "scheduled", status: "CONFIRMED" },
+      { kind: "scheduled", status: "IN_PRODUCTION" },
+      { kind: "scheduled", status: "READY" },
+      { kind: "scheduled", status: "DELIVERED", confirmReceipt: true },
+    ]);
+    expect(getKanbanPath(regular("NEW"), "completed")).toEqual([
+      { kind: "order", status: "PREPARING" },
+      { kind: "order", status: "READY" },
+      { kind: "settlement" },
+    ]);
+    expect(cardStage(projectKanbanCard(regular("NEW"), "completed"))).toBe("ready");
+    expect(getKanbanPath(scheduled("READY"), "accepted")).toEqual([]);
   });
   it("keeps source identity distinct and offers date, kind and item filters", () => {
     const cards = [regular("NEW"), scheduled("QUOTE"), regular("COMPLETED", { id: "previous", completedAt: "2026-12-21T13:00:00-03:00" }), scheduled("CANCELLED"), scheduled("CONFIRMED", { id: "future", scheduledFor: "2027-01-03T14:00:00-03:00" })];

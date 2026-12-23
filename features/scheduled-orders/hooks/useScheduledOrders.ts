@@ -77,7 +77,7 @@ export function useUpdateScheduledOrder() {
   });
 }
 
-export function useScheduledOrderStatus() {
+export function useScheduledOrderStatus(invalidateOnSuccess = true) {
   const invalidate = useInvalidateScheduled();
   return useMutation<ScheduledOrder, Error, { id: string; status: ScheduledOrderStatus }>({
     mutationFn: ({ id, status }) =>
@@ -85,7 +85,7 @@ export function useScheduledOrderStatus() {
         method: "PATCH",
         body: JSON.stringify({ status }),
       }),
-    onSuccess: invalidate,
+    onSuccess: () => { if (invalidateOnSuccess) invalidate(); },
   });
 }
 

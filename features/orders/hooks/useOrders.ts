@@ -56,12 +56,13 @@ export function useCreateOrder() {
     });
 }
 
-export function useOrderStatus() {
+export function useOrderStatus(invalidateOnSuccess = true) {
     const queryClient = useQueryClient();
     return useMutation<Order, Error, { id: string; status: OrderStatus }>({
         mutationFn: ({ id, status }) =>
             apiRequest<Order>(`/orders/${id}/status`, { method: "PATCH", body: JSON.stringify({ status }) }),
         onSuccess: () => {
+            if (!invalidateOnSuccess) return;
             void Promise.all([
                 queryClient.invalidateQueries({ queryKey: ordersQueryKey }),
                 queryClient.invalidateQueries({ queryKey: ["tables"] }),

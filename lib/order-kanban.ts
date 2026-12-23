@@ -40,6 +40,31 @@ export function getKanbanMove(card: KanbanCard, target: KanbanStage): KanbanMove
     : null;
 }
 
+/** The visual board may jump forward, but every real status transition still runs in order. */
+export function getKanbanPath(card: KanbanCard, target: KanbanStage): KanbanMove[] {
+  const start = cardStage(card);
+  if (!start || kanbanStages.indexOf(target) <= kanbanStages.indexOf(start)) return [];
+  const path: KanbanMove[] = [];
+  let current = card;
+  for (const stage of kanbanStages.slice(kanbanStages.indexOf(start) + 1, kanbanStages.indexOf(target) + 1)) {
+    const move = getKanbanMove(current, stage);
+    if (!move) return [];
+    path.push(move);
+    if (move.kind !== "settlement") current = applyKanbanMove(current, move);
+  }
+  return path;
+}
+
+export function applyKanbanMove(card: KanbanCard, move: KanbanMove): KanbanCard {
+  if (card.kind === "order" && move.kind === "order") return { kind: "order", data: { ...card.data, status: move.status } };
+  if (card.kind === "scheduled" && move.kind === "scheduled") return { kind: "scheduled", data: { ...card.data, status: move.status } };
+  return card; // A settlement is not a status update or proof of payment.
+}
+
+export function projectKanbanCard(card: KanbanCard, target: KanbanStage): KanbanCard {
+  return getKanbanPath(card, target).reduce(applyKanbanMove, card);
+}
+
 export function filterKanbanCards(cards: KanbanCard[], search: string, mode: "active" | "today" | "all", kind: "all" | KanbanCard["kind"], today = brazilDateKey()) {
   const query = search.trim().toLocaleLowerCase();
   return cards.filter(card => {
