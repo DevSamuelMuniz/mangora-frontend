@@ -22,7 +22,10 @@ export function normalizePublicQuestions(raw: unknown): PublicOrderQuestion[] {
     if (!idPattern.test(id) || seen.has(id) || !label || !QUESTION_TYPES.includes(type)) return [];
     seen.add(id);
     const applies = record(data.appliesTo);
+    const dependency=record(data.showWhen);
+    const showWhen=typeof dependency.questionId==="string"?{questionId:dependency.questionId,values:strings(dependency.values,50,120)}:undefined;
     return [{
+      ...(showWhen?{showWhen}:{}),
       id,label:label.slice(0,200),type,required:data.required===true,
       options:strings(data.options,50,120),
       helpText:typeof data.helpText === "string" ? data.helpText.trim().slice(0,300)||null : null,
@@ -32,14 +35,41 @@ export function normalizePublicQuestions(raw: unknown): PublicOrderQuestion[] {
 }
 
 const normalized = (value: string | null | undefined) => (value ?? "").trim().toLocaleLowerCase();
-export function questionApplies(question: PublicOrderQuestion, eventType: string | null, items: Pick<PublicOrderItem,"id"|"category">[]): boolean {
+/** Both product and category must match the SAME selected catalog item. */
+export function questionMatchesItems(question: PublicOrderQuestion, items: Pick<PublicOrderItem,"id"|"category">[]): boolean {
   const scope = question.appliesTo;
-  return (!scope.eventTypes.length || scope.eventTypes.some(event => normalized(event) === normalized(eventType)))
-    && (!scope.categories.length || items.some(item => scope.categories.some(category => normalized(category) === normalized(item.category))))
-    && (!scope.itemIds.length || items.some(item => scope.itemIds.includes(item.id)));
+  if (!scope.categories.length && !scope.itemIds.length) return true;
+  return items.some(item=>(!scope.categories.length || scope.categories.some(category=>normalized(category)===normalized(item.category)))
+    && (!scope.itemIds.length || scope.itemIds.includes(item.id)));
 }
-export function applicablePublicQuestions(questions: PublicOrderQuestion[], event: string | null, items: Pick<PublicOrderItem,"id"|"category">[]) {
-  return questions.filter(question => questionApplies(question,event,items));
+export function questionApplies(question: PublicOrderQuestion, eventType: string | null, items: Pick<PublicOrderItem,"id"|"category">[]): boolean {
+  return (!question.appliesTo.eventTypes.length || question.appliesTo.eventTypes.some(event=>normalized(event)===normalized(eventType)))
+    && questionMatchesItems(question,items);
+}
+export function applicablePublicQuestions(questions: PublicOrderQuestion[], event: string | null, items: Pick<PublicOrderItem,"id"|"category">[], answers:Record<string,unknown>={}) {
+  const active: PublicOrderQuestion[]=[];
+  for(const question of questions) {
+    if(!questionApplies(question,event,items)) continue;
+    const condition=question.showWhen;
+    if(condition) {
+      if(!active.some(parent=>parent.id===condition.questionId)) continue;
+      const answer=answers[condition.questionId];
+      const values=Array.isArray(answer)?answer:[answer];
+      if(!values.some(value=>value!=null&&condition.values.includes(String(value)))) continue;
+    }
+    active.push(question);
+  }
+  return active;
+}
+export function conditionOptions(question:PublicOrderQuestion):string[] {
+  return question.type==="boolean"?["true","false"]:question.type==="single"||question.type==="multi"?question.options:[];
+}
+export function questionConditionsValid(questions:PublicOrderQuestion[]):boolean {
+  return questions.every((q,index)=>{
+    if(!q.showWhen) return true;
+    const parent=questions.slice(0,index).find(item=>item.id===q.showWhen?.questionId);
+    return q.id!==QUOTE_QUESTION_ID&&!!parent&&parent.id!==QUOTE_QUESTION_ID&&q.showWhen.values.length>0&&q.showWhen.values.every(value=>conditionOptions(parent).includes(value));
+  });
 }
 export function quoteModeFor(questions: PublicOrderQuestion[], event: string | null, items: PublicOrderItem[]) {
   return questions.some(question => question.id === QUOTE_QUESTION_ID && question.type === "boolean" && question.required && questionApplies(question,event,items));

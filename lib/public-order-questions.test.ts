@@ -1,8 +1,20 @@
 import {describe,expect,it} from "vitest";
-import {applicablePublicQuestions,createQuoteRule,emptyQuestionScope,normalizePublicQuestions,preparePublicAnswers,questionAnswerValid,quoteHasReviewablePrice,quoteModeFor} from "./public-order-questions";
+import {applicablePublicQuestions,createQuoteRule,emptyQuestionScope,normalizePublicQuestions,preparePublicAnswers,questionAnswerValid,quoteHasReviewablePrice,quoteModeFor,questionConditionsValid} from "./public-order-questions";
 const cake={id:"cake",category:"Bolos de festa",name:"Bolo",price:.01,options:[]};
 const pizza={id:"pizza",category:"Pizza",name:"Pizza",price:40,options:[]};
 describe("structured questions and quote policy",()=>{
+  it("matches product and category on the same item and supports dependent questions",()=>{
+    const [parent,child,wrong]=normalizePublicQuestions([
+      {id:"parent",label:"Topo?",type:"boolean",required:true,appliesTo:{itemIds:["cake"],categories:["Bolos de festa"]}},
+      {id:"child",label:"Frase",type:"text",required:true,showWhen:{questionId:"parent",values:["true"]}},
+      {id:"wrong",label:"Não se aplica",type:"text",required:true,appliesTo:{itemIds:["cake"],categories:["Pizza"]}}
+    ]);
+    expect(questionConditionsValid([parent,child,wrong])).toBe(true);
+    expect(applicablePublicQuestions([parent,child,wrong],null,[cake,pizza],{parent:false}).map(q=>q.id)).toEqual(["parent"]);
+    expect(applicablePublicQuestions([parent,child,wrong],null,[cake,pizza],{parent:true}).map(q=>q.id)).toEqual(["parent","child"]);
+    expect(applicablePublicQuestions([parent,child,wrong],null,[pizza],{parent:true})).toEqual([]);
+    expect(questionConditionsValid([child,parent])).toBe(false);
+  });
   it("requires explicit quote configuration instead of guessing from symbolic price",()=>{
     expect(quoteModeFor([],null,[cake])).toBe(false);
     const rule=createQuoteRule("Orçamento",{...emptyQuestionScope(),itemIds:[cake.id]});

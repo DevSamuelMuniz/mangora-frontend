@@ -28,7 +28,7 @@ import {
 import BrandLogo from "@/components/brand/BrandLogo";
 import ModalDialog from "@/components/ui/ModalDialog";
 import PublicOrderQuestionFields from "./PublicOrderQuestionFields";
-import { applicablePublicQuestions, preparePublicAnswers, presentQuestionValue, questionAnswerValid, quoteModeFor, QUOTE_QUESTION_ID, validInspirationUrl, validRequestedDate } from "@/lib/public-order-questions";
+import { applicablePublicQuestions, preparePublicAnswers, presentQuestionValue, questionAnswerValid, questionMatchesItems, quoteModeFor, QUOTE_QUESTION_ID, validInspirationUrl, validRequestedDate } from "@/lib/public-order-questions";
 import { useFormatters, useT } from "@/i18n/provider";
 import { apiRequest } from "@/lib/api/client";
 import { rememberTrackingDestination } from "@/lib/public-order-tracking-destination";
@@ -38,7 +38,6 @@ import {
   cartLineUnitPrice,
   groupItemsByCategory,
   isSingleChoiceGroup,
-  needsHumanConversation,
   publicCartTotals,
   publicOrderKind,
   publicOrderVocabulary,
@@ -70,7 +69,7 @@ const inputClass =
 const labelClass = "block text-sm font-extrabold text-[#193511]";
 const displayFont = "font-[family-name:var(--font-bricolage)]";
 
-type DetailStepId = "whenGuests" | "cake" | "sweetsPhoto" | "questions" | "device" | "whenFulfillment";
+type DetailStepId = "event" | "whenGuests" | "cake" | "sweetsPhoto" | "questions" | "device" | "whenFulfillment";
 
 export default function PublicOrderPage({ data }: { data: PublicStorePageData }) {
   const t = useT();
@@ -95,8 +94,8 @@ export default function PublicOrderPage({ data }: { data: PublicStorePageData })
   const [guests, setGuests] = useState("");
   const [answers, setAnswers] = useState<PublicOrderAnswers>({});
   const [customAnswers,setCustomAnswers]=useState<Record<string,PublicOrderQuestionAnswer>>({});
-  const [fulfillment, setFulfillment] = useState<PublicOrderFulfillment>(
-    vocab.fulfillments[0],
+  const [fulfillmentChoice, setFulfillment] = useState<PublicOrderFulfillment>(
+    config.fulfillmentOptions?.[0] ?? vocab.fulfillments[0],
   );
   const [address, setAddress] = useState("");
   const [customerName, setCustomerName] = useState("");
@@ -126,15 +125,28 @@ export default function PublicOrderPage({ data }: { data: PublicStorePageData })
 
   const configuredQuestions=config.questions??[];
   const chosenItems=lines.map(line=>line.item);
-  const human=chosenItems.some(item=>item.priceOnRequest===true)||needsHumanConversation(kind,eventType)||quoteModeFor(configuredQuestions,eventType,chosenItems)||(isConfectionery&&(!!answers.inspirationPhotoUrl?.trim()||Number(answers.cakeFloors)>2));
+  const eventRules=configuredQuestions.some(question=>question.appliesTo.eventTypes.length>0&&questionMatchesItems(question,chosenItems));
+  const directQuote=chosenItems.some(item=>item.priceOnRequest===true)||quoteModeFor(configuredQuestions,eventType,chosenItems);
+  const cakeGuide=config.cakeDetailItemIds==null
+    ? isConfectionery&&directQuote
+    : chosenItems.some(item=>config.cakeDetailItemIds?.includes(item.id));
+  const hasEventStep=chosenItems.length>0&&(cakeGuide||eventRules);
+  const effectiveEvent=hasEventStep?eventType:null;
+  const effectiveAnswers:PublicOrderAnswers=cakeGuide?{...answers,childGender:effectiveEvent==="BATIZADO"?answers.childGender:null}
+    :kind==="TECHNICAL_SERVICE"?{deviceProblem:answers.deviceProblem}:kind==="BEAUTY"?{professionalPreference:answers.professionalPreference}:{};
+  const human=chosenItems.some(item=>item.priceOnRequest===true)||quoteModeFor(configuredQuestions,effectiveEvent,chosenItems);
   const confirmedHuman=human||confirmation?.needsHumanConversation===true||confirmation?.priceOnRequest===true;
-  const activeQuestions=applicablePublicQuestions(configuredQuestions,eventType,chosenItems).filter(question=>question.id!==QUOTE_QUESTION_ID);
-  const guestCount=guests.trim()?Number(guests):null;
-  const structuredAnswers=preparePublicAnswers(answers,eventType,guestCount,human,activeQuestions,customAnswers);
-  const visibleQuestions=activeQuestions.filter(question=>!["eventType","guests","guestsCount","inspiration","inspirationPhotoUrl","wantsSweets","sweets"].includes(question.id)||!isConfectionery);
+  const activeQuestions=applicablePublicQuestions(configuredQuestions,effectiveEvent,chosenItems,customAnswers).filter(question=>question.id!==QUOTE_QUESTION_ID);
+  const guestCount=cakeGuide&&guests.trim()?Number(guests):null;
+  const structuredAnswers=preparePublicAnswers(effectiveAnswers,effectiveEvent,guestCount,human,activeQuestions,customAnswers);
+  const visibleQuestions=activeQuestions.filter(question=>!["eventType","guests","guestsCount","inspiration","inspirationPhotoUrl","wantsSweets","sweets"].includes(question.id)||!cakeGuide);
   const questionInvalid=activeQuestions.find(question=>!questionAnswerValid(question,structuredAnswers[question.id]));
-  const detailsNeedDate=vocab.whenRequired||human;
-  const quoteItem=(item:PublicOrderItem)=>item.priceOnRequest===true||human||quoteModeFor(configuredQuestions,eventType,[...chosenItems,item]);
+  const detailsNeedDate=human||config.scheduleMode==="REQUIRED"||(config.scheduleMode!=="OPTIONAL"&&config.scheduleMode!=="HIDDEN"&&vocab.whenRequired);
+  const showDate=human||config.scheduleMode!=="HIDDEN";
+  const effectiveDate=showDate?scheduledFor:"";
+  const fulfillmentOptions=config.fulfillmentOptions?.length?config.fulfillmentOptions:vocab.fulfillments;
+  const fulfillment=fulfillmentOptions.includes(fulfillmentChoice)?fulfillmentChoice:fulfillmentOptions[0];
+  const quoteItem=(item:PublicOrderItem)=>item.priceOnRequest===true||quoteModeFor(configuredQuestions,effectiveEvent,[item]);
   const depositPercent = config.depositPercent ?? 0;
   const selectedAddons = useMemo(
     () =>
@@ -149,11 +161,13 @@ export default function PublicOrderPage({ data }: { data: PublicStorePageData })
   );
 
   const detailSteps: DetailStepId[]=[
-    ...(isConfectionery?["whenGuests","cake","sweetsPhoto"] as const:kind==="TECHNICAL_SERVICE"?["device"] as const:[]),
+    ...(hasEventStep?["event"] as const:[]),
+    ...(cakeGuide?["whenGuests","cake","sweetsPhoto"] as const:kind==="TECHNICAL_SERVICE"?["device"] as const:[]),
     ...(visibleQuestions.length?["questions"] as const:[]),
     "whenFulfillment",
   ];
-  const detailStep = detailSteps[Math.min(detailIndex, detailSteps.length - 1)];
+  const currentDetailIndex = Math.min(detailIndex, detailSteps.length - 1);
+  const detailStep = detailSteps[currentDetailIndex];
 
   const categories = useMemo(() => groupItemsByCategory(items), [items]);
   const visibleGroups = categories
@@ -170,10 +184,10 @@ export default function PublicOrderPage({ data }: { data: PublicStorePageData })
     }))
     .filter((group) => group.items.length > 0);
 
-  const eventLabel = eventType
+  const eventLabel = effectiveEvent
     ? t(`publicOrder.event.${eventType}.label`)
     : null;
-  const whenLabel = scheduledFor ? formatDateTime(new Date(scheduledFor)) : null;
+  const whenLabel = effectiveDate ? formatDateTime(new Date(effectiveDate)) : null;
   const fulfillmentLabel = t(
     fulfillment === "DELIVERY"
       ? "publicOrder.details.delivery"
@@ -186,7 +200,7 @@ export default function PublicOrderPage({ data }: { data: PublicStorePageData })
     customerName,
     eventLabel,
     whenLabel,
-    guestsCount: guests ? Number(guests) : null,
+    guestsCount: guestCount,
     linesLabel: lines.map(
       (line) =>
         `${line.quantity}× ${line.item.name}${line.options.length ? ` (${line.options.map((option) => option.label).join(", ")})` : ""}${line.notes ? ` — ${line.notes}` : ""}`,
@@ -194,9 +208,9 @@ export default function PublicOrderPage({ data }: { data: PublicStorePageData })
     addonsLabel: selectedAddons.map(
       (entry) => `${entry.quantity}× ${entry.addon.label}`,
     ),
-    answers,
+    answers: effectiveAnswers,
     fulfillmentLabel,
-    address,
+    address:fulfillment==="DELIVERY"?address:"",
     totalLabel: !human && totals.total > 0 ? formatCurrency(totals.total) : null,
     depositLabel: !human && totals.deposit > 0 ? formatCurrency(totals.deposit) : null,
     remainingLabel: !human && totals.total > 0 ? formatCurrency(totals.remaining) : null,
@@ -219,17 +233,17 @@ export default function PublicOrderPage({ data }: { data: PublicStorePageData })
 
   function validateStep(current: number): string {
     if (current === 0) {
-      if (isConfectionery && !eventType) return t("publicOrder.review.errorEvent");
       if (lines.length === 0) {
         return t("publicOrder.review.errorEmpty");
       }
     }
     if (current === 1) {
+      if (hasEventStep&&!effectiveEvent) return t("publicOrder.review.errorEvent");
       if (detailsNeedDate && !validRequestedDate(scheduledFor,human)) return t(human?"publicOrder.quote.errorDate":"publicOrder.review.errorWhen");
-      if (isConfectionery&&((human&&guestCount===null)||(guestCount!==null&&(!Number.isInteger(guestCount)||guestCount<1||guestCount>100000)))) return t("publicOrder.quote.errorGuests");
-      if (isConfectionery&&human&&!answers.inspiration?.trim()&&!answers.inspirationPhotoUrl?.trim()) return t("publicOrder.quote.errorModel");
-      if (!validInspirationUrl(answers.inspirationPhotoUrl??"")) return t("publicOrder.quote.errorPhoto");
-      if (isConfectionery&&human&&typeof answers.wantsSweets!=="boolean") return t("publicOrder.quote.errorSweets");
+      if (cakeGuide&&((human&&guestCount===null)||(guestCount!==null&&(!Number.isInteger(guestCount)||guestCount<1||guestCount>100000)))) return t("publicOrder.quote.errorGuests");
+      if (cakeGuide&&human&&!effectiveAnswers.inspiration?.trim()&&!effectiveAnswers.inspirationPhotoUrl?.trim()) return t("publicOrder.quote.errorModel");
+      if (!validInspirationUrl(effectiveAnswers.inspirationPhotoUrl??"")) return t("publicOrder.quote.errorPhoto");
+      if (cakeGuide&&human&&typeof effectiveAnswers.wantsSweets!=="boolean") return t("publicOrder.quote.errorSweets");
       if (questionInvalid) return t("publicOrder.builder.requiredAnswer",{label:questionInvalid.label});
       if (fulfillment === "DELIVERY" && !address.trim()) {
         return t("publicOrder.review.errorAddress");
@@ -245,17 +259,18 @@ export default function PublicOrderPage({ data }: { data: PublicStorePageData })
   }
 
   function next() {
-    if (step === 1 && detailIndex < detailSteps.length - 1) {
+    if (step === 1 && currentDetailIndex < detailSteps.length - 1) {
       const problem=
-        detailStep==="whenGuests"&&detailsNeedDate&&!validRequestedDate(scheduledFor,human)?t(human?"publicOrder.quote.errorDate":"publicOrder.review.errorWhen")
+        detailStep==="event"&&!effectiveEvent?t("publicOrder.review.errorEvent")
+        :detailStep==="whenGuests"&&detailsNeedDate&&!validRequestedDate(scheduledFor,human)?t(human?"publicOrder.quote.errorDate":"publicOrder.review.errorWhen")
         :detailStep==="whenGuests"&&((human&&guestCount===null)||(guestCount!==null&&(!Number.isInteger(guestCount)||guestCount<1||guestCount>100000)))?t("publicOrder.quote.errorGuests")
-        :detailStep==="sweetsPhoto"&&human&&!answers.inspiration?.trim()&&!answers.inspirationPhotoUrl?.trim()?t("publicOrder.quote.errorModel")
-        :detailStep==="sweetsPhoto"&&!validInspirationUrl(answers.inspirationPhotoUrl??"")?t("publicOrder.quote.errorPhoto")
-        :detailStep==="sweetsPhoto"&&human&&typeof answers.wantsSweets!=="boolean"?t("publicOrder.quote.errorSweets")
+        :detailStep==="sweetsPhoto"&&human&&!effectiveAnswers.inspiration?.trim()&&!effectiveAnswers.inspirationPhotoUrl?.trim()?t("publicOrder.quote.errorModel")
+        :detailStep==="sweetsPhoto"&&!validInspirationUrl(effectiveAnswers.inspirationPhotoUrl??"")?t("publicOrder.quote.errorPhoto")
+        :detailStep==="sweetsPhoto"&&human&&typeof effectiveAnswers.wantsSweets!=="boolean"?t("publicOrder.quote.errorSweets")
         :detailStep==="questions"&&questionInvalid?t("publicOrder.builder.requiredAnswer",{label:questionInvalid.label}):"";
       if (problem) return setError(problem);
       setError("");
-      setDetailIndex(detailIndex + 1);
+      setDetailIndex(currentDetailIndex + 1);
       scrollTop();
       return;
     }
@@ -267,8 +282,8 @@ export default function PublicOrderPage({ data }: { data: PublicStorePageData })
   function back() {
     if (submitLock.current) return;
     setError("");
-    if (step === 1 && detailIndex > 0) {
-      setDetailIndex(detailIndex - 1);
+    if (step === 1 && currentDetailIndex > 0) {
+      setDetailIndex(currentDetailIndex - 1);
       scrollTop();
       return;
     }
@@ -310,7 +325,7 @@ export default function PublicOrderPage({ data }: { data: PublicStorePageData })
         return;
       }
     }
-    const guestsCount = guests ? Number(guests) : null;
+    const guestsCount = guestCount;
     const payload: PublicOrderInput = {
       customerName: customerName.trim(),
       customerPhone: customerPhone.trim(),
@@ -330,14 +345,14 @@ export default function PublicOrderPage({ data }: { data: PublicStorePageData })
         price: entry.addon.price,
         quantity: entry.quantity,
       })),
-      scheduledFor: scheduledFor ? new Date(scheduledFor).toISOString() : null,
+      scheduledFor: effectiveDate ? new Date(effectiveDate).toISOString() : null,
       fulfillment,
       address: fulfillment === "DELIVERY" ? address.trim() : null,
       notes: [notes.trim(),...summaryData.customQuestionLabels].filter(Boolean).join("\n").slice(0,2000)||null,
       guestsCount,
-      eventType,
-      inspirationPhotoUrl: answers.inspirationPhotoUrl?.trim() || null,
-      wantsSweets: answers.wantsSweets ?? null,
+      eventType: effectiveEvent,
+      inspirationPhotoUrl: effectiveAnswers.inspirationPhotoUrl?.trim() || null,
+      wantsSweets: effectiveAnswers.wantsSweets ?? null,
       answers: structuredAnswers,
     };
     try {
@@ -461,7 +476,7 @@ export default function PublicOrderPage({ data }: { data: PublicStorePageData })
     t("publicOrder.steps.review"),
   ];
   const progress =
-    ((step + (step === 1 ? (detailIndex + 1) / detailSteps.length : step > 1 ? 1 : 0)) / 4) * 100;
+    ((step + (step === 1 ? (currentDetailIndex + 1) / detailSteps.length : step > 1 ? 1 : 0)) / 4) * 100;
 
   return (
     <Shell storeName={store.name}>
@@ -577,64 +592,8 @@ export default function PublicOrderPage({ data }: { data: PublicStorePageData })
         <div className="min-w-0">
         {step === 0 && (
           <>
-            {isConfectionery && (
-              <section aria-labelledby="event-title">
-                <h2 id="event-title" className={`text-2xl font-extrabold text-[#193511] ${displayFont}`}>
-                  {t("publicOrder.event.title")}
-                </h2>
-                <p className="mt-1 text-sm leading-6 text-[#161916]/60">
-                  {t("publicOrder.event.subtitle")}
-                </p>
-                <div className="mt-4 grid gap-2 sm:grid-cols-2" role="radiogroup" aria-labelledby="event-title">
-                  {CONFECTIONERY_EVENT_TYPES.map((option) => {
-                    const selected = eventType === option.value;
-                    return (
-                      <button
-                        key={option.value}
-                        type="button"
-                        role="radio"
-                        aria-checked={selected}
-                        onClick={() => {
-                          setEventType(option.value);
-                          setError("");
-                        }}
-                        className={`rounded-3xl border-2 p-4 text-left transition focus-visible:outline-3 focus-visible:outline-[#F89E09] ${
-                          selected
-                            ? "border-[#F89E09] bg-white shadow-lg shadow-[#F89E09]/15"
-                            : "border-[#193511]/10 bg-white/70 hover:border-[#F89E09]/60"
-                        }`}
-                      >
-                        <span className="flex items-center justify-between gap-2">
-                          <span className="font-black text-[#193511]">
-                            {t(`publicOrder.event.${option.value}.label`)}
-                          </span>
-                          <span className={`flex size-6 items-center justify-center rounded-full ${selected ? "bg-[#F89E09] text-[#193511]" : "bg-[#193511]/8 text-transparent"}`}>
-                            <Check className="size-4" />
-                          </span>
-                        </span>
-                        <span className="mt-1 block text-sm leading-5 text-[#161916]/55">
-                          {t(`publicOrder.event.${option.value}.hint`)}
-                        </span>
-                      </button>
-                    );
-                  })}
-                </div>
-                {human && (
-                  <div className="mt-4 rounded-3xl bg-[#193511] p-5 text-[#FBF2E4]">
-                    <p className="flex items-center gap-2 font-black">
-                      <Sparkles className="size-5 text-[#F89E09]" />
-                      {t("publicOrder.event.humanTitle")}
-                    </p>
-                    <p className="mt-2 text-sm leading-6 text-[#FBF2E4]/85">
-                      {config.personalizedRedirectText || t("publicOrder.event.humanBody")}
-                    </p>
-                  </div>
-                )}
-              </section>
-            )}
-
-            {human&&!isConfectionery&&<p role="status" className="mb-4 rounded-2xl bg-[#193511] p-4 text-sm font-bold text-[#FBF2E4]">{t("publicOrder.quote.pendingHint")}</p>}
-            <section aria-labelledby="catalog-title" className={isConfectionery ? "mt-10" : ""}>
+            {human&&<p role="status" className="mb-4 rounded-2xl bg-[#193511] p-4 text-sm font-bold text-[#FBF2E4]">{t("publicOrder.quote.pendingHint")}</p>}
+            <section aria-labelledby="catalog-title" >
               <h2 id="catalog-title" className={`text-2xl font-extrabold text-[#193511] ${displayFont}`}>
                 {t(`publicOrder.vocab.${kind}.catalog`)}
               </h2>
@@ -779,15 +738,72 @@ export default function PublicOrderPage({ data }: { data: PublicStorePageData })
             <h2 id="details-title" className={`text-2xl font-extrabold text-[#193511] ${displayFont}`}>
               {t(`publicOrder.vocab.${kind}.details`)}
             </h2>
-            {isConfectionery && (
+            {cakeGuide && (
               <p className="mt-2 rounded-2xl bg-[#F89E09]/15 px-4 py-3 text-sm font-bold leading-6 text-[#193511]">
                 {t("publicOrder.details.missingInfoNotice")}
               </p>
             )}
 
+            {detailStep === "event" && (
+              <section aria-labelledby="event-title">
+                <h2 id="event-title" className={`text-2xl font-extrabold text-[#193511] ${displayFont}`}>
+                  {t("publicOrder.event.title")}
+                </h2>
+                <p className="mt-1 text-sm leading-6 text-[#161916]/60">
+                  {t("publicOrder.event.subtitle")}
+                </p>
+                <div className="mt-4 grid gap-2 sm:grid-cols-2" role="radiogroup" aria-labelledby="event-title">
+                  {CONFECTIONERY_EVENT_TYPES.map((option) => {
+                    const selected = eventType === option.value;
+                    return (
+                      <button
+                        key={option.value}
+                        type="button"
+                        role="radio"
+                        aria-checked={selected}
+                        onClick={() => {
+                          setEventType(option.value);
+                          setError("");
+                        }}
+                        className={`rounded-3xl border-2 p-4 text-left transition focus-visible:outline-3 focus-visible:outline-[#F89E09] ${
+                          selected
+                            ? "border-[#F89E09] bg-white shadow-lg shadow-[#F89E09]/15"
+                            : "border-[#193511]/10 bg-white/70 hover:border-[#F89E09]/60"
+                        }`}
+                      >
+                        <span className="flex items-center justify-between gap-2">
+                          <span className="font-black text-[#193511]">
+                            {t(`publicOrder.event.${option.value}.label`)}
+                          </span>
+                          <span className={`flex size-6 items-center justify-center rounded-full ${selected ? "bg-[#F89E09] text-[#193511]" : "bg-[#193511]/8 text-transparent"}`}>
+                            <Check className="size-4" />
+                          </span>
+                        </span>
+                        <span className="mt-1 block text-sm leading-5 text-[#161916]/55">
+                          {t(`publicOrder.event.${option.value}.hint`)}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+                {human && (
+                  <div className="mt-4 rounded-3xl bg-[#193511] p-5 text-[#FBF2E4]">
+                    <p className="flex items-center gap-2 font-black">
+                      <Sparkles className="size-5 text-[#F89E09]" />
+                      {t("publicOrder.event.humanTitle")}
+                    </p>
+                    <p className="mt-2 text-sm leading-6 text-[#FBF2E4]/85">
+                      {config.personalizedRedirectText || t("publicOrder.event.humanBody")}
+                    </p>
+                  </div>
+                )}
+              </section>
+            )}
+
+
             {detailStep === "whenGuests" && (
               <div className="mt-6 space-y-5">
-                <div>
+                {showDate&&<div>
                   <label htmlFor="scheduledFor" className={labelClass}>
                     {t(`publicOrder.vocab.${kind}.when`)}
                   </label>
@@ -801,7 +817,7 @@ export default function PublicOrderPage({ data }: { data: PublicStorePageData })
                     onChange={(event) => setScheduledFor(event.target.value)}
                     className={`${inputClass} mt-2`}
                   />
-                </div>
+                </div>}
                 <div>
                   <label htmlFor="guests" className={labelClass}>
                     <Users className="mr-1.5 inline size-4 text-[#F89E09]" />
@@ -932,10 +948,10 @@ export default function PublicOrderPage({ data }: { data: PublicStorePageData })
               </div>
             )}
 
-            {detailStep==="questions"&&<><p className="mt-4 text-sm font-semibold text-[#42574a]">{t("publicOrder.builder.customerHint")}</p><PublicOrderQuestionFields questions={visibleQuestions} values={structuredAnswers} onChange={(id,value)=>setCustomAnswers(current=>({...current,[id]:value}))} showErrors={!!error}/></>}
+            {detailStep==="questions"&&<><p className="mt-4 text-sm font-semibold text-[#42574a]">{t("publicOrder.builder.customerHint")}</p><PublicOrderQuestionFields questions={visibleQuestions} values={structuredAnswers} onChange={(id,value)=>setCustomAnswers(current=>{const next={...current,[id]:value};const active=new Set(applicablePublicQuestions(configuredQuestions,effectiveEvent,chosenItems,next).map(q=>q.id));return Object.fromEntries(Object.entries(next).filter(([key])=>active.has(key)));})} showErrors={!!error}/></>}
             {detailStep === "whenFulfillment" && (
               <div className="mt-6 space-y-6">
-                {!isConfectionery && (
+                {!cakeGuide && showDate && (
                   <div>
                     <label htmlFor="scheduledFor2" className={labelClass}>
                       {t(`publicOrder.vocab.${kind}.when`)}{" "}
@@ -971,7 +987,7 @@ export default function PublicOrderPage({ data }: { data: PublicStorePageData })
                 <fieldset>
                   <legend className={labelClass}>{t("publicOrder.details.fulfillment")}</legend>
                   <div className="mt-2 grid gap-2 sm:grid-cols-3">
-                    {vocab.fulfillments.map((option) => (
+                    {fulfillmentOptions.map((option) => (
                       <button
                         key={option}
                         type="button"
@@ -1091,18 +1107,18 @@ export default function PublicOrderPage({ data }: { data: PublicStorePageData })
               <ReviewCard title={t("publicOrder.steps.details")} editLabel={t("publicOrder.steps.edit")} onEdit={() => goTo(1)}>
                 <ul className="space-y-1 text-sm font-semibold text-[#161916]/75">
                   {whenLabel && <li>{whenLabel}</li>}
-                  {guests && <li>{t("publicOrder.details.guests")}: {guests}</li>}
+                  {guestCount!==null && <li>{t("publicOrder.details.guests")}: {guestCount}</li>}
                   <li>
                     {fulfillmentLabel}
                     {fulfillment === "DELIVERY" && address ? ` — ${address}` : ""}
                   </li>
-                  {answers.wantsSweets != null && (
-                    <li>{answers.wantsSweets ? t("publicOrder.details.cakeAndSweets") : t("publicOrder.details.onlyCake")}</li>
+                  {effectiveAnswers.wantsSweets != null && (
+                    <li>{effectiveAnswers.wantsSweets ? t("publicOrder.details.cakeAndSweets") : t("publicOrder.details.onlyCake")}</li>
                   )}
-                  {answers.colorsTheme && <li>{t("publicOrder.details.colorsTheme")}: {answers.colorsTheme}</li>}
-                  {answers.nameOnCake && <li>{t("publicOrder.details.nameOnCake")}: {answers.nameOnCake}</li>}
-                  {answers.inspiration&&<li>{t("publicOrder.quote.model")}: {answers.inspiration}</li>}
-                  {answers.inspirationPhotoUrl&&<li className="break-all">{t("publicOrder.details.inspiration")}: {answers.inspirationPhotoUrl}</li>}
+                  {effectiveAnswers.colorsTheme && <li>{t("publicOrder.details.colorsTheme")}: {effectiveAnswers.colorsTheme}</li>}
+                  {effectiveAnswers.nameOnCake && <li>{t("publicOrder.details.nameOnCake")}: {effectiveAnswers.nameOnCake}</li>}
+                  {effectiveAnswers.inspiration&&<li>{t("publicOrder.quote.model")}: {effectiveAnswers.inspiration}</li>}
+                  {effectiveAnswers.inspirationPhotoUrl&&<li className="break-all">{t("publicOrder.details.inspiration")}: {effectiveAnswers.inspirationPhotoUrl}</li>}
                   {summaryData.customQuestionLabels.map((label,index)=><li key={index} className="break-words">{label}</li>)}
                 </ul>
               </ReviewCard>
@@ -1207,7 +1223,7 @@ export default function PublicOrderPage({ data }: { data: PublicStorePageData })
               onClick={next}
               className="col-span-2 flex min-h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-[#F89E09] px-4 font-black text-[#193511] transition hover:brightness-105 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#193511] sm:w-auto"
             >
-              {t(step === 0 ? "publicOrder.steps.nextDetails" : step === 2 ? "publicOrder.steps.nextReview" : detailIndex === detailSteps.length - 1 ? "publicOrder.steps.nextData" : "publicOrder.steps.continue")} <ArrowRight className="size-4" />
+              {t(step === 0 ? "publicOrder.steps.nextDetails" : step === 2 ? "publicOrder.steps.nextReview" : currentDetailIndex === detailSteps.length - 1 ? "publicOrder.steps.nextData" : "publicOrder.steps.continue")} <ArrowRight className="size-4" />
             </button>
           ) : (
             <button

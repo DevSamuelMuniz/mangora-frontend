@@ -348,3 +348,7 @@ disponibilidade antes do aceite; orçamento não pula os passos via Kanban.
 ## Transição entre lojas
 
 A transição de escopo usa StoreTransitionScreen com BrandLogo e MascotPose (guide). Fundo creme #fff8ea, destaque manga e texto verde, título Bricolage e indicador indeterminado. Nome da loja de destino vem da seleção; troca externa sem nome usa texto genérico. Layout central responsivo, com movimento opcional; sem atrasar navegação ou exibir dados anteriores.
+
+## Roteiro configurável do link público
+
+O catálogo vem antes das perguntas. O fluxo preserva as cores da vitrine e só mostra etapas do modelo detalhado de confeitaria quando o item selecionado o utiliza. O editor do lojista seleciona os produtos no modelo, define data e modalidades e configura campos por produto/categoria/evento, inclusive dependências de respostas anteriores. Barra de salvamento fixa quando aberta ou com alterações pendentes.

@@ -131,9 +131,11 @@ describe("PublicOrderPage — contrato de envio", () => {
       ]},
       items:[{id:"cake",name:"Bolo casamento personalizado",category:"Bolos de festa",price:0.01,options:[]}]
     });
-    fireEvent.click(screen.getByRole("radio",{name:/Casamento \/ personalizado/}));
+    expect(screen.queryByRole("radio",{name:/Casamento \/ personalizado/})).toBeNull();
     fireEvent.click(screen.getByRole("button",{name:/Quero este/}));
     expect(screen.queryByText(/R\$\s*0,01/)).toBeNull();
+    advance();
+    fireEvent.click(screen.getByRole("radio",{name:/Casamento \/ personalizado/}));
     advance();
     fireEvent.change(screen.getByLabelText("Data e hora do evento/entrega"),{target:{value:"2030-01-20T15:00"}});
     advance();
@@ -160,6 +162,52 @@ describe("PublicOrderPage — contrato de envio", () => {
     expect(payload.answers).not.toHaveProperty("q-irrelevante");
     expect(await screen.findByRole("heading",{name:"Solicitação enviada!"})).toBeTruthy();
     expect(screen.queryByText(/R\$\s*39,90/)).toBeNull();
+  });
+
+  it("kit simples da confeitaria ignora o modelo de casamento e perguntas dos outros produtos", async()=>{
+    const fetchMock=mockOrderEndpoint();
+    renderOrder({...restaurant,store:{...restaurant.store,name:"Confeitaria Demo"},
+      config:{enabled:true,scheduleMode:"OPTIONAL",questions:[
+        {id:"personalized",label:"Orçamento",type:"boolean",required:true,options:[],helpText:null,appliesTo:{itemIds:["wedding"],categories:[],eventTypes:[]}},
+        {id:"q-wedding",label:"Andares do bolo",type:"number",required:true,options:[],helpText:null,appliesTo:{itemIds:["wedding"],categories:[],eventTypes:[]}},
+      ]},items:[{id:"kit",name:"Kit simples",category:"Kits",price:45,options:[]},{id:"wedding",name:"Bolo casamento",category:"Bolos",price:.01,priceOnRequest:true,options:[]}]});
+    expect(screen.queryByRole("radio",{name:/Casamento/})).toBeNull();
+    fireEvent.click(within(screen.getByText("Kit simples",{exact:true}).closest("li")!).getByRole("button",{name:/Quero este/}));
+    advance();
+    expect(screen.queryByLabelText("Quantidade de convidados")).toBeNull();
+    expect(screen.queryByLabelText("Andares do bolo")).toBeNull();
+    fireEvent.click(screen.getByRole("button",{name:"Retirada na loja"}));
+    advance();fillCustomer();
+    fireEvent.click(screen.getByRole("button",{name:"Enviar pedido para a loja"}));
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    const payload=JSON.parse(String(fetchMock.mock.calls[0][1].body));
+    expect(payload).toMatchObject({eventType:null,guestsCount:null,items:[{itemId:"kit",unitPrice:45}]});
+    expect(payload.answers).not.toHaveProperty("personalized");
+    expect(payload.answers).not.toHaveProperty("q-wedding");
+  });
+
+  it("condição por resposta só exige o campo ativo, remove resposta antiga e usa a modalidade configurada",async()=>{
+    const fetchMock=mockOrderEndpoint();
+    const appliesTo={itemIds:["pizza-1"],categories:[],eventTypes:[]};
+    renderOrder({...restaurant,config:{enabled:true,cakeDetailItemIds:[],scheduleMode:"HIDDEN",fulfillmentOptions:["PICKUP"],questions:[
+      {id:"q-topo",label:"Deseja decoração?",type:"boolean",required:true,options:[],helpText:null,appliesTo},
+      {id:"q-texto",label:"Qual frase?",type:"text",required:true,options:[],helpText:null,appliesTo,showWhen:{questionId:"q-topo",values:["true"]}},
+    ]}});
+    fireEvent.click(screen.getByRole("button",{name:"Adicionar"}));advance();
+    expect(screen.queryByLabelText(/Qual frase/)).toBeNull();
+    fireEvent.click(screen.getByRole("radio",{name:"Sim"}));
+    fireEvent.change(screen.getByLabelText(/Qual frase/),{target:{value:"Resposta antiga"}});
+    fireEvent.click(screen.getByRole("radio",{name:"Não"}));
+    expect(screen.queryByLabelText(/Qual frase/)).toBeNull();
+    advance();
+    expect(screen.queryByLabelText("Data e hora do pedido")).toBeNull();
+    expect(screen.queryByRole("button",{name:"Entrega"})).toBeNull();
+    expect(screen.getByRole("button",{name:"Retirada na loja"})).toBeTruthy();
+    advance();fillCustomer();fireEvent.click(screen.getByRole("button",{name:"Enviar pedido para a loja"}));
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    const payload=JSON.parse(String(fetchMock.mock.calls[0][1].body));
+    expect(payload).toMatchObject({fulfillment:"PICKUP",scheduledFor:null,answers:{"q-topo":false}});
+    expect(payload.answers).not.toHaveProperty("q-texto");
   });
 
   it("limpa uma busca sem resultados e edita o carrinho sem sair do catálogo", () => {

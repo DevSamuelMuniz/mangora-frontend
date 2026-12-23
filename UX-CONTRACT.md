@@ -266,3 +266,7 @@ permissões da API e o isolamento entre unidades continuam vigentes.
 ## Troca de loja
 
 UnitQueryProvider é o dono da transição; a tela bloqueia e torna inerte o ambiente anterior até confirmação e recarga. A seleção pelas duas entradas (menu e Lojas) carrega somente o nome de exibição da loja de destino localmente; o identificador de vínculo continua sendo o único dado enviado à API. Falha limpa o nome e retorna à loja atual com mensagem de erro; eventos de outra aba usam texto genérico até o escopo autenticado ser confirmado. Sem temporizador artificial. Cobertura: UnitQueryProvider.test.tsx e useUnits.test.tsx.
+
+## Perguntas condicionais da vitrine
+
+Produto e categoria devem casar no mesmo item; evento e resposta anterior também precisam satisfazer a condição. Somente perguntas aplicáveis entram no payload e são exigidas na API. Respostas que deixam de se aplicar não entram no resumo. O modelo detalhado é automático para itens sob orçamento na confeitaria ou explicitamente selecionado pelo lojista; lista vazia usa só as perguntas próprias. Orçamentos continuam pendentes de preço real e data futura, independentemente do modelo. Nome, telefone, carrinho e endereço para entrega continuam obrigatórios. Salvar exige configuração válida, confirmação explícita pela barra fixa e feedback de sucesso/erro.
