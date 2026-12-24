@@ -2,7 +2,7 @@
 
 import { usePreferredCountry } from "@/lib/regional/use-preferred-country";
 import Link from "next/link";
-import { FormEvent, useRef, useState } from "react";
+import { FormEvent, useEffect, useRef, useState } from "react";
 import { ArrowLeft, ArrowRight, Building2, Check, CheckCircle2, Eye, EyeOff, Globe2, LoaderCircle, LockKeyhole, Mail, Phone, ShieldCheck, TicketPercent, User, type LucideIcon } from "lucide-react";
 import AuthVisualPanel from "@/components/auth/AuthVisualPanel";
 import { useT } from "@/i18n/provider";
@@ -14,6 +14,9 @@ import type { AuthSession } from "@/lib/auth/types";
 import { marketCountries } from "@/lib/international";
 import SegmentPicker from "@/components/segments/SegmentPicker";
 import type { SegmentKey } from "@/lib/segments";
+
+const TRIAL_PLANS = { start: "Start", business: "Business", premium: "Premium" } as const;
+type TrialPlan = keyof typeof TRIAL_PLANS;
 
 export default function CadastroPage() {
   const t = useT();
@@ -28,6 +31,13 @@ export default function CadastroPage() {
   const [error, setError] = useState("");
   const [success, setSuccess] = useState(false);
   const [country, setCountry] = usePreferredCountry();
+  // Plano escolhido na landing (?plan=business): preservado e mostrado aqui,
+  // e enviado no cadastro para o teste de 7 dias começar no plano certo.
+  const [selectedPlan, setSelectedPlan] = useState<TrialPlan | null>(null);
+  useEffect(() => {
+    const plan = new URLSearchParams(window.location.search).get("plan")?.toLowerCase();
+    if (plan && plan in TRIAL_PLANS) setSelectedPlan(plan as TrialPlan);
+  }, []);
 
   const setField = (name: keyof typeof fields) => (event: { target: { value: string } }) =>
     setFields((current) => ({ ...current, [name]: event.target.value }));
@@ -65,6 +75,7 @@ export default function CadastroPage() {
       email: fields.email.trim().toLowerCase(),
       password: fields.password,
       couponCode: fields.couponCode.trim().toUpperCase() || undefined,
+      plan: selectedPlan ? selectedPlan.toUpperCase() : undefined,
       acceptedTerms,
       country,
     };
@@ -110,6 +121,7 @@ export default function CadastroPage() {
                   <p className="text-xs font-black uppercase tracking-[0.18em] text-[#ff6b1a]">{t("publicPages.register.trialChip")}</p>
                   <h1 className="mt-2 font-[family-name:var(--font-bricolage)] text-3xl font-extrabold leading-none tracking-[-0.045em] text-[#123d2b] sm:text-4xl xl:text-[2.75rem]">{t("publicPages.register.title")}</h1>
                   <p className="mt-2 text-sm font-medium leading-6 text-[#597064]">{t("publicPages.register.subtitle")}</p>
+                  {selectedPlan && <p className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-[#dff4e7] px-3 py-1 text-xs font-extrabold text-[#147a45]"><Check className="size-3.5" aria-hidden="true" />{t("publicPages.register.selectedPlan", { plan: TRIAL_PLANS[selectedPlan] })}</p>}
                 </div>
                 <span className="hidden size-12 shrink-0 rotate-6 items-center justify-center rounded-2xl bg-[#dff4e7] text-[#147a45] sm:flex"><ShieldCheck className="size-6" /></span>
               </div>
