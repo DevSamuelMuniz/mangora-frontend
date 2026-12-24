@@ -378,6 +378,37 @@ function asNumber(value: unknown): number {
   return typeof parsed === "number" && Number.isFinite(parsed) ? parsed : 0;
 }
 
+/**
+ * Rede de segurança da vitrine pública: descrição cadastrada pode conter
+ * anotação interna da loja (custo, margem, fornecedor...). Remove os trechos
+ * com marcador interno e devolve só o texto de cliente — ou null quando não
+ * sobra nada apresentável. Não substitui limpar a descrição cadastrada nem
+ * um campo de descrição pública no backend.
+ */
+const INTERNAL_MARKERS =
+  /custo(?!-benef)|margem|lucro|pre[çc]o de (?:compra|custo)|valor de compra|fornecedor|estoque interno|uso interno|obs\.? interna|observa[çc][ãa]o interna|comiss[ãa]o interna|markup|\bcmv\b|internal use|supplier|\bcost\b|\bmargin\b|\bprofit\b|coste|margen|proveedor/i;
+
+export function publicDescription(value: string | null | undefined): string | null {
+  if (!value) return null;
+  const withoutParentheticals = value.replace(/\([^)]*\)|\[[^\]]*\]/g, (segment) =>
+    INTERNAL_MARKERS.test(segment) ? " " : segment,
+  );
+  const kept: string[] = [];
+  for (const rawSegment of withoutParentheticals.split(/(?<=[.!?])\s+|\n+|;|\s+-\s+/)) {
+    const segment = rawSegment.trim().replace(/\s+/g, " ");
+    if (!segment) continue;
+    const marker = INTERNAL_MARKERS.exec(segment);
+    if (!marker) {
+      kept.push(segment);
+      continue;
+    }
+    const prefix = segment.slice(0, marker.index).replace(/[\s,;:·•-]+$/, "").trim();
+    if (prefix.length >= 3) kept.push(prefix);
+  }
+  const result = kept.join(" ").replace(/\s+([.!?,;:])/g, "$1").trim();
+  return result || null;
+}
+
 function normalizeItem(raw: unknown): PublicOrderItem | null {
   const item = asRecord(raw);
   const id = asString(item.id);
@@ -401,7 +432,7 @@ function normalizeItem(raw: unknown): PublicOrderItem | null {
   return {
     id,
     name,
-    description: asString(item.description),
+    description: publicDescription(asString(item.description)),
     price: asNumber(item.price),
     priceOnRequest: item.priceOnRequest === true,
     imageUrl: asString(item.imageUrl),
@@ -437,7 +468,9 @@ export function normalizePublicStore(raw: unknown): PublicStorePageData | null {
     cakeDetailItemIds: Array.isArray(configRaw.cakeDetailItemIds)?configRaw.cakeDetailItemIds.filter((id):id is string=>typeof id==="string"):null,
     scheduleMode: configRaw.scheduleMode === "OPTIONAL" || configRaw.scheduleMode === "REQUIRED" || configRaw.scheduleMode === "HIDDEN"?configRaw.scheduleMode:"AUTO",
     fulfillmentOptions: Array.isArray(configRaw.fulfillmentOptions)?configRaw.fulfillmentOptions.filter((mode):mode is "DELIVERY"|"PICKUP"|"ON_SITE"=>["DELIVERY","PICKUP","ON_SITE"].includes(String(mode))):null,
-    welcomeMessage: asString(configRaw.welcomeMessage) ?? asString(storeRaw.description),
+    welcomeMessage:
+      publicDescription(asString(configRaw.welcomeMessage)) ??
+      publicDescription(asString(storeRaw.description)),
     depositPercent:
       configRaw.depositPercent == null ? null : asNumber(configRaw.depositPercent),
     personalizedRedirectText: asString(configRaw.personalizedRedirectText),

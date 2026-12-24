@@ -181,7 +181,11 @@
     "errorPhone": "Indica un teléfono/WhatsApp válido.",
     "errorWhen": "Indica la fecha y la hora.",
     "errorAddress": "Indica la dirección de entrega.",
-    "errorSubmit": "No se pudo enviar ahora. Revisa los datos e inténtalo de nuevo."
+    "errorSubmit": "No se pudo enviar ahora. Revisa los datos e inténtalo de nuevo.",
+    "errorSubmitInvalid": "Algún dato del pedido no fue aceptado. Revisa nombre, teléfono, artículos y horario e inténtalo de nuevo.",
+    "errorSubmitConflict": "La tienda no puede recibir este pedido en ese horario (puede estar completa o no disponible). Elige otro horario o habla con la tienda por WhatsApp.",
+    "errorSubmitRateLimit": "Demasiados intentos en poco tiempo. Espera un momento e inténtalo de nuevo.",
+    "errorSubmitNetwork": "Problema temporal de conexión al enviar. Inténtalo de nuevo en unos instantes, o habla con la tienda por WhatsApp con el resumen listo."
   },
   "confirmation": {
     "rememberRoute": "Recordar mi dirección en esta pestaña para consultar la ruta",

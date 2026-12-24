@@ -30,7 +30,7 @@ import ModalDialog from "@/components/ui/ModalDialog";
 import PublicOrderQuestionFields from "./PublicOrderQuestionFields";
 import { applicablePublicQuestions, preparePublicAnswers, presentQuestionValue, questionAnswerValid, questionMatchesItems, quoteModeFor, QUOTE_QUESTION_ID, validInspirationUrl, validRequestedDate } from "@/lib/public-order-questions";
 import { useFormatters, useT } from "@/i18n/provider";
-import { apiRequest } from "@/lib/api/client";
+import { ApiError, apiRequest } from "@/lib/api/client";
 import { rememberTrackingDestination } from "@/lib/public-order-tracking-destination";
 import {
   CONFECTIONERY_EVENT_TYPES,
@@ -365,8 +365,19 @@ export default function PublicOrderPage({ data }: { data: PublicStorePageData })
       );
       setConfirmation(result);
       scrollTop();
-    } catch {
-      setError(t("publicOrder.review.errorSubmit"));
+    } catch (submitError) {
+      const status = submitError instanceof ApiError ? submitError.status : 0;
+      setError(
+        t(
+          status === 400 || status === 422
+            ? "publicOrder.review.errorSubmitInvalid"
+            : status === 409
+              ? "publicOrder.review.errorSubmitConflict"
+              : status === 429
+                ? "publicOrder.review.errorSubmitRateLimit"
+                : "publicOrder.review.errorSubmitNetwork",
+        ),
+      );
     } finally {
       submitLock.current = false;
       setSubmitting(false);

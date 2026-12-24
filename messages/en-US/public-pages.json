@@ -30,6 +30,7 @@
     "metaTitle": "Create account",
     "metaDescription": "Create your Mangora account and try every feature for 7 days, no card.",
     "trialChip": "7 days free · no card",
+    "selectedPlan": "Chosen plan: {plan} · 7 days free, no card",
     "title": "Let's set up your Mangora.",
     "subtitle": "Fill in the essentials and use any plan free for 7 days, no card. Then choose Start, Business or Premium to continue.",
     "hasAccount": "Already have an account?",

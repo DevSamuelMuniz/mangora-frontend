@@ -11,6 +11,7 @@ import {
   normalizePublicStore,
   normalizePublicTracking,
   publicCartTotals,
+  publicDescription,
   publicOrderKind,
   publicOrderVocabulary,
   publicOrderWhatsappMessage,
@@ -51,6 +52,44 @@ describe("vocabulário por segmento", () => {
     expect(needsHumanConversation("CONFECTIONERY", "CASAMENTO_PERSONALIZADO")).toBe(true);
     expect(needsHumanConversation("CONFECTIONERY", "BATIZADO")).toBe(false);
     expect(needsHumanConversation("RESTAURANT", "CASAMENTO_PERSONALIZADO")).toBe(false);
+  });
+});
+
+describe("descrição pública sem vazamento interno", () => {
+  it("remove custo interno e mantém o texto do cliente", () => {
+    expect(publicDescription("Custo estimado: R$ 20,90")).toBeNull();
+    expect(publicDescription("Calabresa, cebola e orégano. Custo: R$ 20,90")).toBe(
+      "Calabresa, cebola e orégano.",
+    );
+    expect(publicDescription("Molho de tomate e mussarela (margem de 40%)")).toBe(
+      "Molho de tomate e mussarela",
+    );
+    expect(publicDescription("Uso interno: conferir fornecedor")).toBeNull();
+  });
+
+  it("descrição legítima de cardápio continua intacta", () => {
+    expect(publicDescription("Calabresa, cebola roxa e orégano. Serve 2 pessoas.")).toBe(
+      "Calabresa, cebola roxa e orégano. Serve 2 pessoas.",
+    );
+    expect(publicDescription("Ótimo custo-benefício para a família")).toBe(
+      "Ótimo custo-benefício para a família",
+    );
+    expect(publicDescription(null)).toBeNull();
+    expect(publicDescription("   ")).toBeNull();
+  });
+
+  it("normalizePublicStore filtra item e fallback da mensagem de boas-vindas", () => {
+    const data = normalizePublicStore({
+      store: { name: "Loja", slug: "loja", description: "Custo interno da loja" },
+      config: {},
+      items: [
+        { id: "1", name: "Pizza", price: 50, description: "Queijo e tomate. Custo: R$ 20,90" },
+        { id: "2", name: "Suco", price: 10, description: "Custo estimado: R$ 3,00" },
+      ],
+    });
+    expect(data?.config.welcomeMessage).toBeNull();
+    expect(data?.items[0]?.description).toBe("Queijo e tomate.");
+    expect(data?.items[1]?.description).toBeNull();
   });
 });
 

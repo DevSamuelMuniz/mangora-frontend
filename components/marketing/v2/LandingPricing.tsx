@@ -20,7 +20,7 @@ export default function LandingPricing({ copy, campaign, locale }: { copy: Landi
     <div className="lp2-plans">{plans.map(plan => <article key={plan.id} className={`lp2-plan ${plan.featured ? "lp2-plan--featured" : ""} ${plan.id === "start" ? "lp2-plan--start" : ""}`}>
       {plan.featured && <span className="lp2-plan__badge">{copy.recommended}</span>}<h3>{plan.name}</h3><span className={`lp2-plan__trial ${plan.id === "start" ? "lp2-plan__trial--highlight" : ""}`}>{copy.trial}</span><p className="lp2-plan__description">{plan.description}</p>
       <div className="lp2-plan__price"><RegionalPlanPrice planCode={plan.id.toUpperCase()} fallback={formatCatalogPrice(Number(plan.price) * 100)} fallbackAmountCents={Number(plan.price) * 100} promotion={active && eligible.includes(plan.id.toUpperCase()) && campaign ? { percent: campaign.discountPercent, months: campaign.discountMonths } : null} monthSuffix={copy.month} /></div>
-      <Link href="/cadastro" data-plan={plan.id} className={`lp2-button ${plan.featured || plan.id === "start" ? "" : "lp2-button--outline"}`}>{copy.start}<ArrowRight aria-hidden="true" className="size-4" /></Link>
+      <Link href={`/cadastro?plan=${plan.id}`} data-plan={plan.id} className={`lp2-button ${plan.featured || plan.id === "start" ? "" : "lp2-button--outline"}`}>{copy.start}<ArrowRight aria-hidden="true" className="size-4" /></Link>
       <ul>{plan.features.map(feature => <li key={feature}><Check aria-hidden="true" className="size-4" />{feature}</li>)}</ul>
     </article>)}</div>
     <p className="lp2-pricing__note">{copy.unit}</p>

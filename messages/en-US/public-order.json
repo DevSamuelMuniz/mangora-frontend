@@ -181,7 +181,11 @@
     "errorPhone": "Enter a valid phone/WhatsApp.",
     "errorWhen": "Enter the date and time.",
     "errorAddress": "Enter the delivery address.",
-    "errorSubmit": "Could not send right now. Check the details and try again — or message the store on WhatsApp with the ready summary."
+    "errorSubmit": "Could not send right now. Check the details and try again — or message the store on WhatsApp with the ready summary.",
+    "errorSubmitInvalid": "Some order detail was not accepted. Check your name, phone, items and time, then try again.",
+    "errorSubmitConflict": "The store cannot take this order at that time (it may be full or unavailable). Pick another time or message the store on WhatsApp.",
+    "errorSubmitRateLimit": "Too many attempts in a short time. Wait a moment and try sending again.",
+    "errorSubmitNetwork": "Temporary connection problem while sending. Try again in a moment — or message the store on WhatsApp with the ready summary."
   },
   "confirmation": {
     "rememberRoute": "Remember my address in this tab to check the route",
