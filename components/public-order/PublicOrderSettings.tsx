@@ -135,6 +135,13 @@ function PublicOrderSettingsForm({
   const questionsValid = draft.questions.length<=50 && draft.questions.every(questionConfigurationValid) && questionConditionsValid(draft.questions) && (draft.fulfillmentOptions===null||draft.fulfillmentOptions.length>0);
   const catalogValid = draft.visibleItemIds===null || draft.visibleItemIds.length<=500;
   const busy = saveSettings.isPending;
+  // Sem WhatsApp válido (config ou telefone da loja), o cliente fica sem
+  // falar com a loja depois do pedido: ligar o link exige o número. Loja
+  // já ligada sem número não é desligada — só recebe o aviso.
+  const whatsappDigits = (draft.whatsappNumber.trim() || company.phone || "").replace(/\D/g, "");
+  const whatsappValid = /^\d{10,15}$/.test(whatsappDigits);
+  const whatsappMissing = draft.enabled && !whatsappValid;
+  const blockEnableWithoutWhatsapp = whatsappMissing && !publishedEnabled;
 
   async function copy(text: string, which: "link" | "greeting") {
     try {
@@ -150,7 +157,7 @@ function PublicOrderSettingsForm({
   }
 
   async function save() {
-    if (!slugValid || !numericValid || !questionsValid || !catalogValid || busy || !dirty) return;
+    if (!slugValid || !numericValid || !questionsValid || !catalogValid || busy || !dirty || blockEnableWithoutWhatsapp) return;
     setSaveError("");
     const deposit = draft.depositPercent.trim()
       ? Math.min(100, Math.max(0, Number(draft.depositPercent)))
@@ -349,6 +356,11 @@ function PublicOrderSettingsForm({
             <p className="mt-1 text-xs text-slate-600">
               {t("publicOrder.owner.whatsappHint")}
             </p>
+            {whatsappMissing && (
+              <p role="alert" className="mt-2 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs font-bold leading-5 text-amber-900">
+                {t("publicOrder.owner.whatsappRequired")}
+              </p>
+            )}
           </div>
           <div className="sm:col-span-2">
             <label htmlFor="public-map-address" className={labelClass}>{t("publicOrder.owner.publicLocationAddress")}</label>
@@ -573,7 +585,7 @@ function PublicOrderSettingsForm({
           <span role="status" className="text-sm font-semibold text-slate-600">{busy?t("publicOrder.owner.saving"):dirty&&(!slugValid||!numericValid||!questionsValid||!catalogValid)?t("publicOrder.builder.saveInvalid"):dirty ? t("publicOrder.owner.unsaved") : t("publicOrder.owner.upToDate")}</span>
           <div className={`grid w-full gap-2 sm:flex sm:w-auto ${dirty?"grid-cols-2":"grid-cols-1"}`}>
             {dirty && <button type="button" disabled={busy} onClick={() => { setDraft(draftFrom(company.slug, company.publicOrderConfig)); setSaveError(""); }} className="min-h-11 cursor-pointer rounded-xl border border-slate-200 bg-white px-2 text-sm font-bold text-slate-700 hover:bg-slate-50 disabled:opacity-50">{t("publicOrder.owner.discard")}</button>}
-            <button type="button" disabled={busy || !slugValid || !numericValid || !questionsValid || !catalogValid || !dirty} aria-busy={busy} onClick={() => void save()} className="flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-xl bg-orange-600 px-3 sm:px-5 text-sm font-bold text-white disabled:cursor-default disabled:opacity-40">{busy ? <LoaderCircle className="size-4 animate-spin" /> : <Save className="size-4" />}{busy ? t("publicOrder.owner.saving") : t("publicOrder.owner.save")}</button>
+            <button type="button" disabled={busy || !slugValid || !numericValid || !questionsValid || !catalogValid || !dirty || blockEnableWithoutWhatsapp} aria-busy={busy} onClick={() => void save()} className="flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-xl bg-orange-600 px-3 sm:px-5 text-sm font-bold text-white disabled:cursor-default disabled:opacity-40">{busy ? <LoaderCircle className="size-4 animate-spin" /> : <Save className="size-4" />}{busy ? t("publicOrder.owner.saving") : t("publicOrder.owner.save")}</button>
           </div>
         </footer></>}
     </section>
