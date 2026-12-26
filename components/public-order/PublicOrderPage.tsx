@@ -414,9 +414,10 @@ export default function PublicOrderPage({ data }: { data: PublicStorePageData })
 
   if (confirmation) {
     const summaryWithCode={...summaryData,code:confirmation.code,needsHuman:confirmedHuman};
-    const whatsappUrl=confirmedHuman
-      ?publicOrderWhatsappUrl(store.whatsapp,summaryWithCode)
-      :confirmation.whatsappUrl??publicOrderWhatsappUrl(store.whatsapp,summaryWithCode);
+    // Resumo do servidor é a fonte única (código, itens, sinal, motivo
+    // humano) também no orçamento/casamento; o resumo local só entra se o
+    // backend não devolver a URL.
+    const whatsappUrl=confirmation.whatsappUrl??publicOrderWhatsappUrl(store.whatsapp,summaryWithCode);
     return (
       <Shell storeName={store.name}>
         <section className="mx-auto max-w-xl px-4 py-12 text-center" role="status">
@@ -458,9 +459,11 @@ export default function PublicOrderPage({ data }: { data: PublicStorePageData })
                 href={whatsappUrl}
                 target="_blank"
                 rel="noreferrer"
-                className="flex h-12 items-center justify-center gap-2 rounded-2xl bg-emerald-600 px-5 font-extrabold text-white"
+                className={confirmedHuman
+                  ? "flex min-h-14 flex-1 items-center justify-center gap-2 rounded-2xl bg-emerald-600 px-6 text-lg font-black text-white shadow-lg shadow-emerald-600/25"
+                  : "flex h-12 items-center justify-center gap-2 rounded-2xl bg-emerald-600 px-5 font-extrabold text-white"}
               >
-                <MessageCircle className="size-5" /> {t("publicOrder.confirmation.whatsapp")}
+                <MessageCircle className={confirmedHuman ? "size-6" : "size-5"} /> {t("publicOrder.confirmation.whatsapp")}
               </a>
             )}
             <Link
@@ -472,6 +475,11 @@ export default function PublicOrderPage({ data }: { data: PublicStorePageData })
               {t("publicOrder.confirmation.track")} <ChevronRight className="size-4" />
             </Link>
           </div>
+          {!whatsappUrl && (
+            <p role="alert" className="mx-auto mt-5 max-w-md rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm font-bold leading-6 text-amber-900">
+              {t("publicOrder.confirmation.noWhatsapp")}
+            </p>
+          )}
           <p className="mt-5 text-sm font-semibold text-[#161916]/50">
             {t("publicOrder.review.noPaymentOnline")}
           </p>

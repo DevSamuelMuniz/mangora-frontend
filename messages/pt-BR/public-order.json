@@ -199,6 +199,7 @@
     "remaining": "Restante",
     "track": "Acompanhar pedido",
     "whatsapp": "Abrir WhatsApp da loja",
+    "noWhatsapp": "A loja ainda não configurou um WhatsApp para contato. Guarde seu código e acompanhe o pedido por aqui.",
     "newOrder": "Montar outro pedido"
   },
   "disabled": {
@@ -295,6 +296,7 @@
     "capacityHint": "Vazio = sem limite informado ao cliente.",
     "whatsappNumber": "WhatsApp da loja",
     "whatsappHint": "É para onde o botão do cliente abre a conversa. O número não aparece como texto na página.",
+    "whatsappRequired": "Informe o WhatsApp da loja para ligar o link: sem ele, o cliente não consegue falar com você depois do pedido.",
     "personalizedText": "Texto do desvio personalizado/casamento",
     "personalizedPlaceholder": "Ex.: Casamento ou algo totalmente personalizado? Conte os detalhes e um atendente fecha com você.",
     "addonsTitle": "Adicionais do link",

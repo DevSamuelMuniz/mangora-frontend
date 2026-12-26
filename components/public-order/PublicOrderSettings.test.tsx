@@ -64,6 +64,22 @@ describe("PublicOrderSettings", () => {
     fireEvent.click(screen.getByRole("button",{name:publicOrder.owner.save}));
     await waitFor(()=>expect(mocks.save).toHaveBeenCalledWith(expect.objectContaining({publicOrderConfig:expect.objectContaining({visibleItemIds:[]})})));
   });
+  it("não deixa ligar o link sem WhatsApp da loja", () => {
+    mocks.company = { id: "store-1", slug: "loja-publicada", tradeName: "Minha Loja", publicOrderConfig: { enabled: false } };
+    try {
+      renderSettings();
+      fireEvent.click(screen.getByRole("button", { name: "Configurar link" }));
+      fireEvent.click(screen.getByRole("switch", { name: publicOrder.owner.availability }));
+      expect(screen.getByText(publicOrder.owner.whatsappRequired)).toBeTruthy();
+      expect((screen.getByRole("button", { name: publicOrder.owner.save }) as HTMLButtonElement).disabled).toBe(true);
+      fireEvent.change(screen.getByLabelText(publicOrder.owner.whatsappNumber), { target: { value: "(81) 99999-0000" } });
+      expect(screen.queryByText(publicOrder.owner.whatsappRequired)).toBeNull();
+      expect((screen.getByRole("button", { name: publicOrder.owner.save }) as HTMLButtonElement).disabled).toBe(false);
+    } finally {
+      mocks.company = { id: "store-1", slug: "loja-publicada", tradeName: "Minha Loja", publicOrderConfig: { enabled: true } };
+    }
+  });
+
   it("mostra o link publicado sem ocupar toda a agenda e preserva o rascunho", () => {
     renderSettings();
     const openLink = screen.getByRole("link", { name: /Abrir/ });

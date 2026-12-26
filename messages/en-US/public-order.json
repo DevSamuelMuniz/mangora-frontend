@@ -199,6 +199,7 @@
     "remaining": "Remaining",
     "track": "Track order",
     "whatsapp": "Open store WhatsApp",
+    "noWhatsapp": "The store has not set up a WhatsApp contact yet. Keep your code and track your order here.",
     "newOrder": "Start another order"
   },
   "disabled": {
@@ -295,6 +296,7 @@
     "capacityHint": "Empty = no limit shown to customers.",
     "whatsappNumber": "Store WhatsApp",
     "whatsappHint": "Where the customer button opens the chat. The number is never shown as text.",
+    "whatsappRequired": "Add the store WhatsApp to turn the link on: without it, customers cannot reach you after ordering.",
     "personalizedText": "Custom/wedding redirect text",
     "personalizedPlaceholder": "E.g.: Wedding or fully custom? Share the details and an attendant closes it with you.",
     "addonsTitle": "Link add-ons",
