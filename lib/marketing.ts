@@ -1,4 +1,4 @@
-export const landingLayouts = ["standard", "showcase", "editorial", "black-friday", "christmas"] as const;
+export const landingLayouts = ["standard", "showcase", "editorial", "black-friday", "christmas", "new-year"] as const;
 export type LandingLayout = typeof landingLayouts[number];
 export type LandingLayoutDraft = { theme: LandingLayout; headline: string; description: string; ctaLabel: string };
 
@@ -50,5 +50,18 @@ export const christmasPreset: LandingConfig = {
   discountPercent: 25, discountMonths: 3,
   eligiblePlans: ["START", "BUSINESS", "PREMIUM"],
   commercialRules: "Oferta nos planos Start, Business e Premium, sobre a mensalidade, além dos 7 dias grátis sem cartão de todos os planos. Enterprise sob consulta. Após 3 meses, o valor regular do plano volta a ser cobrado.",
+  startsAt: null, endsAt: null,
+};
+
+export const anoNovoPreset: LandingConfig = {
+  theme: "new-year", promotionEnabled: true,
+  campaignName: "Ano Novo Mangora",
+  headline: "Comece o ano com o negócio em ordem.",
+  description: "Vendas, estoque e financeiro em um só lugar. Aproveite 20% de desconto por 3 meses e comece o ano com a gestão em dia.",
+  ctaLabel: "Quero começar o ano assim",
+  bannerText: "20% de desconto em todos os planos pagos por 3 meses",
+  discountPercent: 20, discountMonths: 3,
+  eligiblePlans: ["START", "BUSINESS", "PREMIUM"],
+  commercialRules: "Oferta nos planos Start, Business e Premium, sobre a mensalidade, além dos 7 dias grátis sem cartão de todos os planos. Link público e WhatsApp a partir do Business; o Start não inclui esses recursos. Enterprise sob consulta. Após 3 meses, o valor regular do plano volta a ser cobrado.",
   startsAt: null, endsAt: null,
 };
