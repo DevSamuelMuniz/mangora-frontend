@@ -101,6 +101,13 @@
 .campaign-preview--christmas .campaign-preview__eyebrow,.campaign-preview--christmas .campaign-preview__discount { color: #f4c978; }
 .campaign-preview--christmas .campaign-preview__description { color: #d6e3d9; }
 .campaign-preview--christmas .campaign-preview__cta { background: #f4c978; color: #123e32; }
+.layout-thumbnail--new-year { --mini-bg: #f3ead6; --mini-ink: #2e2a1c; --mini-accent: #d9a441; }
+.layout-thumbnail--new-year .layout-thumbnail__visual { align-items: center; justify-content: center; background: radial-gradient(circle at 32% 28%, #f7e7bd, #e8d5a8 60%, #d9b96a); color: #4a3a12; border: 1px solid #c9a24b; border-radius: 50%; aspect-ratio: 1; transform: rotate(7deg); }
+.layout-thumbnail--new-year .layout-thumbnail__visual strong { font-size: 1.7rem; }
+.campaign-preview--new-year { background: linear-gradient(150deg, #faf5ea, #f3ead6 60%, #ecdfc2); color: #2e2a1c; border-color: #d8c48f; }
+.campaign-preview--new-year .campaign-preview__eyebrow,.campaign-preview--new-year .campaign-preview__discount { color: #8a6414; }
+.campaign-preview--new-year .campaign-preview__description { color: #6b6250; }
+.campaign-preview--new-year .campaign-preview__cta { background: linear-gradient(135deg, #e9c46a, #d9a441); color: #241d0c; }
 .layout-thumbnail--black-friday { --mini-bg: #101713; --mini-ink: #fff8ea; --mini-accent: #ffb21a; }
 .layout-thumbnail--black-friday .layout-thumbnail__visual { align-items: center; justify-content: center; padding: 0; background: #ffb21a; color: #101713; transform: rotate(5deg); box-shadow: 3px 3px 0 #ff6b1a; }
 .layout-thumbnail__visual strong { font-size: clamp(2rem, 5vw, 3rem); line-height: 1; }

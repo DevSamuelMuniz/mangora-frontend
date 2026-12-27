@@ -408,6 +408,16 @@
         "campaignName": "Mangora Christmas",
         "bannerText": "25% off all paid plans for 3 months",
         "commercialRules": "For Start, Business and Premium. Every plan includes 7 days free, no card; Enterprise is agreed with sales. Regular plan prices apply after 3 months."
+      },
+      "new-year": {
+        "name": "New Year",
+        "description": "Beige and champagne with a discreet shine, a gold 20% seal and a real product screen.",
+        "headline": "Start the year with your business in order.",
+        "copy": "Sales, stock and finances in one place. Get 20% off for 3 months and start the year with your management in order.",
+        "cta": "Start my year like this",
+        "campaignName": "Mangora New Year",
+        "bannerText": "20% off all paid plans for 3 months",
+        "commercialRules": "Offer on Start, Business and Premium monthly prices, on top of the 7 days free with no card included in every plan. Public link and WhatsApp from Business up; Start does not include them. Enterprise by consultation. Regular prices apply after 3 months."
       }
     },
     "campaignName": "Campaign name",
@@ -415,6 +425,7 @@
     "eligiblePlans": "Eligible plans",
     "commercialRules": "Additional conditions (optional)",
     "eligibleError": "Select at least one eligible plan.",
-    "christmasPreset": "Use Christmas: 25% off for 3 months"
+    "christmasPreset": "Use Christmas: 25% off for 3 months",
+    "newYearPreset": "Use New Year: 20% off for 3 months"
   }
 }
