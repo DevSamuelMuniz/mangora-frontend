@@ -100,5 +100,8 @@
   "refusePublic": "Rechazar",
   "needsHuman": "Necesita conversación",
   "whatsappPlanLocked": "WhatsApp en Business",
-  "whatsappPlanLockedHint": "Los mensajes de WhatsApp al cliente están disponibles desde el plan Business. El teléfono del cliente sigue visible en el encargo."
+  "whatsappPlanLockedHint": "Los mensajes de WhatsApp al cliente están disponibles desde el plan Business. El teléfono del cliente sigue visible en el encargo.",
+  "details": "Detalles",
+  "moreDetails": "Más detalles (opcional)",
+  "paidInFull": "Todo pagado"
 }

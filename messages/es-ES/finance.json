@@ -137,7 +137,7 @@
       "recurrenceEnd": "Fin de la recurrencia (opcional)",
       "dueDay": "Día de vencimiento (1-31)",
       "dueDayPlaceholder": "Ej.: 10",
-      "competence": "Competencia (opcional)",
+      "competence": "Mes al que corresponde (opcional)",
       "select": "Selecciona",
       "paymentMethod": "Forma de pago"
     },
@@ -178,6 +178,13 @@
   "recurrences": "Recurrencias",
   "upcoming": "Próximos compromisos",
   "upcomingHint": "Cuentas pendientes y vencidas",
+  "commitmentsTitle": "Compromisos por resolver",
+  "commitmentsHint": "Vencidos primero, después los próximos vencimientos.",
+  "overdueSection": "Vencidos",
+  "upcomingSection": "Por vencer",
+  "moreDetails": "Más detalles (opcional)",
+  "moreDetailsHint": "Contacto, recurrencia y organización interna — solo si hace falta.",
+  "dueOn": "Vence el {date}",
   "report": {
     "button": "Informe mensual",
     "eyebrow": "Cierre",

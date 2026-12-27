@@ -8,6 +8,7 @@ import {
   ArrowDownRight,
   ArrowLeft,
   ArrowUpRight,
+  ChevronDown,
   FileText,
   LoaderCircle,
   Save,
@@ -112,38 +113,41 @@ export default function NewFinancialEntryForm() {
           </fieldset>
         </div>
 
-        <div className="grid items-start gap-4 lg:grid-cols-[1fr_0.7fr]">
-          <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
-            <SectionTitle icon={FileText} title={t("finance.details.main")} description={t("finance.details.mainHint")} />
-            <div className="mt-4 grid gap-4 sm:grid-cols-2">
-              <Field label={t("finance.form.fields.description")} id="description" className="sm:col-span-2"><input id="description" name="description" type="text" required minLength={3} placeholder={entryType === "INCOME" ? "Ex.: Venda de produtos" : "Ex.: Pagamento de fornecedor"} className={inputClassName} /></Field>
-              <Field label={t("finance.form.fields.category")} id="category"><select key={entryType} id="category" name="category" required defaultValue="" className={inputClassName}><option value="" disabled>Selecione</option>{categories.map((category) => <option key={category} value={category}>{category}</option>)}</select></Field>
-              <Field label={t("finance.form.fields.amount")} id="amount"><div className="relative"><span className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-400">R$</span><input id="amount" name="amount" type="number" required min="0.01" step="0.01" placeholder={t("finance.form.fields.amountPlaceholder")} className={`${inputClassName} pl-10`} /></div></Field>
-              <Field label={t("finance.form.fields.contact")} id="contact" className="sm:col-span-2"><input id="contact" name="contact" type="text" placeholder={entryType === "INCOME" ? "Cliente ou pagador" : "Fornecedor ou favorecido"} className={inputClassName} /></Field>
-              <Field label={t("finance.details.reference")} id="document"><input id="document" name="document" type="text" placeholder={t("finance.details.referencePlaceholder")} className={inputClassName} /></Field>
-              <Field label={t("finance.form.fields.costCenterOptional")} id="costCenter"><select id="costCenter" name="costCenter" defaultValue="" className={inputClassName}><option value="">Não informado</option><option value="Operação">Operação</option><option value="Comercial">Comercial</option><option value="Administrativo">Administrativo</option><option value="Marketing">Marketing</option></select></Field>
-              <Field label={t("finance.form.fields.costCenter")} id="costCenterId"><select id="costCenterId" name="costCenterId" defaultValue="" className={inputClassName}><option value="">Não informado</option>{(costCenters ?? []).filter((item) => item.active).map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select></Field>
-              <Field label={t("finance.form.fields.accounting")} id="accountCategoryId"><select id="accountCategoryId" name="accountCategoryId" defaultValue="" className={inputClassName}><option value="">Não informada</option>{(accountCategories ?? []).filter((item) => item.active).map((item) => <option key={item.id} value={item.id}>{item.code} — {item.name}</option>)}</select></Field>
-            </div>
+        <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
+          <SectionTitle icon={FileText} title={t("finance.details.main")} description={t("finance.details.mainHint")} />
+          <div className="mt-4 grid gap-4 sm:grid-cols-2">
+            <Field label={t("finance.form.fields.description")} id="description" className="sm:col-span-2"><input id="description" name="description" type="text" required minLength={3} placeholder={entryType === "INCOME" ? "Ex.: Venda de produtos" : "Ex.: Pagamento de fornecedor"} className={inputClassName} /></Field>
+            <Field label={t("finance.form.fields.category")} id="category"><select key={entryType} id="category" name="category" required defaultValue="" className={inputClassName}><option value="" disabled>Selecione</option>{categories.map((category) => <option key={category} value={category}>{category}</option>)}</select></Field>
+            <Field label={t("finance.form.fields.amount")} id="amount"><div className="relative"><span className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-400">R$</span><input id="amount" name="amount" type="number" required min="0.01" step="0.01" placeholder={t("finance.form.fields.amountPlaceholder")} className={`${inputClassName} pl-10`} /></div></Field>
+            <Field label={t("finance.form.fields.dueDate")} id="dueDate"><input id="dueDate" name="dueDate" type="date" required className={inputClassName} /></Field>
+            <Field label="Status" id="status"><select id="status" name="status" value={entryStatus} onChange={(event) => setEntryStatus(event.target.value as StoredFinancialEntryStatus)} className={inputClassName}><option value="PENDING">Pendente</option><option value="PAID">Pago</option></select></Field>
+            {entryStatus === "PAID" && <Field label="Data do pagamento" id="paymentDate"><input id="paymentDate" name="paymentDate" type="date" required className={inputClassName} /></Field>}
           </div>
-
-          <aside className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5 lg:sticky lg:top-20">
-            <SectionTitle icon={WalletCards} title={t("finance.form.fields.paymentMethod")} description={t("finance.details.datesHint")} />
-            <div className="mt-4 space-y-4">
-              <Field label={t("finance.form.fields.dueDate")} id="dueDate"><input id="dueDate" name="dueDate" type="date" required className={inputClassName} /></Field>
-              <Field label="Status" id="status"><select id="status" name="status" value={entryStatus} onChange={(event) => setEntryStatus(event.target.value as StoredFinancialEntryStatus)} className={inputClassName}><option value="PENDING">Pendente</option><option value="PAID">Pago</option></select></Field>
-              {entryStatus === "PAID" && <Field label="Data do pagamento" id="paymentDate"><input id="paymentDate" name="paymentDate" type="date" required className={inputClassName} /></Field>}
-              <Field label={t("finance.form.fields.competence")} id="competenceDate"><input id="competenceDate" name="competenceDate" type="date" className={inputClassName} /></Field>
-              <Field label={t("finance.form.fields.recurrence")} id="recurrence"><select id="recurrence" name="recurrence" defaultValue="NONE" className={inputClassName}>{(Object.keys(recurrenceLabels) as Recurrence[]).map((rule) => <option key={rule} value={rule}>{recurrenceLabels[rule]}</option>)}</select></Field>
-              <Field label={t("finance.form.fields.dueDay")} id="recurrenceDay"><input id="recurrenceDay" name="recurrenceDay" type="number" min={1} max={31} placeholder={t("finance.form.fields.dueDayPlaceholder")} className={inputClassName} /></Field>
-              <Field label={t("finance.form.fields.recurrenceEnd")} id="recurrenceEndDate"><input id="recurrenceEndDate" name="recurrenceEndDate" type="date" className={inputClassName} /></Field>
-              <Field label={t("finance.form.fields.account")} id="account"><select id="account" name="account" required defaultValue="Conta principal" className={inputClassName}><option value="Conta principal">Conta principal</option><option value="Caixa">Caixa</option><option value="Conta secundária">Conta secundária</option></select></Field>
-              <Field label={t("finance.form.fields.paymentMethod")} id="paymentMethod"><select id="paymentMethod" name="paymentMethod" defaultValue="" className={inputClassName}><option value="">Não informada</option><option value="PIX">PIX</option><option value="Boleto">Boleto</option><option value="Cartão">Cartão</option><option value="Transferência">Transferência</option><option value="Dinheiro">Dinheiro</option></select></Field>
-            </div>
-          </aside>
         </div>
 
-        <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5"><Field label={t("finance.form.fields.notes")} id="notes"><textarea id="notes" name="notes" rows={3} placeholder={t("finance.form.fields.notesPlaceholder")} className="w-full resize-y rounded-xl border border-slate-200 bg-white px-3.5 py-3 text-sm text-slate-950 outline-none transition placeholder:text-slate-400 focus:border-orange-400 focus:ring-4 focus:ring-orange-100" /></Field></div>
+        <details className="group rounded-2xl border border-slate-200 bg-white shadow-sm">
+          <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 rounded-2xl px-4 py-3 focus-visible:outline-2 focus-visible:outline-orange-600 sm:px-5">
+            <span>
+              <span className="block text-sm font-bold text-slate-950">{t("finance.moreDetails")}</span>
+              <span className="mt-0.5 block text-[10px] text-slate-400">{t("finance.moreDetailsHint")}</span>
+            </span>
+            <ChevronDown className="size-4 shrink-0 text-slate-500 transition-transform group-open:rotate-180" aria-hidden />
+          </summary>
+          <div className="grid gap-4 border-t border-slate-200 p-4 sm:grid-cols-2 sm:p-5">
+            <Field label={t("finance.form.fields.contact")} id="contact" className="sm:col-span-2"><input id="contact" name="contact" type="text" placeholder={entryType === "INCOME" ? "Cliente ou pagador" : "Fornecedor ou favorecido"} className={inputClassName} /></Field>
+            <Field label={t("finance.details.reference")} id="document"><input id="document" name="document" type="text" placeholder={t("finance.details.referencePlaceholder")} className={inputClassName} /></Field>
+            <Field label={t("finance.form.fields.account")} id="account"><select id="account" name="account" required defaultValue="Conta principal" className={inputClassName}><option value="Conta principal">Conta principal</option><option value="Caixa">Caixa</option><option value="Conta secundária">Conta secundária</option></select></Field>
+            <Field label={t("finance.form.fields.paymentMethod")} id="paymentMethod"><select id="paymentMethod" name="paymentMethod" defaultValue="" className={inputClassName}><option value="">Não informada</option><option value="PIX">PIX</option><option value="Boleto">Boleto</option><option value="Cartão">Cartão</option><option value="Transferência">Transferência</option><option value="Dinheiro">Dinheiro</option></select></Field>
+            <Field label={t("finance.form.fields.recurrence")} id="recurrence"><select id="recurrence" name="recurrence" defaultValue="NONE" className={inputClassName}>{(Object.keys(recurrenceLabels) as Recurrence[]).map((rule) => <option key={rule} value={rule}>{recurrenceLabels[rule]}</option>)}</select></Field>
+            <Field label={t("finance.form.fields.dueDay")} id="recurrenceDay"><input id="recurrenceDay" name="recurrenceDay" type="number" min={1} max={31} placeholder={t("finance.form.fields.dueDayPlaceholder")} className={inputClassName} /></Field>
+            <Field label={t("finance.form.fields.recurrenceEnd")} id="recurrenceEndDate"><input id="recurrenceEndDate" name="recurrenceEndDate" type="date" className={inputClassName} /></Field>
+            <Field label={t("finance.form.fields.competence")} id="competenceDate"><input id="competenceDate" name="competenceDate" type="date" className={inputClassName} /></Field>
+            <Field label={t("finance.form.fields.costCenterOptional")} id="costCenter"><select id="costCenter" name="costCenter" defaultValue="" className={inputClassName}><option value="">Não informado</option><option value="Operação">Operação</option><option value="Comercial">Comercial</option><option value="Administrativo">Administrativo</option><option value="Marketing">Marketing</option></select></Field>
+            <Field label={t("finance.form.fields.costCenter")} id="costCenterId"><select id="costCenterId" name="costCenterId" defaultValue="" className={inputClassName}><option value="">Não informado</option>{(costCenters ?? []).filter((item) => item.active).map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select></Field>
+            <Field label={t("finance.form.fields.accounting")} id="accountCategoryId"><select id="accountCategoryId" name="accountCategoryId" defaultValue="" className={inputClassName}><option value="">Não informada</option>{(accountCategories ?? []).filter((item) => item.active).map((item) => <option key={item.id} value={item.id}>{item.code} — {item.name}</option>)}</select></Field>
+            <Field label={t("finance.form.fields.notes")} id="notes" className="sm:col-span-2"><textarea id="notes" name="notes" rows={3} placeholder={t("finance.form.fields.notesPlaceholder")} className="w-full resize-y rounded-xl border border-slate-200 bg-white px-3.5 py-3 text-sm text-slate-950 outline-none transition placeholder:text-slate-400 focus:border-orange-400 focus:ring-4 focus:ring-orange-100" /></Field>
+          </div>
+        </details>
 
         {error && <div role="alert" className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-xs font-semibold text-red-700">{error}</div>}
         <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end"><Link href="/financeiro" className="flex h-11 items-center justify-center rounded-xl border border-slate-200 bg-white px-5 text-sm font-bold text-slate-600 hover:bg-slate-50">{t("finance.actions.cancel")}</Link><button type="submit" disabled={loading} className="flex h-11 items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-orange-600 to-amber-600 px-5 text-sm font-bold text-white shadow-lg shadow-orange-200 transition hover:-translate-y-0.5 disabled:cursor-not-allowed disabled:opacity-70 disabled:hover:translate-y-0">{loading ? <><LoaderCircle className="size-4 animate-spin" />{t("finance.actions.saving")}</> : <><Save className="size-4" />{t("finance.actions.save")}</>}</button></div>
