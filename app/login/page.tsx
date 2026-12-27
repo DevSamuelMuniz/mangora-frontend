@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { FormEvent, useState } from "react";
-import { ArrowLeft, ArrowRight, Eye, EyeOff, LoaderCircle, LockKeyhole, Mail, ShieldCheck } from "lucide-react";
+import { ArrowRight, Eye, EyeOff, LoaderCircle, LockKeyhole, Mail, ShieldCheck } from "lucide-react";
 import AuthVisualPanel from "@/components/auth/AuthVisualPanel";
 import BrandLogo from "@/components/brand/BrandLogo";
 import LocaleSwitcher from "@/components/i18n/LocaleSwitcher";
@@ -54,7 +54,6 @@ export default function LoginPage() {
             <div className="mb-4 flex justify-end"><LocaleSwitcher /></div>
             <div className="mb-9 flex items-center justify-between lg:hidden">
               <Link href="/" aria-label={t("landing.nav.home")}><BrandLogo className="h-9" priority /></Link>
-              <Link href="/" aria-label={t("publicPages.register.backHome")} className="flex size-11 items-center justify-center rounded-xl border-2 border-[#123d2b]/15 bg-white text-[#123d2b]"><ArrowLeft className="size-4" /></Link>
             </div>
 
             <div className="rounded-[2rem] border-2 border-[#123d2b] bg-white p-6 shadow-[7px_8px_0_#ffb21a] sm:p-9">

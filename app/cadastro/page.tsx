@@ -107,7 +107,6 @@ export default function CadastroPage() {
           <div className="relative w-full max-w-[46rem]">
             <div className="mb-6 flex items-center justify-between lg:hidden">
               <Link href="/" aria-label={t("landing.nav.home")}><BrandLogo className="h-9" priority /></Link>
-              <Link href="/" aria-label={t("publicPages.register.backHome")} className="flex size-11 items-center justify-center rounded-xl border-2 border-[#123d2b]/15 bg-white text-[#123d2b]"><ArrowLeft className="size-4" /></Link>
             </div>
 
             <div className="mb-4 hidden items-center justify-between lg:flex">
