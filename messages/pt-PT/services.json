@@ -67,6 +67,19 @@
     },
     "errors": {
       "save": "Não foi possível guardar o serviço."
+    },
+    "image": {
+      "upload": "Enviar foto",
+      "change": "Trocar foto",
+      "remove": "Remover foto",
+      "uploading": "A enviar foto...",
+      "urlLabel": "URL da imagem (opcional)",
+      "previewAlt": "Foto do serviço",
+      "errors": {
+        "type": "Formato não aceite. Envie uma imagem JPEG, PNG, WebP ou GIF.",
+        "size": "A foto é demasiado grande. Envie uma imagem até 2 MB.",
+        "uploadFailed": "Não foi possível enviar a foto. Tente novamente."
+      }
     }
   }
 }
