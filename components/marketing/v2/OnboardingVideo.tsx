@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ArrowRight, Check, Play } from "lucide-react";
 import type { Locale } from "@/i18n/config";
+import type { LandingConfig } from "@/lib/marketing";
 
 /**
  * Vídeo de apresentação (onboarding v4) em destaque no início da landing.
@@ -20,6 +21,7 @@ const copy = {
     duration: "1min48 · narração e legendas",
     trial: "Teste qualquer plano por 7 dias grátis, sem cartão.",
     plans: "Depois do teste: Start R$ 60/mês · Business R$ 129/mês por loja · Premium R$ 249/mês por loja.",
+    campaignPlans: "Na campanha de {percent}% por {months} meses: Start {start}/mês · Business {business}/mês por loja · Premium {premium}/mês por loja. Depois, preço regular.",
     start: "Começar grátis",
     seePlans: "Ver planos",
   },
@@ -31,6 +33,7 @@ const copy = {
     duration: "1min48 · narration and captions",
     trial: "Try any plan free for 7 days, no card required.",
     plans: "After the trial: Start R$ 60/month · Business R$ 129/month per store · Premium R$ 249/month per store.",
+    campaignPlans: "With {percent}% off for {months} months: Start {start}/month · Business {business}/month per store · Premium {premium}/month per store. Regular price afterwards.",
     start: "Start free",
     seePlans: "View plans",
   },
@@ -42,13 +45,25 @@ const copy = {
     duration: "1min48 · narración y subtítulos",
     trial: "Prueba cualquier plan gratis durante 7 días, sin tarjeta.",
     plans: "Después de la prueba: Start R$ 60/mes · Business R$ 129/mes por tienda · Premium R$ 249/mes por tienda.",
+    campaignPlans: "Con {percent}% de descuento por {months} meses: Start {start}/mes · Business {business}/mes por tienda · Premium {premium}/mes por tienda. Después, precio regular.",
     start: "Empezar gratis",
     seePlans: "Ver planes",
   },
 } as const;
 
-export default function OnboardingVideo({ locale }: { locale: Locale }) {
+export default function OnboardingVideo({ locale, campaign }: { locale: Locale; campaign?: LandingConfig | null }) {
   const text = locale === "en-US" ? copy["en-US"] : locale === "es-ES" ? copy["es-ES"] : copy["pt-BR"];
+  // Linha de preços acompanha a campanha ativa; sem campanha, preço regular.
+  const money = (cents: number) => new Intl.NumberFormat(locale, { style: "currency", currency: "BRL" }).format(cents / 100);
+  const discounted = (cents: number) => money(Math.round(cents * (100 - (campaign?.discountPercent ?? 0)) / 100));
+  const plansLine = campaign?.promotionActive
+    ? text.campaignPlans
+      .replace("{percent}", String(campaign.discountPercent))
+      .replace("{months}", String(campaign.discountMonths))
+      .replace("{start}", discounted(6000))
+      .replace("{business}", discounted(12900))
+      .replace("{premium}", discounted(24900))
+    : text.plans;
   return (
     <section id="video" className="lp2-video" aria-labelledby="lp2-video-title">
       <div className="lp2-container">
@@ -102,7 +117,7 @@ export default function OnboardingVideo({ locale }: { locale: Locale }) {
                 <Check aria-hidden="true" className="size-4" />
                 {text.trial}
               </span>
-              <span>{text.plans}</span>
+              <span>{plansLine}</span>
             </figcaption>
           </figure>
         </div>

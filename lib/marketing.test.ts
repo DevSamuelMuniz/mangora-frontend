@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { anoNovoPreset, blackFridayPreset, christmasPreset, landingLayouts, switchLandingLayout } from "./marketing";
+import { anoNovoPreset, applyCampaignPreset, blackFridayPreset, christmasPreset, landingLayouts, normalizeSeasonalCampaign, switchLandingLayout } from "./marketing";
 import { newYearContent } from "./marketing/new-year-content";
 
 describe("landing layout library", () => {
@@ -40,5 +40,36 @@ describe("landing layout library", () => {
     expect(newYear.theme).toBe("new-year");
     const back = switchLandingLayout(newYear, "christmas", { ...draft, theme: "christmas" });
     expect(back.headline).toBe("Meu Natal guardado");
+  });
+});
+
+describe("seasonal campaign coherence (produção 27/12/2026)", () => {
+  const mixed = {
+    ...christmasPreset,
+    campaignName: "Ano Novo Mangora",
+    bannerText: "20% de desconto em todos os planos pagos por 3 meses",
+    commercialRules: anoNovoPreset.commercialRules,
+    discountPercent: 20,
+  };
+  it("config mista Natal/Ano Novo renderiza Ano Novo coerente, sem prometer 25%", () => {
+    const normalized = normalizeSeasonalCampaign(mixed);
+    expect(normalized.theme).toBe("new-year");
+    expect(normalized.headline).toBe(anoNovoPreset.headline);
+    expect(normalized.ctaLabel).toBe(anoNovoPreset.ctaLabel);
+    expect(JSON.stringify(normalized)).not.toMatch(/natal|25%/i);
+    expect(normalized.discountPercent).toBe(20);
+  });
+  it("config sazonal coerente passa intacta", () => {
+    expect(normalizeSeasonalCampaign(anoNovoPreset)).toBe(anoNovoPreset);
+    expect(normalizeSeasonalCampaign(christmasPreset)).toBe(christmasPreset);
+  });
+  it("preset troca tema e textos juntos, mesmo com config mista ou tema já igual", () => {
+    const texts = { headline: anoNovoPreset.headline, description: anoNovoPreset.description, ctaLabel: anoNovoPreset.ctaLabel, campaignName: "Ano Novo Mangora", bannerText: anoNovoPreset.bannerText!, commercialRules: anoNovoPreset.commercialRules! };
+    const applied = applyCampaignPreset(mixed, anoNovoPreset, texts);
+    expect(applied).toMatchObject({ theme: "new-year", headline: anoNovoPreset.headline, discountPercent: 20, discountMonths: 3 });
+    expect(JSON.stringify({ ...applied, layoutDrafts: undefined })).not.toMatch(/natal|25%/i);
+    expect(applied.layoutDrafts?.find(draft => draft.theme === "christmas")?.headline).toBe(christmasPreset.headline);
+    const again = applyCampaignPreset({ ...applied, headline: christmasPreset.headline }, anoNovoPreset, texts);
+    expect(again.headline).toBe(anoNovoPreset.headline);
   });
 });
