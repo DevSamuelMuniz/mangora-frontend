@@ -26,7 +26,6 @@ import { PrintScopeProvider } from "@/lib/printing/scope";
 import Sidebar from "@/components/dashboard/Sidebar";
 import DashboardHeader from "@/components/dashboard/DashboardHeader";
 import MetricCard from "@/components/dashboard/MetricCard";
-import QuickActions from "@/components/dashboard/QuickActions";
 import SalesChart from "@/components/dashboard/SalesChart";
 import ProductCatalog from "@/components/products/ProductCatalog";
 import SettingsPanel from "@/components/settings/SettingsPanel";
@@ -47,7 +46,7 @@ function App() {
         {location.pathname === "/produtos" ? <ProductCatalog /> : location.pathname === "/configuracoes" ? <SettingsPanel /> : <>
           <div className="mangora-dashboard-intro flex flex-wrap items-end justify-between gap-3"><div><h1 className="text-3xl font-bold text-slate-950">Bom dia, Marina.</h1><p className="mt-2 text-sm text-slate-500">Acompanhe as vendas e a operação do seu mercado.</p></div><button type="button" onClick={() => setDialog(true)} className="h-11 rounded-xl border border-slate-200 bg-white px-4 text-xs font-semibold text-slate-700">Revisar formulário</button></div>
           <div className="my-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-4"><MetricCard title="Faturamento" value="R$ 1.840,00" description="Receita de hoje" variation="8,2%" trend="up" icon={CircleDollarSign} /><MetricCard title="Vendas" value="24" description="Vendas concluídas" icon={ShoppingBag} /><MetricCard title="Ticket médio" value="R$ 76,67" description="Valor médio por venda" icon={TrendingUp} /><MetricCard title="Clientes ativos" value="128" description="Clientes cadastrados" icon={Users} /></div>
-          <div className="grid gap-5 xl:grid-cols-[1.2fr_1fr]"><SalesChart charts={{ "7d":chart,"30d":chart,"90d":chart }} /><QuickActions /></div>
+          <SalesChart charts={{ "7d":chart,"30d":chart,"90d":chart }} />
         </>}
       </div></main></div>
     {dialog && <ModalDialog title="Conferir dados da unidade" onClose={() => setDialog(false)}><form noValidate onSubmit={event => { event.preventDefault(); setDialog(false); }} className="space-y-4"><label className="block text-sm font-semibold">Nome da unidade<input name="name" defaultValue="Mercado da Vila" className="mt-2 h-11 w-full rounded-xl border border-slate-300 px-3" /></label><label className="block text-sm font-semibold">Contato<input aria-invalid="true" aria-describedby="contact-error" className="mt-2 h-11 w-full rounded-xl border border-red-300 px-3" /></label><p id="contact-error" className="text-sm text-red-700">Informe um contato válido.</p><button type="button" disabled className="h-11 rounded-xl border border-slate-200 px-4">Indisponível</button><button type="submit" className="ml-3 h-11 rounded-xl bg-orange-600 px-4 font-semibold text-white">Salvar alterações</button></form></ModalDialog>}
