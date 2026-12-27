@@ -35,7 +35,8 @@
     "kitchen": "Cocina",
     "tables": "Mesas",
     "scheduledOrders": "Encargos",
-    "publicLink": "Enlace público"
+    "publicLink": "Enlace público",
+    "whatsapp": "WhatsApp"
   },
   "admin": "Administración",
   "operationTabs": {

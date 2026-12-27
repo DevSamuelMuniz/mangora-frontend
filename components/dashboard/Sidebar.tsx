@@ -35,7 +35,7 @@ import {
   ChefHat,
   UtensilsCrossed,
   CalendarClock,
-  Link2,
+  Link2, MessageCircle,
   type LucideIcon,
 } from "lucide-react";
 import { roleLabels, type AuthSession, type MembershipRole } from "@/lib/auth/types";
@@ -129,6 +129,12 @@ const secondaryNavigation: NavigationItem[] = [
     roles: ["OWNER", "ADMIN"],
   },
   {
+    key: "whatsapp",
+    href: "/configuracoes?secao=whatsapp",
+    icon: MessageCircle,
+    roles: ["OWNER", "ADMIN"],
+  },
+  {
     key: "settings",
     href: "/configuracoes",
     icon: Settings,
@@ -217,7 +223,8 @@ export default function Sidebar({
   );
   function itemIsActive(item: NavigationItem) {
     if (item.key === "publicLink") return pathname === "/configuracoes" && search.includes("secao=publicLink");
-    if (item.key === "settings") return isActive(item.href) && !search.includes("secao=publicLink");
+    if (item.key === "whatsapp") return pathname === "/configuracoes" && search.includes("secao=whatsapp");
+    if (item.key === "settings") return isActive(item.href) && !search.includes("secao=publicLink") && !search.includes("secao=whatsapp");
     return item.area ? restaurantOperationArea(pathname) === item.area : isActive(item.href.split("?")[0]);
   }
 

@@ -1,4 +1,4 @@
-export type SettingsTab = "company" | "preferences" | "sales" | "notifications" | "security" | "publicLink";
+export type SettingsTab = "company" | "segment" | "publicLink" | "whatsapp" | "orders" | "sales" | "notifications" | "security" | "preferences";
 
 /** Formato do papel da comanda de cozinha. */
 export type KitchenPrintFormat = "THERMAL_80" | "A4";
@@ -30,6 +30,10 @@ export type CompanySettings = {
   /** Entitlement por plano (link público/WhatsApp só Business+). Opcionais:
       payload antigo sem os campos = interface não trava, backend manda. */
   features?: import("@/lib/plan-features").PlanFeatures | null;
+  /** Conflito legado visível: número/capacidade do JSON antigo diferentes
+      da fonte única (phone / scheduledOrderDailyCapacity). */
+  phoneConflict?: { registered: string | null; publicLink: string | null } | null;
+  capacityConflict?: { registered: number | null; publicLink: number } | null;
   subscriptionPlan?: string | null;
   subscriptionStatus?: string | null;
 };

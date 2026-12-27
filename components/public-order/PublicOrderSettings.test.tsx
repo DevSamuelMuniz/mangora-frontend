@@ -41,7 +41,7 @@ afterEach(cleanup);
 
 describe("PublicOrderSettings", () => {
   it("configura modelo específico, agenda e retirada com a barra fixa de salvamento",async()=>{
-    renderSettings();fireEvent.click(screen.getByRole("button",{name:"Configurar link"}));
+    renderSettings();
     const footer=screen.getByLabelText(publicOrder.builder.saveBar);
     expect(footer.className).toContain("fixed");
     fireEvent.change(screen.getByRole("combobox",{name:publicOrder.builder.templateLabel}),{target:{value:"SELECTED"}});
@@ -54,7 +54,7 @@ describe("PublicOrderSettings", () => {
     await waitFor(()=>expect(mocks.save).toHaveBeenCalledWith(expect.objectContaining({publicOrderConfig:expect.objectContaining({cakeDetailItemIds:[productId],scheduleMode:"OPTIONAL",fulfillmentOptions:["PICKUP"]})})));
   });
   it("persiste uma seleção autoritativa de itens da unidade e o modo orçamento por produto",async()=>{
-    renderSettings();fireEvent.click(screen.getByRole("button",{name:"Configurar link"}));
+    renderSettings();
     fireEvent.click(screen.getByRole("button",{name:publicOrder.builder.showSelected}));
     expect(screen.getByText(publicOrder.builder.noneVisible)).toBeTruthy();
     fireEvent.click(screen.getByRole("checkbox",{name:/Bolo de casamento/}));
@@ -66,7 +66,7 @@ describe("PublicOrderSettings", () => {
     await waitFor(()=>expect(mocks.save).toHaveBeenCalledWith(expect.objectContaining({publicOrderConfig:expect.objectContaining({visibleItemIds:[productId],questions:[expect.objectContaining({id:"personalized",type:"boolean",required:true,appliesTo:{itemIds:[productId],categories:[],eventTypes:[]}})]})})));
   });
   it("salva vazio explicitamente se a unidade não publicar nenhum item",async()=>{
-    renderSettings();fireEvent.click(screen.getByRole("button",{name:"Configurar link"}));
+    renderSettings();
     fireEvent.click(screen.getByRole("button",{name:publicOrder.builder.showSelected}));
     fireEvent.click(screen.getByRole("button",{name:publicOrder.owner.save}));
     await waitFor(()=>expect(mocks.save).toHaveBeenCalledWith(expect.objectContaining({publicOrderConfig:expect.objectContaining({visibleItemIds:[]})})));
@@ -75,13 +75,12 @@ describe("PublicOrderSettings", () => {
     mocks.company = { id: "store-1", slug: "loja-publicada", tradeName: "Minha Loja", publicOrderConfig: { enabled: false } };
     try {
       renderSettings();
-      fireEvent.click(screen.getByRole("button", { name: "Configurar link" }));
       fireEvent.click(screen.getByRole("switch", { name: publicOrder.owner.availability }));
       expect(screen.getByText(publicOrder.owner.whatsappRequired)).toBeTruthy();
       expect((screen.getByRole("button", { name: publicOrder.owner.save }) as HTMLButtonElement).disabled).toBe(true);
-      fireEvent.change(screen.getByLabelText(publicOrder.owner.whatsappNumber), { target: { value: "(81) 99999-0000" } });
-      expect(screen.queryByText(publicOrder.owner.whatsappRequired)).toBeNull();
-      expect((screen.getByRole("button", { name: publicOrder.owner.save }) as HTMLButtonElement).disabled).toBe(false);
+      // Número mora na aba WhatsApp (fonte única): aqui só o atalho.
+      expect(screen.getByRole("link", { name: /Abrir aba WhatsApp/ }).getAttribute("href")).toBe("/configuracoes?secao=whatsapp");
+      expect(screen.queryByLabelText(publicOrder.owner.whatsappNumber)).toBeNull();
     } finally {
       mocks.company = { id: "store-1", slug: "loja-publicada", tradeName: "Minha Loja", publicOrderConfig: { enabled: true } };
     }
@@ -89,10 +88,9 @@ describe("PublicOrderSettings", () => {
 
   it("mostra o link publicado sem ocupar toda a agenda e preserva o rascunho", () => {
     renderSettings();
-    const openLink = screen.getByRole("link", { name: /Abrir/ });
+    const openLink = screen.getByRole("link", { name: /^Abrir$/ });
     expect(openLink.getAttribute("href")).toBe("https://www.mangora.com.br/pedido/loja-publicada");
     expect(screen.queryByText("Alterações não salvas")).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "Configurar link" }));
     fireEvent.change(screen.getByLabelText(publicOrder.owner.slug), { target: { value: "novo-slug" } });
     expect(screen.getByText("Alterações não salvas")).toBeTruthy();
     expect(openLink.getAttribute("href")).toBe("https://www.mangora.com.br/pedido/loja-publicada");
@@ -101,20 +99,15 @@ describe("PublicOrderSettings", () => {
     expect((screen.getByLabelText(publicOrder.owner.slug) as HTMLInputElement).value).toBe("novo-slug");
   });
 
-  it("publica a origem do mapa apenas no salvamento explícito", async () => {
+  it("endereço público e capacidade são atalhos para a fonte única", () => {
     renderSettings();
-    fireEvent.click(screen.getByRole("button", { name: "Configurar link" }));
-    const field = screen.getByLabelText(publicOrder.owner.publicLocationAddress);
-    expect((field as HTMLInputElement).value).toBe("");
-    fireEvent.change(field, { target: { value: " Rua Loja, 10, Recife " } });
-    expect(mocks.save).not.toHaveBeenCalled();
-    fireEvent.click(screen.getByRole("button", { name: publicOrder.owner.save }));
-    await waitFor(() => expect(mocks.save).toHaveBeenCalledWith(expect.objectContaining({ publicOrderConfig: expect.objectContaining({ publicLocationAddress: "Rua Loja, 10, Recife" }) })));
+    expect(screen.queryByLabelText(publicOrder.owner.publicLocationAddress)).toBeNull();
+    expect(screen.getByRole("link", { name: /editar na aba Loja/ }).getAttribute("href")).toBe("/configuracoes?secao=company");
+    expect(screen.getByRole("link", { name: /editar em Pedidos e encomendas/ }).getAttribute("href")).toBe("/configuracoes?secao=orders");
   });
 
   it("valida números e salva as configurações apenas com ação explícita", async () => {
     renderSettings();
-    fireEvent.click(screen.getByRole("button", { name: "Configurar link" }));
     fireEvent.change(screen.getByLabelText(publicOrder.owner.depositPercent), { target: { value: "101" } });
     expect((screen.getByRole("button", { name: publicOrder.owner.save }) as HTMLButtonElement).disabled).toBe(true);
     fireEvent.change(screen.getByLabelText(publicOrder.owner.depositPercent), { target: { value: "20" } });

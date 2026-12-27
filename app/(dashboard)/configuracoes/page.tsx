@@ -14,7 +14,7 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function SettingsPage({ searchParams }: { searchParams: Promise<{ secao?: string }> }) {
   const { secao } = await searchParams;
-  const tabs: SettingsTab[] = ["company", "preferences", "sales", "notifications", "security", "publicLink"];
+  const tabs: SettingsTab[] = ["company", "segment", "publicLink", "whatsapp", "orders", "sales", "notifications", "security", "preferences"];
   const initialTab = tabs.includes(secao as SettingsTab) ? secao as SettingsTab : "company";
   return <SettingsPanel key={initialTab} initialTab={initialTab} />;
 }

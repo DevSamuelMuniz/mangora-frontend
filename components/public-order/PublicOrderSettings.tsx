@@ -27,13 +27,11 @@ import {
   normalizePublicOrderConfigOptions,
   publicOrderUrl,
   slugifyPublicOrder,
-  whatsappGreetingText,
 } from "@/lib/public-order";
 import { useToast } from "@/components/ui/toast";
 import PublicOrderBuilderSettings from "./PublicOrderBuilderSettings";
 import PlanFeatureLock from "@/components/subscription/PlanFeatureLock";
 import { isStartTrial, resolvePlanFeatures } from "@/lib/plan-features";
-import WhatsappAutoSettings from "./WhatsappAutoSettings";
 import { normalizePublicQuestions, questionConfigurationValid, questionConditionsValid } from "@/lib/public-order-questions";
 import type {
   PublicOrderAddon,
@@ -59,9 +57,6 @@ type Draft = {
   slug: string;
   welcomeMessage: string;
   depositPercent: string;
-  capacityPerDay: string;
-  whatsappNumber: string;
-  publicLocationAddress: string;
   personalizedRedirectText: string;
   addons: PublicOrderAddon[];
   itemOptions: PublicOrderConfigItemOption[];
@@ -82,10 +77,6 @@ function draftFrom(
     welcomeMessage: config?.welcomeMessage ?? "",
     depositPercent:
       config?.depositPercent == null ? "" : String(config.depositPercent),
-    capacityPerDay:
-      config?.capacityPerDay == null ? "" : String(config.capacityPerDay),
-    whatsappNumber: config?.whatsappNumber ?? "",
-    publicLocationAddress: config?.publicLocationAddress ?? "",
     personalizedRedirectText: config?.personalizedRedirectText ?? "",
     ...normalizePublicOrderConfigOptions(config),
     visibleItemIds: Array.isArray(config?.visibleItemIds) ? [...config.visibleItemIds] : null,
@@ -99,7 +90,7 @@ function draftFrom(
 export default function PublicOrderSettings() {
   const t = useT();
   const { data: company } = useCompanySettings();
-  const [settingsOpen,setSettingsOpen]=useState(false);
+  const [settingsOpen,setSettingsOpen]=useState(true);
   if (!company) return null;
   // Link público só Business+: sem entitlement, card vira cadeado com CTA de
   // upgrade e a configuração preservada visível (nada é apagado nem editável).
@@ -158,17 +149,15 @@ function PublicOrderSettingsForm({
   const [draft, setDraft] = useState<Draft>(() =>
     draftFrom(company.slug, company.publicOrderConfig),
   );
-  const [copied, setCopied] = useState<"link" | "greeting" | null>(null);
+  const [copied, setCopied] = useState<"link" | null>(null);
   const [saveError, setSaveError] = useState("");
 
   const slug = slugifyPublicOrder(draft.slug);
   const link = publicOrderUrl(brand.url, company.slug);
-  const greeting = whatsappGreetingText(company.tradeName, link);
   const slugValid = isValidPublicSlug(slug);
   const publishedEnabled = Boolean(company.publicOrderConfig?.enabled) && isValidPublicSlug(company.slug);
   const dirty = JSON.stringify(draft) !== JSON.stringify(draftFrom(company.slug, company.publicOrderConfig));
   const numericValid = (!draft.depositPercent.trim() || (Number.isFinite(Number(draft.depositPercent)) && Number(draft.depositPercent) >= 0 && Number(draft.depositPercent) <= 100))
-    && (!draft.capacityPerDay.trim() || (Number.isInteger(Number(draft.capacityPerDay)) && Number(draft.capacityPerDay) >= 0))
     && draft.addons.every((addon) => Number.isFinite(addon.price) && addon.price >= 0)
     && draft.itemOptions.every((option) => Number.isFinite(option.priceDelta));
   const questionsValid = draft.questions.length<=50 && draft.questions.every(questionConfigurationValid) && questionConditionsValid(draft.questions) && (draft.fulfillmentOptions===null||draft.fulfillmentOptions.length>0);
@@ -178,17 +167,17 @@ function PublicOrderSettingsForm({
   // falar com a loja depois do pedido: ligar o link exige o número. Loja
   // já ligada sem número não é desligada — só recebe o aviso.
   const whatsappLocked = resolvePlanFeatures(company)?.whatsapp === false;
-  const whatsappDigits = (draft.whatsappNumber.trim() || company.phone || "").replace(/\D/g, "");
+  const whatsappDigits = (company.phoneConflict?.publicLink || company.phone || "").replace(/\D/g, "");
   const whatsappValid = /^\d{10,15}$/.test(whatsappDigits);
   const whatsappMissing = draft.enabled && !whatsappValid;
   const blockEnableWithoutWhatsapp = whatsappMissing && !publishedEnabled;
 
-  async function copy(text: string, which: "link" | "greeting") {
+  async function copy(text: string, which: "link") {
     try {
       await navigator.clipboard.writeText(text);
       setCopied(which);
       toast.success(
-        t(which === "link" ? "publicOrder.owner.copied" : "publicOrder.owner.greetingCopied"),
+        t("publicOrder.owner.copied"),
       );
       window.setTimeout(() => setCopied(null), 2500);
     } catch {
@@ -202,9 +191,6 @@ function PublicOrderSettingsForm({
     const deposit = draft.depositPercent.trim()
       ? Math.min(100, Math.max(0, Number(draft.depositPercent)))
       : null;
-    const capacity = draft.capacityPerDay.trim()
-      ? Math.max(0, Math.trunc(Number(draft.capacityPerDay)))
-      : null;
     const config = {
       ...(company.publicOrderConfig ?? {}),
       enabled: draft.enabled,
@@ -215,9 +201,11 @@ function PublicOrderSettingsForm({
       questions: draft.questions.map(question=>({...question,label:question.label.trim(),helpText:question.helpText?.trim()||null,options:question.options.map(option=>option.trim()).filter(Boolean)})),
       welcomeMessage: draft.welcomeMessage.trim() || null,
       depositPercent: deposit,
-      capacityPerDay: capacity || null,
-      whatsappNumber: draft.whatsappNumber.trim() || null,
-      publicLocationAddress: draft.publicLocationAddress.trim() || null,
+      // Fonte única: telefone/capacidade/endereço público moram em
+      // Configurações (WhatsApp / Pedidos / Loja); aqui só preserva.
+      capacityPerDay: null,
+      whatsappNumber: null,
+      publicLocationAddress: company.publicOrderConfig?.publicLocationAddress ?? null,
       personalizedRedirectText: draft.personalizedRedirectText.trim() || null,
       addons: draft.addons
         .filter((addon) => addon.label.trim())
@@ -318,16 +306,14 @@ function PublicOrderSettingsForm({
                 <p id="public-slug-hint" className={`mt-1.5 text-xs leading-5 ${slugValid ? "text-slate-600" : "text-red-700"}`}>{t(slugValid ? "publicOrder.owner.slugHint" : "publicOrder.owner.slugInvalid")}</p>
               </section>
               <section className="min-w-0 rounded-2xl border border-slate-200 bg-white p-4 sm:p-5">
-                <h3 className="flex items-center gap-2 text-base font-extrabold text-slate-950"><MessageCircle className="size-5 text-emerald-700" />{t("publicOrder.owner.greetingTitle")}</h3>
-                <p className="mt-1 text-sm leading-5 text-slate-600">{t("publicOrder.owner.greetingHint")}</p>
-                {whatsappLocked ? (
-                  <p className="mt-3 rounded-xl bg-slate-50 p-3 text-sm leading-6 text-slate-600">{t("publicOrder.owner.whatsappPlanLockedHint")}</p>
-                ) : (<>
-                <p className="mt-3 break-words rounded-xl bg-slate-50 p-3 text-sm leading-6 text-slate-700">{greeting}</p>
-                <button type="button" disabled={!publishedEnabled} onClick={() => void copy(greeting, "greeting")} className="mt-3 flex min-h-11 cursor-pointer items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-3 text-sm font-bold text-emerald-800 hover:bg-emerald-100 disabled:opacity-50">{copied === "greeting" ? <Check className="size-4" /> : <Copy className="size-4" />} {t("publicOrder.owner.greetingCopy")}</button>
-                </>)}
+                <h3 className="flex items-center gap-2 text-base font-extrabold text-slate-950"><MessageCircle className="size-5 text-emerald-700" />WhatsApp da loja</h3>
+                <p className="mt-1 text-sm leading-5 text-slate-600">{company.phoneConflict?.publicLink || company.phone || "Nenhum número informado ainda."}</p>
+                <p className="mt-1 text-xs leading-5 text-slate-500">É o número que o cliente usa depois do pedido. Número, envio automático e mensagem de boas-vindas ficam juntos na aba WhatsApp.</p>
+                <a href="/configuracoes?secao=whatsapp" className="mt-3 inline-flex min-h-11 items-center rounded-xl border border-emerald-200 bg-emerald-50 px-3 text-sm font-bold text-emerald-800 hover:bg-emerald-100">Abrir aba WhatsApp →</a>
+                {whatsappMissing && (
+                  <p role="alert" className="mt-3 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs font-bold leading-5 text-amber-900">{t("publicOrder.owner.whatsappRequired")}</p>
+                )}
               </section>
-              <WhatsappAutoSettings />
             </div>
         <section aria-labelledby="public-config-title" className="min-w-0 rounded-2xl border border-slate-200 bg-white p-4 sm:p-5">
           <h3 id="public-config-title" className="text-base font-extrabold text-slate-950">{t("publicOrder.owner.behaviorTitle")}</h3>
@@ -364,54 +350,9 @@ function PublicOrderSettingsForm({
               className={`${inputClass} mt-1.5`}
             />
           </div>
-          <div>
-            <label htmlFor="public-capacity" className={labelClass}>
-              {t("publicOrder.owner.capacity")}
-            </label>
-            <input
-              id="public-capacity"
-              type="number"
-              inputMode="numeric"
-              min={0}
-              value={draft.capacityPerDay}
-              onChange={(event) =>
-                setDraft({ ...draft, capacityPerDay: event.target.value })
-              }
-              className={`${inputClass} mt-1.5`}
-            />
-            <p className="mt-1 text-xs text-slate-600">
-              {t("publicOrder.owner.capacityHint")}
-            </p>
-          </div>
-          <div className="sm:col-span-2">
-            <label htmlFor="public-whatsapp" className={labelClass}>
-              {t("publicOrder.owner.whatsappNumber")}
-            </label>
-            <input
-              id="public-whatsapp"
-              type="tel"
-              disabled={whatsappLocked}
-              inputMode="tel"
-              placeholder="(00) 00000-0000"
-              value={draft.whatsappNumber}
-              onChange={(event) =>
-                setDraft({ ...draft, whatsappNumber: event.target.value })
-              }
-              className={`${inputClass} mt-1.5`}
-            />
-            <p className="mt-1 text-xs text-slate-600">
-              {t("publicOrder.owner.whatsappHint")}
-            </p>
-            {whatsappMissing && (
-              <p role="alert" className="mt-2 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs font-bold leading-5 text-amber-900">
-                {t("publicOrder.owner.whatsappRequired")}
-              </p>
-            )}
-          </div>
-          <div className="sm:col-span-2">
-            <label htmlFor="public-map-address" className={labelClass}>{t("publicOrder.owner.publicLocationAddress")}</label>
-            <input id="public-map-address" type="text" maxLength={300} aria-describedby="public-map-address-hint" value={draft.publicLocationAddress} autoComplete="off" onChange={(event) => setDraft({ ...draft, publicLocationAddress: event.target.value })} placeholder={t("publicOrder.owner.publicLocationPlaceholder")} className={inputClass + " mt-1.5"} />
-            <p id="public-map-address-hint" className="mt-1 text-xs leading-5 text-slate-600">{t("publicOrder.owner.publicLocationHint")}</p>
+          <div className="sm:col-span-2 grid gap-2 text-xs leading-5 text-slate-600">
+            <p>Capacidade por dia: <strong className="text-slate-800">{company.capacityConflict?.publicLink ?? company.scheduledOrderDailyCapacity ?? "sem limite"}</strong> · <a href="/configuracoes?secao=orders" className="font-bold text-orange-700">editar em Pedidos e encomendas →</a></p>
+            <p>Endereço que o cliente vê: <strong className="text-slate-800">{company.publicOrderConfig?.publicLocationAddress || "não mostrado"}</strong> · <a href="/configuracoes?secao=company" className="font-bold text-orange-700">editar na aba Loja →</a></p>
           </div>
           <div className="sm:col-span-2">
             <label htmlFor="public-personalized" className={labelClass}>
