@@ -343,7 +343,14 @@
     "greetingHint": "Paste as the automatic greeting: short, with the link asking the questions for you.",
     "greetingCopy": "Copy greeting",
     "greetingCopied": "Greeting copied!",
-    "catalogNote": "Items and photos come from your registered products/services — nothing is fixed: edit there and the link follows."
+    "catalogNote": "Items and photos come from your registered products/services — nothing is fixed: edit there and the link follows.",
+    "planLockedTitle": "Business plan feature",
+    "planLockedHint": "The public order and quote link and WhatsApp are available on the Business plan and above. On Start the link is offline for customers, but your settings stay saved here exactly as you left them.",
+    "planLockedUpgrade": "See plans and upgrade",
+    "planLockedTrialHint": "You are on the free Start trial. Switch your trial to Business and unlock the link and WhatsApp now — your remaining trial days stay the same, with no extension.",
+    "planLockedTrialUpgrade": "Switch my trial to Business",
+    "whatsappPlanLockedHint": "WhatsApp is available on the Business plan and above. The number stays visible as store data.",
+    "preservedConfig": "Your saved settings"
   },
     "builder": {
       "conditionMissing": "Previous question removed or invalid",

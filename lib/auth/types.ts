@@ -42,6 +42,8 @@ export type AuthSession = {
     subscriptionStatus: "TRIAL" | "PENDING" | "ACTIVE" | "PAST_DUE" | "CANCELLED";
     trialEndsAt: string | null;
     billingDueAt: string | null;
+    /** Entitlement por plano (link público/WhatsApp só Business+). */
+    features?: import("@/lib/plan-features").PlanFeatures | null;
     trialDaysRemaining: number;
     trialExpired: boolean;
     accessBlocked: boolean;

@@ -5,6 +5,7 @@ import {
   CalendarClock,
   ChevronDown,
   Check,
+  Lock,
   MessageCircle,
   Pencil,
   Plus,
@@ -37,6 +38,7 @@ import {
   type WhatsappTemplateKey,
 } from "@/lib/scheduled-orders";
 import { normalizeSegment, scheduledOrdersLabel } from "@/lib/segments";
+import { resolvePlanFeatures } from "@/lib/plan-features";
 import { useKitchenTicketPrinter } from "@/components/printing/KitchenTicket";
 import { useToast } from "@/components/ui/toast";
 import ScheduledOrderForm from "@/components/scheduled-orders/ScheduledOrderForm";
@@ -94,6 +96,9 @@ export default function ScheduledOrdersBoard() {
   const changeChecklist = useScheduledOrderChecklist();
 
   const segment = normalizeSegment(company?.presetSegment ?? company?.segment);
+  // WhatsApp só Business+: sem entitlement o botão vira cadeado (telefone do
+  // cliente continua visível como dado; encomenda interna não quebra).
+  const whatsappLocked = resolvePlanFeatures(company)?.whatsapp === false;
   const title = scheduledOrdersLabel(segment, locale);
   const autoPrint = company?.scheduledOrderAutoPrint ?? true;
   const printFormat: KitchenPrintFormat = company?.scheduledOrderPrintFormat ?? "THERMAL_80";
@@ -570,7 +575,15 @@ export default function ScheduledOrdersBoard() {
                           >
                             <Printer className="size-4" /> {t("scheduledOrders.reprint")}
                           </button>
-                          {order.customerPhone && (
+                          {order.customerPhone && (whatsappLocked ? (
+                            <a
+                              href="/assinatura"
+                              title={t("scheduledOrders.whatsappPlanLockedHint")}
+                              className="flex h-10 items-center gap-2 rounded-xl bg-slate-100 px-3 text-sm font-black text-slate-600 hover:bg-slate-200"
+                            >
+                              <Lock className="size-4" /> {t("scheduledOrders.whatsappPlanLocked")}
+                            </a>
+                          ) : (
                             <button
                               type="button"
                               onClick={() => setWhatsappOrder(order)}
@@ -578,7 +591,7 @@ export default function ScheduledOrdersBoard() {
                             >
                               <MessageCircle className="size-4" /> {t("scheduledOrders.whatsapp")}
                             </button>
-                          )}
+                          ))}
                           {!publicPending && order.status !== "CANCELLED" && order.status !== "DELIVERED" && (
                             <button
                               type="button"

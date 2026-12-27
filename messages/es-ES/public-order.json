@@ -343,7 +343,14 @@
     "greetingHint": "Pégalo como saludo automático: corto, con el enlace haciendo las preguntas.",
     "greetingCopy": "Copiar saludo",
     "greetingCopied": "¡Saludo copiado!",
-    "catalogNote": "Los artículos y fotos vienen de tus productos/servicios — nada es fijo."
+    "catalogNote": "Los artículos y fotos vienen de tus productos/servicios — nada es fijo.",
+    "planLockedTitle": "Función del plan Business",
+    "planLockedHint": "El enlace público de pedidos y presupuestos y WhatsApp están disponibles desde el plan Business. En Start el enlace queda fuera de servicio para el cliente, pero tu configuración sigue guardada aquí, tal como la dejaste.",
+    "planLockedUpgrade": "Ver planes y mejorar",
+    "planLockedTrialHint": "Estás en la prueba gratis de Start. Cambia tu prueba a Business y libera el enlace y WhatsApp ahora: los días restantes de la prueba siguen siendo los mismos, sin prórroga.",
+    "planLockedTrialUpgrade": "Cambiar mi prueba a Business",
+    "whatsappPlanLockedHint": "WhatsApp está disponible desde el plan Business. El número sigue visible como dato de la tienda.",
+    "preservedConfig": "Tu configuración guardada"
   },
     "builder": {
       "conditionMissing": "Pregunta anterior eliminada o no válida",

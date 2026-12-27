@@ -98,5 +98,7 @@
   "publicOrigin": "Link público",
   "approvePublic": "Aprovar pedido",
   "refusePublic": "Recusar",
-  "needsHuman": "Precisa de conversa"
+  "needsHuman": "Precisa de conversa",
+  "whatsappPlanLocked": "WhatsApp no Business",
+  "whatsappPlanLockedHint": "Mensagens de WhatsApp para o cliente estão disponíveis do plano Business para cima. O telefone do cliente continua visível na encomenda."
 }
