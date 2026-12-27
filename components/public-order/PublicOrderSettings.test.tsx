@@ -31,6 +31,9 @@ vi.mock("@/components/ui/toast", () => ({
 
 function renderSettings() {
   render(<I18nProvider locale="pt-BR" messages={{ publicOrder }}><PublicOrderSettings /></I18nProvider>);
+  // Editor nasce recolhido (UX 27/12): abre pelo botão, como o dono faz.
+  const configure = screen.queryByRole("button", { name: "Configurar link" });
+  if (configure) fireEvent.click(configure);
 }
 
 beforeEach(() => {
@@ -42,14 +45,15 @@ afterEach(cleanup);
 describe("PublicOrderSettings", () => {
   it("configura modelo específico, agenda e retirada com a barra fixa de salvamento",async()=>{
     renderSettings();
-    const footer=screen.getByLabelText(publicOrder.builder.saveBar);
-    expect(footer.className).toContain("fixed");
+    // Barra de salvar só aparece com alteração pendente.
+    expect(screen.queryByLabelText(publicOrder.builder.saveBar)).toBeNull();
     fireEvent.change(screen.getByRole("combobox",{name:publicOrder.builder.templateLabel}),{target:{value:"SELECTED"}});
     fireEvent.click(screen.getByRole("checkbox",{name:/Bolo de casamento/}));
     fireEvent.change(screen.getByRole("combobox",{name:publicOrder.builder.scheduleLabel}),{target:{value:"OPTIONAL"}});
     fireEvent.click(screen.getByRole("checkbox",{name:publicOrder.builder.fulfillmentAuto}));
     fireEvent.click(screen.getByRole("checkbox",{name:publicOrder.details.delivery}));
     expect(mocks.save).not.toHaveBeenCalled();
+    expect(screen.getByLabelText(publicOrder.builder.saveBar).className).toContain("fixed");
     fireEvent.click(screen.getByRole("button",{name:publicOrder.owner.save}));
     await waitFor(()=>expect(mocks.save).toHaveBeenCalledWith(expect.objectContaining({publicOrderConfig:expect.objectContaining({cakeDetailItemIds:[productId],scheduleMode:"OPTIONAL",fulfillmentOptions:["PICKUP"]})})));
   });
@@ -79,7 +83,7 @@ describe("PublicOrderSettings", () => {
       expect(screen.getByText(publicOrder.owner.whatsappRequired)).toBeTruthy();
       expect((screen.getByRole("button", { name: publicOrder.owner.save }) as HTMLButtonElement).disabled).toBe(true);
       // Número mora na aba WhatsApp (fonte única): aqui só o atalho.
-      expect(screen.getByRole("link", { name: /Abrir aba WhatsApp/ }).getAttribute("href")).toBe("/configuracoes?secao=whatsapp");
+      expect(screen.getByRole("link", { name: /Configurações > WhatsApp/ }).getAttribute("href")).toBe("/configuracoes?secao=whatsapp");
       expect(screen.queryByLabelText(publicOrder.owner.whatsappNumber)).toBeNull();
     } finally {
       mocks.company = { id: "store-1", slug: "loja-publicada", tradeName: "Minha Loja", publicOrderConfig: { enabled: true } };
@@ -122,7 +126,8 @@ describe("PublicOrderSettings", () => {
       renderSettings();
       expect(screen.getByText(publicOrder.owner.planLockedTitle)).toBeTruthy();
       expect(screen.getByText(/mangora\.com\.br\/pedido\/loja-publicada/)).toBeTruthy();
-      expect(screen.getByText(/99999-0000/)).toBeTruthy();
+      // WhatsApp não aparece fora da aba WhatsApp, nem no cadeado.
+      expect(screen.queryByText(/99999-0000/)).toBeNull();
       expect(screen.getByRole("link", { name: publicOrder.owner.planLockedUpgrade }).getAttribute("href")).toBe("/assinatura");
       expect(screen.queryByRole("button", { name: "Configurar link" })).toBeNull();
     } finally {
