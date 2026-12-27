@@ -8,19 +8,15 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import {
   ChevronDown,
-  CreditCard,
   LogOut,
   Menu,
   Plus,
-  Search,
   Settings,
-  UserRound,
   WandSparkles,
 } from "lucide-react";
 import { apiRequest } from "@/lib/api/client";
 import { setUserProperties, track } from "@/lib/analytics";
 import { roleLabels, type AuthSession } from "@/lib/auth/types";
-import { can } from "@/lib/permissions";
 import { useCompanySettings } from "@/features/settings/hooks/useSettings";
 import { normalizeSegment, resolveModules } from "@/lib/segments";
 import NotificationCenter from "./NotificationCenter";
@@ -115,12 +111,6 @@ export default function DashboardHeader({ onOpenSidebar, session, simpleMode, on
           </div>
         </div>
 
-        <div className="hidden max-w-sm flex-1 md:block">
-          <div className="relative">
-            <Search className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-slate-400" />
-            <input type="search" placeholder="Buscar no sistema..." className="h-10 w-full rounded-xl border border-slate-200 bg-slate-50 pl-10 pr-4 text-xs text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-orange-300 focus:bg-white focus:ring-4 focus:ring-orange-100" />
-          </div>
-        </div>
 
         <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
           {newOrderHref && <Link href={newOrderHref} aria-label={t("navigation.operationTabs.newOrder")} title={t("navigation.operationTabs.newOrder")} className="flex h-11 items-center justify-center gap-1.5 rounded-xl bg-orange-600 px-3 text-xs font-bold text-white hover:bg-orange-700 focus-visible:outline-2 focus-visible:outline-orange-500 lg:hidden"><Plus className="size-5 shrink-0" aria-hidden="true" /><span className="hidden sm:inline">{t("navigation.operationTabs.newOrder")}</span></Link>}
@@ -142,9 +132,6 @@ export default function DashboardHeader({ onOpenSidebar, session, simpleMode, on
             {profileOpen && (
               <div role="menu" aria-label="Menu do perfil" className="absolute right-0 mt-2 w-56 rounded-2xl border border-slate-200 bg-white p-2 shadow-2xl shadow-slate-300/50">
                 <div className="border-b border-slate-100 px-3 py-2"><p className="text-xs font-black text-slate-900">{session.user.name}</p><p className="mt-0.5 truncate text-[10px] text-slate-400">{session.user.email}</p></div>
-                {can(session.membership.role, "company:configure") && <Link href="/configuracoes?secao=company" role="menuitem" className="mt-1 flex items-center gap-2 rounded-xl px-3 py-2.5 text-xs font-semibold text-slate-600 hover:bg-slate-50 hover:text-orange-700"><UserRound className="size-4" /> Dados da empresa</Link>}
-                {can(session.membership.role, "company:configure") && <Link href="/configuracoes?secao=preferences" role="menuitem" className="flex items-center gap-2 rounded-xl px-3 py-2.5 text-xs font-semibold text-slate-600 hover:bg-slate-50 hover:text-orange-700"><Settings className="size-4" /> {t("settings.panel.tabs.preferences")}</Link>}
-                {can(session.membership.role, "subscription:manage") && <Link href="/assinatura" role="menuitem" className="flex items-center gap-2 rounded-xl px-3 py-2.5 text-xs font-semibold text-slate-600 hover:bg-slate-50 hover:text-orange-700"><CreditCard className="size-4" /> Assinatura</Link>}
   <button type="button" role="menuitem" disabled={logoutLoading} onClick={() => void handleLogout()} className="mt-1 flex w-full items-center gap-2 border-t border-slate-100 px-3 py-2.5 text-xs font-semibold text-red-600 hover:bg-red-50 disabled:cursor-wait disabled:opacity-60"><LogOut className="size-4" /> {logoutLoading ? "Saindo..." : "Sair"}</button>
               </div >
             )
