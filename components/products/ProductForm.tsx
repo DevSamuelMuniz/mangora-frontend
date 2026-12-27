@@ -27,7 +27,8 @@ import { normalizeSegment, resolveModules } from "@/lib/segments";
 import { BUILDER_KINDS, BUILDER_KIND_META } from "@/lib/item-builder";
 import type { BuilderKind } from "@/types/item-builder";
 import RegistrationAssistant from "@/components/registration-assistant/RegistrationAssistant";
-import { fillUncontrolledForm } from "@/lib/registration-assistant";
+import { fillUncontrolledForm, formatMoneyForInput } from "@/lib/registration-assistant";
+import { parseMoneyInput } from "@/lib/order-fulfillment";
 
 /**
  * Código interno gerado quando o dono deixa vazio: o backend exige um
@@ -117,7 +118,9 @@ export default function ProductForm({ productId }: { productId?: string }) {
     const sku = typedSku || product?.sku || generateInternalCode(name);
     const categoryId = String(formData.get("categoryId") ?? "");
     const category = categories.find((item) => item.id === categoryId)?.name ?? "";
-    const price = Number(formData.get("price"));
+    // Campo de texto decimal exibe vírgula pt-BR (54,90); o valor
+    // numérico enviado continua 54.9.
+    const price = parseMoneyInput(String(formData.get("price") ?? ""));
     const stock = productId ? (product?.stock ?? 0) : Number(formData.get("stock"));
     const minimumStock = Number(formData.get("minimumStock"));
 
@@ -169,7 +172,9 @@ export default function ProductForm({ productId }: { productId?: string }) {
           : null,
       }),
       barcode: optional("barcode"),
-      ...(Number(formData.get("unitCost")) > 0 ? { unitCost: Number(formData.get("unitCost")) } : {}),
+      ...(parseMoneyInput(String(formData.get("unitCost") ?? "")) > 0
+        ? { unitCost: parseMoneyInput(String(formData.get("unitCost") ?? "")) }
+        : {}),
       description: optional("description"),
       imageUrl: imageUrl.trim() || null,
       ...(!productId && { stock }),
@@ -262,7 +267,7 @@ export default function ProductForm({ productId }: { productId?: string }) {
             <Field label={t("products.form.fields.price")} id="price">
               <div className="relative">
                 <span className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-400">R$</span>
-                <input id="price" name="price" type="number" required min="0.01" step="0.01" defaultValue={product?.price} placeholder={t("products.form.fields.pricePlaceholder")} className={`${inputClassName} pl-10`} />
+                <input id="price" name="price" type="text" inputMode="decimal" required defaultValue={product ? formatMoneyForInput(product.price) : undefined} placeholder={t("products.form.fields.pricePlaceholder")} className={`${inputClassName} pl-10`} />
               </div>
             </Field>
           </div>
@@ -342,7 +347,7 @@ export default function ProductForm({ productId }: { productId?: string }) {
                 <p className="mt-1 text-[11px] text-slate-500">{t("forms.details.internalCodeHint")}</p>
               </Field>
               <Field label={t("registrationAssistant.fields.unitCost")} id="unitCost">
-                <input id="unitCost" name="unitCost" type="number" min="0" step="0.01" defaultValue={product?.unitCost ?? ""} placeholder="0,00" className={inputClassName} />
+                <input id="unitCost" name="unitCost" type="text" inputMode="decimal" defaultValue={product?.unitCost != null ? formatMoneyForInput(product.unitCost) : ""} placeholder="0,00" className={inputClassName} />
               </Field>
               <Field label={t("products.form.fields.barcode")} id="barcode">
                 <input id="barcode" name="barcode" type="text" maxLength={64} defaultValue={product?.barcode ?? ""} placeholder={t("products.form.fields.barcodePlaceholder")} className={inputClassName} />
