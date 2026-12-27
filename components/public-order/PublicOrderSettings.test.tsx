@@ -18,6 +18,13 @@ vi.mock("@/features/settings/hooks/useSettings", () => ({
   useCompanySettings: () => ({ data: mocks.company }),
   useSaveCompanySettings: () => ({ mutateAsync: mocks.save, isPending: false }),
 }));
+vi.mock("@/lib/api/client", () => ({
+  apiRequest: vi.fn(async () => ({
+    available: true, unavailableReason: null, status: "DISCONNECTED",
+    phoneNumber: null, riskAcceptedAt: null, lastConnectedAt: null,
+    lastError: null, qr: null, pendingMessages: 0, failedMessages: 0,
+  })),
+}));
 vi.mock("@/components/ui/toast", () => ({
   useToast: () => ({ success: mocks.success, error: mocks.error }),
 }));
