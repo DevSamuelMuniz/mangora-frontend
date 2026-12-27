@@ -55,6 +55,8 @@ export interface AssistantFieldDef {
   type: AssistantFieldType;
   essential?: boolean;
   options?: string[];
+  /** Dinheiro: prévia e formulário exibem sempre duas casas (54,90). */
+  money?: boolean;
 }
 
 const BRAZILIAN_STATES = [
@@ -67,18 +69,18 @@ const BRAZILIAN_STATES = [
 export const ASSISTANT_FIELDS: Record<AssistantKind, AssistantFieldDef[]> = {
   product: [
     { key: "name", type: "text", essential: true },
-    { key: "price", type: "number", essential: true },
+    { key: "price", type: "number", essential: true, money: true },
     { key: "category", type: "text" },
     { key: "stock", type: "int" },
     { key: "unit", type: "text" },
-    { key: "unitCost", type: "number" },
+    { key: "unitCost", type: "number", money: true },
     { key: "minimumStock", type: "int" },
     { key: "barcode", type: "text" },
     { key: "description", type: "text" },
   ],
   service: [
     { key: "name", type: "text", essential: true },
-    { key: "price", type: "number", essential: true },
+    { key: "price", type: "number", essential: true, money: true },
     { key: "category", type: "text" },
     { key: "durationMinutes", type: "int" },
     { key: "description", type: "text" },
@@ -87,8 +89,8 @@ export const ASSISTANT_FIELDS: Record<AssistantKind, AssistantFieldDef[]> = {
     { key: "name", type: "text", essential: true },
     { key: "quantity", type: "number", essential: true },
     { key: "unit", type: "text" },
-    { key: "unitCost", type: "number" },
-    { key: "price", type: "number" },
+    { key: "unitCost", type: "number", money: true },
+    { key: "price", type: "number", money: true },
     { key: "category", type: "text" },
     { key: "minimumStock", type: "int" },
     { key: "supplier", type: "text" },
@@ -116,8 +118,8 @@ export const ASSISTANT_FIELDS: Record<AssistantKind, AssistantFieldDef[]> = {
     { key: "items", type: "items", essential: true },
     { key: "fulfillment", type: "select", options: ["PICKUP", "DELIVERY"] },
     { key: "deliveryAddress", type: "text" },
-    { key: "total", type: "number" },
-    { key: "depositPaid", type: "number" },
+    { key: "total", type: "number", money: true },
+    { key: "depositPaid", type: "number", money: true },
     { key: "notes", type: "text" },
   ],
 };
@@ -293,11 +295,21 @@ export function parsePreviewNumber(raw: string): number | undefined {
   return Number.isFinite(value) ? value : undefined;
 }
 
-export function previewValueToString(value: unknown): string {
+export function previewValueToString(value: unknown, money = false): string {
   if (value === undefined || value === null) return "";
-  if (typeof value === "number") return String(value).replace(".", ",");
+  if (typeof value === "number") {
+    return money ? value.toFixed(2).replace(".", ",") : String(value).replace(".", ",");
+  }
   return String(value);
 }
+
+/** Dinheiro para campo de texto editável: 54.9 vira "54,90", nunca "54,9". */
+export function formatMoneyForInput(value: unknown): string {
+  const parsed = typeof value === "number" ? value : Number(value);
+  return Number.isFinite(parsed) ? parsed.toFixed(2).replace(".", ",") : "";
+}
+
+const MONEY_FIELDS = new Set(["price", "unitCost", "total", "depositPaid"]);
 
 function normalizeForMatch(value: string): string {
   return value
@@ -342,6 +354,13 @@ export function fillUncontrolledForm(
         continue;
       }
       control.value = option.value;
+    } else if (typeof value === "number" && MONEY_FIELDS.has(field)) {
+      // Campo type=number guarda "54.90" (o navegador exibe 54,90);
+      // campo de texto recebe já formatado "54,90".
+      control.value =
+        control instanceof HTMLInputElement && control.type === "number"
+          ? value.toFixed(2)
+          : formatMoneyForInput(value);
     } else {
       control.value = String(value);
     }
@@ -349,4 +368,77 @@ export function fillUncontrolledForm(
     control.dispatchEvent(new Event("change", { bubbles: true }));
   }
   return notApplied;
+}
+
+export interface AssistantOrderCustomer { id: string; name: string; tradeName?: string | null; phone?: string | null }
+export interface AssistantOrderProduct { id: string; name: string; price: number; trackStock?: boolean; stock?: number; reservedStock?: number }
+
+/**
+ * Casa o rascunho de encomenda/pedido com cliente e produtos já
+ * cadastrados do Novo pedido, que só aceita cliente e item do catálogo.
+ * O que não casa volta em notApplied para o dono conferir — nada é
+ * criado nem salvo aqui.
+ */
+export function matchAssistantOrder(
+  fields: Record<string, unknown>,
+  customers: AssistantOrderCustomer[],
+  products: AssistantOrderProduct[],
+): { customerId: string | null; items: { productId: string; quantity: number }[]; notApplied: string[] } {
+  const notApplied: string[] = [];
+  const name = typeof fields.customerName === "string" ? normalizeForMatch(fields.customerName) : "";
+  const phone = typeof fields.customerPhone === "string" ? fields.customerPhone.replace(/\D/g, "") : "";
+  const customer =
+    (phone.length >= 8
+      ? customers.find((item) => (item.phone ?? "").replace(/\D/g, "").endsWith(phone.slice(-8)))
+      : undefined) ??
+    (name
+      ? customers.find(
+          (item) =>
+            normalizeForMatch(item.name) === name ||
+            normalizeForMatch(item.tradeName ?? "") === name,
+        ) ??
+        customers.filter(
+          (item) =>
+            normalizeForMatch(item.name).includes(name) ||
+            name.includes(normalizeForMatch(item.name)),
+        )[0]
+      : undefined);
+  if ((name || phone) && !customer) notApplied.push("customerName");
+
+  const rawItems = Array.isArray(fields.items)
+    ? (fields.items as { description: string; quantity: number; unitPrice?: number }[])
+    : [];
+  const items: { productId: string; quantity: number }[] = [];
+  for (const raw of rawItems) {
+    const wanted = normalizeForMatch(raw.description ?? "");
+    const product =
+      products.find((item) => normalizeForMatch(item.name) === wanted) ??
+      products.filter(
+        (item) =>
+          normalizeForMatch(item.name).includes(wanted) ||
+          wanted.includes(normalizeForMatch(item.name)),
+      )[0];
+    if (!product) {
+      if (!notApplied.includes("items")) notApplied.push("items");
+      continue;
+    }
+    let quantity = Math.max(1, Math.round(raw.quantity || 1));
+    if (product.trackStock) {
+      const available = (product.stock ?? 0) - (product.reservedStock ?? 0);
+      if (available <= 0) {
+        if (!notApplied.includes("items")) notApplied.push("items");
+        continue;
+      }
+      quantity = Math.min(quantity, available);
+    }
+    if (raw.unitPrice !== undefined && Math.abs(raw.unitPrice - product.price) > 0.01) {
+      // Preço do pedido vem do catálogo; divergência é avisada, não aplicada.
+      if (!notApplied.includes("total")) notApplied.push("total");
+    }
+    const existing = items.find((item) => item.productId === product.id);
+    if (existing) existing.quantity += quantity;
+    else items.push({ productId: product.id, quantity });
+  }
+  if (fields.depositPaid !== undefined) notApplied.push("depositPaid");
+  return { customerId: customer?.id ?? null, items, notApplied };
 }

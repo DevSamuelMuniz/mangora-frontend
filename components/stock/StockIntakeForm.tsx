@@ -99,12 +99,12 @@ export default function StockIntakeForm() {
               sku: current.sku || generateInternalCode(name),
               barcode: typeof fields.barcode === "string" ? fields.barcode : current.barcode,
               category: typeof fields.category === "string" ? fields.category : current.category,
-              price: fields.price !== undefined ? String(fields.price) : current.price,
+              price: fields.price !== undefined ? Number(fields.price).toFixed(2) : current.price,
               minimumStock: fields.minimumStock !== undefined ? String(fields.minimumStock) : current.minimumStock,
             }));
           }
           if (fields.quantity !== undefined) setQuantity(String(fields.quantity));
-          if (fields.unitCost !== undefined) setUnitCost(String(fields.unitCost));
+          if (fields.unitCost !== undefined) setUnitCost(Number(fields.unitCost).toFixed(2));
           if (typeof fields.supplier === "string") setSupplier(fields.supplier);
           const notesParts = [
             typeof fields.description === "string" ? fields.description : "",
