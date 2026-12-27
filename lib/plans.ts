@@ -15,6 +15,8 @@ import type { SubscriptionPlan } from "@/types/subscription";
  * Decisão de 2026-12-27: link público de pedido/orçamento e tudo de WhatsApp
  * só do Business para cima; Start não tem (dito explicitamente na lista).
  * Encomendas/pedidos programados internos valem em todos os planos.
+ * Assistente de cadastro (texto/voz/foto com OCR local) também vale em
+ * todos os planos; a camada de IA opcional não é prometida na landing.
  */
 export const subscriptionPlans: SubscriptionPlan[] = [
     {
@@ -31,6 +33,7 @@ export const subscriptionPlans: SubscriptionPlan[] = [
             "Encomendas e pedidos programados na agenda interna",
             "Sem link público de pedido/orçamento e sem WhatsApp (recursos do Business para cima)",
             "Produtos ou serviços, categorias e estoque",
+            "Assistente de cadastro por texto ou foto do cardápio/lista, com conferência antes de salvar",
             "Clientes com histórico de compras",
             "Financeiro e relatórios do negócio",
             "Compras, fornecedores e etiquetas, conforme o segmento",
@@ -56,6 +59,7 @@ export const subscriptionPlans: SubscriptionPlan[] = [
             "Aviso ao dono por notificação e e-mail a cada pedido do link",
             "WhatsApp: contato do cliente, mensagens prontas e módulo automático opcional",
             "Produtos ou serviços, categorias e estoque",
+            "Assistente de cadastro por texto ou foto do cardápio/lista, com conferência antes de salvar",
             "Clientes com histórico de compras",
             "Financeiro e relatórios do negócio",
             "Compras, fornecedores e etiquetas, conforme o segmento",
@@ -80,6 +84,7 @@ export const subscriptionPlans: SubscriptionPlan[] = [
             "Aviso ao dono por notificação e e-mail a cada pedido do link",
             "WhatsApp: contato do cliente, mensagens prontas e módulo automático opcional",
             "Produtos ou serviços, categorias e estoque",
+            "Assistente de cadastro por texto ou foto do cardápio/lista, com conferência antes de salvar",
             "Clientes com histórico de compras",
             "Financeiro e relatórios do negócio",
             "Compras, fornecedores e etiquetas, conforme o segmento",
@@ -102,6 +107,7 @@ export const subscriptionPlans: SubscriptionPlan[] = [
             "Aviso ao dono por notificação e e-mail a cada pedido do link",
             "WhatsApp: contato do cliente, mensagens prontas e módulo automático opcional",
             "Produtos ou serviços, categorias e estoque",
+            "Assistente de cadastro por texto ou foto do cardápio/lista, com conferência antes de salvar",
             "Clientes com histórico de compras",
             "Financeiro e relatórios do negócio",
             "Compras, fornecedores e etiquetas, conforme o segmento",
