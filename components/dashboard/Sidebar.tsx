@@ -28,7 +28,6 @@ import {
   Truck,
   Wrench,
   Users,
-  WalletCards,
   X,
   ChefHat,
   UtensilsCrossed,
@@ -39,7 +38,6 @@ import { roleLabels, type AuthSession, type MembershipRole } from "@/lib/auth/ty
 import BrandLogo from "@/components/brand/BrandLogo";
 import { useToast } from "@/components/ui/toast";
 import { useLocale, useT } from "@/i18n/provider";
-import { can } from "@/lib/permissions";
 import { isSystemAdminEmail } from "@/lib/auth/system-admin";
 import { useSwitchCompany, useUnitGroup } from "@/features/units/hooks/useUnits";
 import { useCompanySettings } from "@/features/settings/hooks/useSettings";
@@ -279,30 +277,6 @@ export default function Sidebar({
                 </p>
               </div>
               {units.map((unit) => <button key={unit.membershipId} type="button" role="menuitem" disabled={Boolean(switching)} onClick={() => void switchUnit(unit.membershipId, unit.company.tradeName)} className={`flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-[11px] font-semibold transition ${unit.current ? "bg-orange-50 text-orange-700" : "text-slate-600 hover:bg-slate-50"}`}><span className={`size-2 rounded-full ${unit.current ? "bg-orange-500" : "bg-slate-300"}`} /><span className="min-w-0 flex-1 truncate">{unit.company.unitCode ? `${unit.company.unitCode} · ` : ""}{unit.company.tradeName}</span>{switching === unit.membershipId && <span className="text-[9px]">Trocando...</span>}</button>)}
-              <div className="my-1 h-px bg-slate-100" />
-              <Link href="/unidades" role="menuitem" onClick={() => { setCompanyOpen(false); onClose(); }} className="flex rounded-lg px-3 py-2 text-[11px] font-bold text-orange-700 hover:bg-orange-50">Gerenciar lojas</Link>
-              {can(session.membership.role, "company:configure") && <Link
-                href="/configuracoes"
-                role="menuitem"
-                onClick={() => {
-                  setCompanyOpen(false);
-                  onClose();
-                }}
-                className="flex rounded-lg px-3 py-2 text-[11px] font-semibold text-slate-600 hover:bg-orange-50 hover:text-orange-700"
-              >
-                Editar dados da empresa
-              </Link>}
-              {can(session.membership.role, "subscription:manage") && <Link
-                href="/assinatura"
-                role="menuitem"
-                onClick={() => {
-                  setCompanyOpen(false);
-                  onClose();
-                }}
-                className="flex rounded-lg px-3 py-2 text-[11px] font-semibold text-slate-600 hover:bg-orange-50 hover:text-orange-700"
-              >
-                Gerenciar assinatura
-              </Link>}
             </div></>
           )}
         </div>
@@ -384,28 +358,6 @@ export default function Sidebar({
           </div>
         </nav>
 
-        {can(session.membership.role, "subscription:manage") && <div className="border-t border-slate-200 p-3">
-          <div className="mangora-sidebar-plan rounded-xl p-3 text-white">
-            <div className="flex items-center gap-2">
-              <WalletCards className="size-4 text-orange-100" />
-
-              <p className="text-xs font-bold">
-                Assinatura da empresa
-              </p>
-            </div>
-
-            <p className="mt-2 text-[10px] leading-4 text-white/70">
-              {t("settings.planHint")}
-            </p>
-
-            <Link
-              href="/assinatura"
-              className="mt-3 flex h-8 items-center justify-center rounded-lg bg-white/15 text-[11px] font-bold transition hover:bg-white/25"
-            >
-              Gerenciar plano
-            </Link>
-          </div>
-        </div>}
       </aside>
     </>
   );

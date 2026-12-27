@@ -11,7 +11,6 @@ import MetricCard from "@/components/dashboard/MetricCard";
 import SalesChart from "@/components/dashboard/SalesChart";
 import RecentSales from "@/components/dashboard/RecentSales";
 import LowStock from "@/components/dashboard/LowStock";
-import QuickActions from "@/components/dashboard/QuickActions";
 import SegmentHome from "@/components/dashboard/SegmentHome";
 import OnboardingChecklist from "@/components/dashboard/OnboardingChecklist";
 import { getCurrentSession } from "@/lib/auth/server";
@@ -106,8 +105,6 @@ export default async function DashboardPage() {
                     {dashboard.charts && <SalesChart charts={dashboard.charts} />}
 
                     <div className="grid gap-4">
-                        <QuickActions segment={session.company.presetSegment ?? session.company.segment} />
-
                         <MetricCard
                             title={t("dashboard.metrics.customers")}
                             value={formatNumber(dashboard.metrics.activeCustomers, locale)}
