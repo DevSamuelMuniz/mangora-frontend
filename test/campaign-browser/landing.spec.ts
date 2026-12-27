@@ -126,3 +126,41 @@ test("Christmas presents the real 25% offer, stays responsive and expires safely
   await expect(page.getByRole("heading", { level: 1 })).toContainText("Sua planilha não.");
   expect(errors).toEqual([]);
 });
+
+test("New Year presents the real 20% offer in beige/champagne, with no Christmas text, and expires safely", async ({ page, request }) => {
+  const errors: string[] = [];
+  page.on("pageerror", error => errors.push(error.message));
+  await request.get("http://127.0.0.1:4181/test/state?active=true&theme=new-year");
+  await page.goto("/");
+  await expect(page.locator('.lp2[data-layout="new-year"]')).toBeVisible();
+  await expect(page.locator(".lp2-new-year")).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Comece o ano com o negócio em ordem.");
+  await expect(page.locator(".ny-banner")).toContainText("20% de desconto em todos os planos pagos por 3 meses");
+  await expect(page.locator(".ny-hero__offer")).toContainText("20% OFF");
+  await expect(page.locator("body")).not.toContainText(/Natal|presente de Natal/i);
+  await expect(page.locator(".campaign-price")).toHaveCount(3);
+  for (const [index, amount] of ["48,00", "103,20", "199,20"].entries()) {
+    await expect(page.locator(".campaign-price").nth(index)).toContainText(amount);
+    await expect(page.locator(".campaign-price").nth(index)).toContainText("20% OFF");
+  }
+  await expect(page.locator("#planos")).toContainText("Sem link público de pedido/orçamento e sem WhatsApp");
+  const productImage = page.locator(".ny-hero__product img");
+  await expect(productImage).toHaveJSProperty("complete", true);
+  expect(await productImage.evaluate((image: HTMLImageElement) => image.naturalWidth)).toBeGreaterThan(0);
+  for (const width of [320, 390, 768, 1024, 1440]) {
+    await page.setViewportSize({ width, height: 1000 });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `New Year overflow at ${width}`).toBe(true);
+    if ([390, 1440].includes(width)) await page.screenshot({ path: `test-results/new-year-${width}.png`, fullPage: true });
+    if (width === 1440) await page.screenshot({ path: "test-results/new-year-hero.png" });
+  }
+  const offerQuestion = page.locator("#duvidas summary").first();
+  await offerQuestion.focus(); await page.keyboard.press("Enter");
+  await expect(page.locator("#duvidas details").first()).toContainText("volta o preço regular");
+  await expect(page.locator(".ny-primary")).toHaveAttribute("href", "/cadastro");
+  await expect(page.locator("#inicio .lp2-text-link")).toHaveAttribute("href", "#planos");
+  await request.get("http://127.0.0.1:4181/test/state?active=false&theme=new-year");
+  await page.reload();
+  await expect(page.locator(".lp2-new-year,.ny-banner,.campaign-price")).toHaveCount(0);
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("Sua planilha não.");
+  expect(errors).toEqual([]);
+});

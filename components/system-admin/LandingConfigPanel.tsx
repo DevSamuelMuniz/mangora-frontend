@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { ArrowUpRight, LoaderCircle, Save, Sparkles } from "lucide-react";
 import { apiRequest } from "@/lib/api/client";
-import { blackFridayPreset, christmasPreset, landingLayouts, layoutDraft, switchLandingLayout, type LandingConfig, type LandingLayout, type LandingLayoutDraft } from "@/lib/marketing";
+import { anoNovoPreset, blackFridayPreset, christmasPreset, landingLayouts, layoutDraft, switchLandingLayout, type LandingConfig, type LandingLayout, type LandingLayoutDraft } from "@/lib/marketing";
 import LayoutThumbnail from "@/components/marketing/LayoutThumbnail";
 import { useT } from "@/i18n/provider";
 
@@ -58,10 +58,10 @@ export default function LandingConfigPanel({ onDirtyChange }: { onDirtyChange?: 
       if (!current) return current;
       const next = switchLandingLayout(current, theme, preset(theme));
       if (!applyOffer) return next;
-      if (theme === "christmas") return { ...next, ...christmasPreset, ...preset(theme), layoutDrafts: next.layoutDrafts,
-        campaignName: t("systemAdmin.landing.layouts.christmas.campaignName"),
-        bannerText: t("systemAdmin.landing.layouts.christmas.bannerText"),
-        commercialRules: t("systemAdmin.landing.layouts.christmas.commercialRules"),
+      if (theme === "christmas" || theme === "new-year") return { ...next, ...(theme === "christmas" ? christmasPreset : anoNovoPreset), ...preset(theme), layoutDrafts: next.layoutDrafts,
+        campaignName: t(`systemAdmin.landing.layouts.${theme}.campaignName`),
+        bannerText: t(`systemAdmin.landing.layouts.${theme}.bannerText`),
+        commercialRules: t(`systemAdmin.landing.layouts.${theme}.commercialRules`),
       };
       return { ...next, promotionEnabled: true, discountPercent: blackFridayPreset.discountPercent, discountMonths: blackFridayPreset.discountMonths, startsAt: null, endsAt: null };
     });
@@ -98,7 +98,7 @@ export default function LandingConfigPanel({ onDirtyChange }: { onDirtyChange?: 
     <fieldset disabled={busy} className="rounded-2xl border border-slate-200 bg-white p-5 sm:p-6">
       <legend className="px-2 text-lg font-extrabold">{t("systemAdmin.landing.library")}</legend>
       <p className="mb-5 max-w-3xl text-sm leading-6 text-slate-600">{t("systemAdmin.landing.libraryHint")}</p>
-      <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-5">{landingLayouts.map(theme => <button key={theme} type="button" aria-pressed={config.theme === theme} onClick={() => selectLayout(theme)} className={`landing-layout-choice ${config.theme === theme ? "landing-layout-choice--selected" : ""}`}>
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3 xl:grid-cols-6">{landingLayouts.map(theme => <button key={theme} type="button" aria-pressed={config.theme === theme} onClick={() => selectLayout(theme)} className={`landing-layout-choice ${config.theme === theme ? "landing-layout-choice--selected" : ""}`}>
         <LayoutThumbnail layout={theme} />
         <span className="landing-layout-choice__heading"><strong>{t(`systemAdmin.landing.layouts.${theme}.name`)}</strong>{publishedTheme === theme && <span>{t("systemAdmin.landing.published")}</span>}</span>
         <span className="landing-layout-choice__description">{t(`systemAdmin.landing.layouts.${theme}.description`)}</span>
@@ -116,8 +116,9 @@ export default function LandingConfigPanel({ onDirtyChange }: { onDirtyChange?: 
         </fieldset>
         <fieldset disabled={busy} className="space-y-4 border-t border-slate-200 pt-5">
           <legend className="pt-5 text-lg font-extrabold">{t("systemAdmin.landing.offer")}</legend>
-          <label className="block text-sm font-bold" htmlFor="campaign-name">{t("systemAdmin.landing.campaignName")}<input id="campaign-name" {...validation("campaign-name")} required minLength={3} maxLength={80} value={config.campaignName ?? (config.theme === "christmas" ? t("systemAdmin.landing.layouts.christmas.campaignName") : "Black Friday Mangora")} onChange={e => update("campaignName", e.target.value)} className={field} /></label>
+          <label className="block text-sm font-bold" htmlFor="campaign-name">{t("systemAdmin.landing.campaignName")}<input id="campaign-name" {...validation("campaign-name")} required minLength={3} maxLength={80} value={config.campaignName ?? (config.theme === "christmas" || config.theme === "new-year" ? t(`systemAdmin.landing.layouts.${config.theme}.campaignName`) : "Black Friday Mangora")} onChange={e => update("campaignName", e.target.value)} className={field} /></label>
           <label className="block text-sm font-bold" htmlFor="campaign-banner">{t("systemAdmin.landing.bannerText")}<input id="campaign-banner" {...validation("campaign-banner")} maxLength={160} value={config.bannerText ?? ""} onChange={e => update("bannerText", e.target.value)} className={field} /></label>
+          <button type="button" className={secondaryButton} onClick={() => selectLayout("new-year", true)}><Sparkles className="size-4" />{t("systemAdmin.landing.newYearPreset")}</button>
           <button type="button" className={secondaryButton} onClick={() => selectLayout("christmas", true)}><Sparkles className="size-4" />{t("systemAdmin.landing.christmasPreset")}</button>
           <button type="button" className={secondaryButton} onClick={() => selectLayout("black-friday", true)}><Sparkles className="size-4" />{t("systemAdmin.landing.preset")}</button>
           <label className="flex min-h-11 cursor-pointer items-center gap-3 text-sm font-bold"><input type="checkbox" checked={config.promotionEnabled} onChange={e => update("promotionEnabled", e.target.checked)} className="size-5 accent-orange-600" />{t("systemAdmin.landing.enabled")}</label>
@@ -132,7 +133,7 @@ export default function LandingConfigPanel({ onDirtyChange }: { onDirtyChange?: 
         <button disabled={busy || !dirty} className={`${button} w-full border-orange-700 bg-orange-700 text-white hover:bg-orange-800`}>{busy ? <LoaderCircle className="size-4 motion-safe:animate-spin" /> : <Save className="size-4" />}{t("systemAdmin.landing.save")}</button>
       </form>
       <aside className="space-y-4 xl:sticky xl:top-24"><h3 className="text-sm font-bold">{t("systemAdmin.landing.preview")} · {t(`systemAdmin.landing.layouts.${config.theme}.name`)}</h3><div className={`campaign-preview campaign-preview--${config.theme} ${config.theme === "black-friday" ? "campaign-preview--black" : ""}`}>
-        <p className="campaign-preview__eyebrow">{config.theme === "christmas" ? t("systemAdmin.landing.layouts.christmas.campaignName") : config.theme === "black-friday" ? "BLACK FRIDAY / MANGORA" : "MANGORA"}</p>
+        <p className="campaign-preview__eyebrow">{config.theme === "christmas" || config.theme === "new-year" ? t(`systemAdmin.landing.layouts.${config.theme}.campaignName`) : config.theme === "black-friday" ? "BLACK FRIDAY / MANGORA" : "MANGORA"}</p>
         <h4>{config.headline}</h4><p className="campaign-preview__description">{config.description}</p>
         {config.promotionEnabled && <p className="campaign-preview__discount"><strong>{config.discountPercent}%</strong><span>OFF · {t("systemAdmin.landing.previewPeriod", { months: config.discountMonths })}</span></p>}
         <span className="campaign-preview__cta">{config.ctaLabel}<ArrowUpRight className="size-5" /></span>

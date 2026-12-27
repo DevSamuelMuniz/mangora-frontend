@@ -1,0 +1,152 @@
+/* Ano Novo Mangora: bege/champagne elegante, brilho discreto. Tokens escopados. */
+.lp2-new-year {
+  --ny-beige: #f3ead6;
+  --ny-beige-soft: #faf5ea;
+  --ny-champagne: #e8d5a8;
+  --ny-gold: #b98a2f;
+  --ny-gold-bright: #d9a441;
+  --ny-ink: #2e2a1c;
+  --ny-muted: #6b6250;
+  --lp2-paper: #faf5ea;
+  --lp2-green: #29463b;
+  --lp2-orange: #d9a441;
+  --lp2-line: #e2d7bd;
+  background: var(--ny-beige-soft);
+  color: var(--ny-ink);
+}
+.lp2-new-year .lp2-header { background: var(--ny-beige-soft); }
+.lp2-new-year :is(a, button, summary, select):focus-visible { outline-color: #8a6414; }
+.lp2-new-year .lp2-button svg { flex-shrink: 0; }
+.lp2-new-year .lp2-button { border-color: var(--ny-gold-bright); background: linear-gradient(135deg, #e9c46a, var(--ny-gold-bright)); color: #241d0c; }
+.lp2-new-year .lp2-button:hover { background: linear-gradient(135deg, #f0d084, #e2ae4c); border-color: #e2ae4c; }
+.lp2-new-year .lp2-button--outline { background: transparent; border-color: #c9b98d; }
+.lp2-new-year .lp2-button--outline:hover { background: #f3ead6; border-color: var(--ny-gold); }
+.lp2-new-year .lp2-eyebrow { color: #8a6414; }
+
+.ny-banner { background: linear-gradient(90deg, #2e2a1c, #4a3f22 55%, #2e2a1c); color: #f7efdb; }
+.ny-banner > div { display: flex; align-items: center; justify-content: center; gap: 14px; min-height: 48px; padding-block: 10px; }
+.ny-banner svg { color: var(--ny-champagne); flex-shrink: 0; }
+.ny-banner p { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 20px; font-size: .875rem; }
+.ny-banner a { color: var(--ny-champagne); font-size: .875rem; font-weight: 650; text-underline-offset: 4px; margin-left: auto; min-height: 28px; display: flex; align-items: center; }
+.ny-banner a:hover { text-decoration-thickness: 2px; }
+
+.ny-hero {
+  position: relative; isolation: isolate; overflow: hidden; color: var(--ny-ink);
+  padding: 88px 0 80px;
+  background:
+    radial-gradient(900px 520px at 88% -12%, #e8d5a866, transparent 62%),
+    radial-gradient(720px 480px at -12% 112%, #d9a4412e, transparent 60%),
+    linear-gradient(160deg, #faf5ea 0%, var(--ny-beige) 58%, #ecdfc2 100%);
+  border-bottom: 1px solid var(--lp2-line);
+}
+.ny-sparkles { position: absolute; pointer-events: none; color: var(--ny-gold); }
+.ny-sparkles--hero { top: -30px; right: -60px; width: min(720px, 90vw); opacity: .8; }
+.ny-hero__grid { display: grid; grid-template-columns: 1fr 1.08fr; gap: 72px; align-items: center; position: relative; z-index: 1; }
+.ny-occasion { display: flex; gap: 10px; align-items: center; font-size: .875rem; font-weight: 650; letter-spacing: .04em; color: #8a6414; }
+.ny-occasion svg { flex-shrink: 0; }
+.lp2 .ny-hero h1 { max-width: 640px; font-size: clamp(2.9rem, 5vw, 4.6rem); line-height: 1.04; letter-spacing: -.055em; margin-top: 26px; }
+.ny-lead { max-width: 500px; margin-top: 26px !important; color: var(--ny-muted); font-size: 1.0625rem; line-height: 1.8; }
+.ny-hero .lp2-actions { margin-top: 32px; gap: 18px; }
+.ny-hero .lp2-button { min-height: 52px; padding-inline: 23px; font-size: .875rem; box-shadow: 0 12px 28px #b98a2f33; }
+.ny-hero .lp2-text-link { font-size: .875rem; }
+.ny-micro { display: flex; align-items: center; gap: 8px; margin-top: 20px !important; font-size: .875rem; color: var(--ny-muted); }
+.ny-micro svg { flex-shrink: 0; color: var(--ny-gold); }
+.ny-hero__offer { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 8px 14px; margin-top: 26px; padding: 12px 18px; border: 1px solid #d8c48f; border-radius: 999px; background: #fffaf0cc; color: var(--ny-ink); font-size: .875rem; text-decoration: none; }
+.ny-hero__offer strong { font-family: var(--font-bricolage), Arial, sans-serif; font-size: 1.15rem; letter-spacing: -.02em; color: #8a6414; }
+.ny-hero__offer:hover { border-color: var(--ny-gold); text-decoration: underline; text-underline-offset: 4px; }
+
+.ny-hero__product { position: relative; min-width: 0; }
+.ny-hero__product .lp2-product { border-color: #d8c48f; box-shadow: 0 34px 80px #6b53201f, 0 0 0 1px #e8d5a866; }
+.ny-seal {
+  position: absolute; z-index: 2; right: -18px; top: -34px; width: 168px; height: 168px;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px;
+  border-radius: 50%; text-align: center; transform: rotate(7deg);
+  background: radial-gradient(circle at 32% 28%, #f7e7bd, #e8d5a8 55%, #d9b96a);
+  border: 1px solid #c9a24b; outline: 1px solid #fffaf0aa; outline-offset: -9px;
+  color: #4a3a12; box-shadow: 0 18px 38px #6b532033;
+}
+.ny-seal > span:first-child { font-size: .68rem; font-weight: 750; letter-spacing: .08em; text-transform: uppercase; }
+.ny-seal > strong { font-family: var(--font-bricolage), Arial, sans-serif; font-size: 3.4rem; line-height: 1; letter-spacing: -.06em; font-weight: 800; }
+.ny-seal > strong small { font-size: .45em; vertical-align: 32%; }
+.ny-seal > span:nth-of-type(2) { font-size: .8rem; font-weight: 650; }
+.ny-seal em { font-style: normal; font-size: .72rem; margin-top: 5px; padding: 2px 10px; border-radius: 999px; background: #2e2a1c; color: #f7efdb; }
+.ny-hero__caption { text-align: center; margin-top: 22px !important; font-size: 1rem; font-weight: 650; }
+.ny-hero__caption > span { display: block; margin-top: 5px; font-size: .875rem; color: var(--ny-muted); font-weight: 400; }
+
+.ny-ribbon { background: linear-gradient(90deg, #e8d5a8, #f3ead6, #e8d5a8); color: #4a3a12; padding: 22px 0; border-bottom: 1px solid var(--lp2-line); }
+.ny-ribbon > div { display: flex; justify-content: space-between; gap: 24px; }
+.ny-ribbon span { display: flex; align-items: center; gap: 14px; font-size: .9375rem; font-weight: 650; }
+.ny-ribbon svg { flex-shrink: 0; color: var(--ny-gold); }
+
+.lp2-new-year .lp2-demo, .lp2-new-year .lp2-features { background: var(--ny-beige-soft); }
+.lp2-new-year .lp2-demo__narrative { background: #f3ead6; }
+.lp2-new-year .lp2-demo__screen { background: #fbf7ec; }
+.lp2-new-year .lp2-features { border-top: 1px solid var(--lp2-line); }
+.lp2-new-year .lp2-segments, .lp2-new-year .lp2-pricing { background: linear-gradient(180deg, #faf5ea, #f3ead6); }
+
+.ny-offer-strip { background: linear-gradient(120deg, #2e2a1c, #4a3f22); color: #f7efdb; padding-block: 38px; }
+.ny-offer-strip > div { display: flex; align-items: center; gap: 28px; }
+.ny-offer-strip > div > svg { width: 38px; height: 38px; flex-shrink: 0; color: var(--ny-champagne); }
+.ny-offer-strip p { flex: 1; }
+.ny-offer-strip strong { display: block; font-family: var(--font-bricolage), Arial, sans-serif; font-size: 1.75rem; line-height: 1.2; color: var(--ny-champagne); }
+.ny-offer-strip p span { display: block; font-size: .9375rem; margin-top: 8px; color: #e9dfc6; }
+
+.lp2-new-year .lp2-plan { background: #fffaf0; border-color: #e2d7bd; }
+.lp2-new-year .lp2-plan--featured { border-color: var(--ny-gold); box-shadow: 0 24px 54px #b98a2f26; }
+.lp2-new-year .lp2-plan__badge { background: linear-gradient(135deg, #e9c46a, var(--ny-gold-bright)); color: #241d0c; }
+.lp2-new-year .lp2-campaign-terms { color: var(--ny-muted); }
+.lp2-new-year .campaign-price > small { font-size: .875rem; }
+.lp2-new-year .lp2-plan__description { font-size: .9375rem; }
+.lp2-new-year .lp2-plan li { font-size: .875rem; }
+.lp2-new-year .lp2-pricing__note { font-size: .875rem; }
+
+.lp2-new-year .ny-closing { position: relative; overflow: hidden; background: linear-gradient(150deg, #2e2a1c, #4a3f22 70%, #5d4c27); color: #f7efdb; }
+.ny-sparkles--closing { right: -80px; top: -40px; width: min(640px, 90vw); color: var(--ny-champagne); opacity: .7; }
+.lp2 .ny-closing h2 { max-width: 740px; }
+.ny-closing__sparkle { color: var(--ny-champagne); margin-bottom: 24px; }
+.lp2-new-year .lp2-closing__offer { color: var(--ny-champagne); }
+.ny-closing .lp2-button--light { color: #f7efdb; border-color: #c9b98d; background: transparent; }
+.ny-closing .lp2-button--light:hover { background: #ffffff14; }
+.ny-closing__seal { flex-shrink: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; width: 250px; height: 250px; border: 1px solid #c9b98d; outline: 1px solid #c9b98d; outline-offset: -12px; border-radius: 50%; color: var(--ny-champagne); transform: rotate(7deg); }
+.ny-closing__seal > strong { font: 800 4.7rem/1.2 var(--font-bricolage), Arial, sans-serif; letter-spacing: -.06em; }
+.ny-closing__seal > span { font-size: .875rem; }
+.lp2-new-year .lp2-footer { background: var(--ny-beige-soft); border-top: 5px solid var(--ny-gold-bright); }
+
+@media (prefers-reduced-motion: no-preference) {
+  .ny-seal { animation: ny-float 5s ease-in-out infinite alternate; }
+  @keyframes ny-float { from { transform: rotate(7deg) translateY(0); } to { transform: rotate(9deg) translateY(-10px); } }
+  .ny-hero__product { animation: lp2-rise .9s .1s ease both; }
+}
+@media (max-width: 1100px) {
+  .ny-hero__grid { gap: 48px; }
+  .lp2 .ny-hero h1 { font-size: clamp(2.7rem, 5.5vw, 4.1rem); }
+  .ny-seal { width: 146px; height: 146px; right: -6px; }
+  .ny-seal > strong { font-size: 2.9rem; }
+}
+@media (max-width: 767px) {
+  .ny-banner > div { gap: 10px; }
+  .ny-banner p { justify-content: flex-start; font-size: .875rem; gap: 0 12px; }
+  .ny-banner a { display: none; }
+  .ny-hero { padding: 54px 0 46px; }
+  .ny-sparkles--hero { width: 420px; right: -140px; opacity: .5; }
+  .ny-hero__grid { grid-template-columns: 1fr; gap: 54px; }
+  .lp2 .ny-hero h1 { font-size: clamp(2.55rem, 10vw, 3.9rem); max-width: 620px; margin-top: 22px; }
+  .ny-lead { max-width: 540px; }
+  .ny-hero .lp2-actions { gap: 10px 20px; }
+  .ny-hero .lp2-button { padding-inline: 17px; }
+  .ny-micro { align-items: flex-start; max-width: 34ch; }
+  .ny-micro svg { margin-top: 3px; }
+  .ny-seal { width: 128px; height: 128px; top: -42px; right: 2px; }
+  .ny-seal > strong { font-size: 2.5rem; }
+  .ny-ribbon { padding-block: 22px; }
+  .ny-ribbon > div { flex-direction: column; gap: 13px; align-items: flex-start; }
+  .ny-offer-strip > div { flex-wrap: wrap; gap: 20px; }
+  .ny-offer-strip p { flex-basis: calc(100% - 66px); }
+  .ny-offer-strip strong { font-size: 1.5rem; }
+  .ny-offer-strip .lp2-button { width: 100%; }
+  .ny-closing__seal { display: none; }
+}
+@media (forced-colors: active) {
+  .ny-seal, .ny-closing__seal { border: 2px solid CanvasText; background: Canvas; color: CanvasText; }
+  .ny-seal em { background: Canvas; color: CanvasText; border: 1px solid CanvasText; }
+}

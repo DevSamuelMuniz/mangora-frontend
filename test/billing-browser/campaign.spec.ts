@@ -134,3 +134,24 @@ test("campaign name, banner, eligible plans and rules are persisted with validat
   expect(saved.eligiblePlans).toEqual(["PREMIUM"]);
   expect(saved.bannerText).toBe("Mais controle por menos");
 });
+
+test("New Year preset replaces commercial settings and persists all eligible plans, keeping Christmas available", async ({ page }) => {
+  let saved = { ...config, eligiblePlans: ["START"], campaignName: "Natal Mangora" };
+  await page.route("**/api/backend/system-admin/landing", route => {
+    if (route.request().method() === "PATCH") saved = route.request().postDataJSON();
+    return route.fulfill({ json: saved });
+  });
+  await page.goto("/campaign-editor");
+  await expect(page.getByRole("button", { name: "Usar Natal: 25% por 3 meses", exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Usar Ano Novo: 20% por 3 meses", exact: true }).click();
+  await expect(page.locator(".campaign-preview--new-year")).toContainText("20%");
+  await expect(page.getByLabel("Desconto (%)", { exact: true })).toHaveValue("20");
+  await expect(page.getByLabel("Duração (meses)")).toHaveValue("3");
+  await expect(page.getByLabel("Nome da campanha")).toHaveValue("Ano Novo Mangora");
+  await expect(page.getByLabel("Título principal")).toHaveValue("Comece o ano com o negócio em ordem.");
+  await page.getByRole("button", { name: "Publicar alterações" }).click();
+  await expect(page.getByRole("status")).toContainText("Alterações publicadas");
+  expect(saved).toMatchObject({ theme: "new-year", discountPercent: 20, discountMonths: 3, promotionEnabled: true, eligiblePlans: ["START", "BUSINESS", "PREMIUM"] });
+  await page.reload();
+  await expect(page.locator(".campaign-preview--new-year")).toBeVisible();
+});

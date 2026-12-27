@@ -408,6 +408,16 @@
         "campaignName": "Natal Mangora",
         "bannerText": "25% de desconto em todos os planos pagos por 3 meses",
         "commercialRules": "Oferta nos planos Start, Business e Premium. Todos os planos têm 7 dias grátis sem cartão; Enterprise sob consulta. Após 3 meses, o valor regular do plano volta a ser cobrado."
+      },
+      "new-year": {
+        "name": "Ano Novo",
+        "description": "Bege e champagne com brilho discreto, selo dourado de 20% e tela real do sistema.",
+        "headline": "Comece o ano com o negócio em ordem.",
+        "copy": "Vendas, estoque e financeiro em um só lugar. Aproveite 20% de desconto por 3 meses e comece o ano com a gestão em dia.",
+        "cta": "Quero começar o ano assim",
+        "campaignName": "Ano Novo Mangora",
+        "bannerText": "20% de desconto em todos os planos pagos por 3 meses",
+        "commercialRules": "Oferta nos planos Start, Business e Premium, sobre a mensalidade, além dos 7 dias grátis sem cartão de todos os planos. Link público e WhatsApp a partir do Business; o Start não inclui esses recursos. Enterprise sob consulta. Após 3 meses, o valor regular do plano volta a ser cobrado."
       }
     },
     "campaignName": "Nome da campanha",
@@ -415,6 +425,7 @@
     "eligiblePlans": "Planos elegíveis",
     "commercialRules": "Condições complementares (opcional)",
     "eligibleError": "Selecione pelo menos um plano elegível.",
-    "christmasPreset": "Usar Natal: 25% por 3 meses"
+    "christmasPreset": "Usar Natal: 25% por 3 meses",
+    "newYearPreset": "Usar Ano Novo: 20% por 3 meses"
   }
 }
