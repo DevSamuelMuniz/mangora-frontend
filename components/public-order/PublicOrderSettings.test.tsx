@@ -20,7 +20,7 @@ vi.mock("@/features/settings/hooks/useSettings", () => ({
 }));
 vi.mock("@/lib/api/client", () => ({
   apiRequest: vi.fn(async () => ({
-    available: true, unavailableReason: null, status: "DISCONNECTED",
+    available: true, planAllowed: true, plan: "BUSINESS", unavailableReason: null, status: "DISCONNECTED",
     phoneNumber: null, riskAcceptedAt: null, lastConnectedAt: null,
     lastError: null, qr: null, pendingMessages: 0, failedMessages: 0,
   })),

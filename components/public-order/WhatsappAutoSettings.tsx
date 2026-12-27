@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { LoaderCircle, MessageCircle, QrCode, TriangleAlert, Unplug } from "lucide-react";
+import { LoaderCircle, Lock, MessageCircle, QrCode, TriangleAlert, Unplug } from "lucide-react";
 import QRCode from "qrcode";
 
 import { useT } from "@/i18n/provider";
@@ -20,6 +20,8 @@ import { useToast } from "@/components/ui/toast";
 
 type WhatsappAutoStatus = {
   available: boolean;
+  planAllowed: boolean;
+  plan: string;
   unavailableReason: string | null;
   status: "DISCONNECTED" | "AWAITING_QR" | "CONNECTING" | "CONNECTED" | "ERROR";
   phoneNumber: string | null;
@@ -175,7 +177,25 @@ export default function WhatsappAutoSettings() {
         </p>
       )}
 
-      {data?.available && !connected && (
+      {data && !data.planAllowed && (
+        <div className="mt-4 rounded-xl border border-slate-200 bg-slate-50 p-4">
+          <p className="flex items-center gap-2 text-sm font-extrabold text-slate-900">
+            <Lock className="size-4" aria-hidden />
+            {t("publicOrder.owner.whatsappAutoPlanLockedTitle")}
+          </p>
+          <p className="mt-1 text-sm leading-5 text-slate-600">
+            {t("publicOrder.owner.whatsappAutoPlanLockedHint")}
+          </p>
+          <a
+            href="/assinatura"
+            className="mt-3 inline-flex min-h-11 items-center rounded-xl bg-orange-600 px-4 text-sm font-bold text-white hover:bg-orange-700 focus-visible:outline-2 focus-visible:outline-orange-600"
+          >
+            {t("publicOrder.owner.whatsappAutoUpgrade")}
+          </a>
+        </div>
+      )}
+
+      {data?.available && data.planAllowed && !connected && (
         <>
           <div className="mt-4 rounded-xl border border-amber-200 bg-amber-50 p-3">
             <p className="flex items-start gap-2 text-xs font-bold leading-5 text-amber-900">
