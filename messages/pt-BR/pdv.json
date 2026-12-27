@@ -257,7 +257,9 @@
       "doneCancelled": "{title} cancelada.",
       "doneAlreadyCancelled": "{title} já estava cancelada.",
       "doneReversed": "Baixa estornada — a conta reabriu.",
-      "backToPos": "Voltar ao PDV"
+      "backToPos": "Voltar ao PDV",
+      "moreOptions": "Mais opções",
+      "moreOptionsHint": "Observação, reclamação, cancelamento, estornos e histórico"
     }
   }
 }

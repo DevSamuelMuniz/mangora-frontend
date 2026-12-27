@@ -49,5 +49,13 @@
       "discount": "O desconto não pode ser superior ao subtotal.",
       "submit": "Não foi possível concluir a venda."
     }
+  },
+  "details": {
+    "moreDetails": "Mais detalhes",
+    "moreDetailsHint": "Código interno, endereço, documento e observações — só quando precisar.",
+    "internalCode": "Código interno",
+    "internalCodeHint": "Deixe vazio que geramos um código para si.",
+    "internalCodePlaceholder": "Gerado automaticamente se deixar vazio",
+    "internalCodeTooShort": "O código interno precisa de pelo menos 2 caracteres — ou deixe vazio que geramos."
   }
 }

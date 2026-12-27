@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { ChangeEvent, FormEvent, useRef, useState } from "react";
 import {
   ArrowLeft,
+  ChevronDown,
   ImageIcon,
   LoaderCircle,
   PackagePlus,
@@ -26,6 +27,24 @@ import { normalizeSegment, resolveModules } from "@/lib/segments";
 import { BUILDER_KINDS, BUILDER_KIND_META } from "@/lib/item-builder";
 import type { BuilderKind } from "@/types/item-builder";
 
+/**
+ * Código interno gerado quando o dono deixa vazio: o backend exige um
+ * código (não gera sozinho), então geramos aqui a partir do nome com
+ * sufixo aleatório para não colidir com outro produto.
+ */
+function generateInternalCode(name: string) {
+  const base =
+    name
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .toUpperCase()
+      .replace(/[^A-Z0-9]+/g, "-")
+      .replace(/^-+|-+$/g, "")
+      .slice(0, 12) || "ITEM";
+  const suffix = Math.random().toString(36).slice(2, 6).toUpperCase();
+  return `${base}-${suffix}`;
+}
+
 export default function ProductForm({ productId }: { productId?: string }) {
   const t = useT();
   const router = useRouter();
@@ -43,6 +62,7 @@ export default function ProductForm({ productId }: { productId?: string }) {
   const [imageUrl, setImageUrl] = useState("");
   const [imageError, setImageError] = useState("");
   const [uploadingImage, setUploadingImage] = useState(false);
+  const [moreOpen, setMoreOpen] = useState(false);
   const imageInputRef = useRef<HTMLInputElement>(null);
 
   // Ao carregar/trocar o produto em edição, a foto atual vira o ponto de
@@ -89,7 +109,9 @@ export default function ProductForm({ productId }: { productId?: string }) {
 
     const formData = new FormData(event.currentTarget);
     const name = String(formData.get("name") ?? "").trim();
-    const sku = String(formData.get("sku") ?? "").trim().toUpperCase();
+    const typedSku = String(formData.get("sku") ?? "").trim().toUpperCase();
+    // Vazio: na edição mantém o código atual; no cadastro, gera um.
+    const sku = typedSku || product?.sku || generateInternalCode(name);
     const categoryId = String(formData.get("categoryId") ?? "");
     const category = categories.find((item) => item.id === categoryId)?.name ?? "";
     const price = Number(formData.get("price"));
@@ -100,8 +122,10 @@ export default function ProductForm({ productId }: { productId?: string }) {
       setError(t("products.form.errors.name"));
       return;
     }
-    if (sku.length < 2) {
-      setError(t("products.form.errors.sku"));
+    if (typedSku && typedSku.length < 2) {
+      // Campo recolhido com erro: abre a sanfona para o dono ver e corrigir.
+      setMoreOpen(true);
+      setError(t("forms.details.internalCodeTooShort"));
       return;
     }
     if (!category) {
@@ -113,7 +137,13 @@ export default function ProductForm({ productId }: { productId?: string }) {
       return;
     }
     if ((!productId && (!Number.isInteger(stock) || stock < 0)) || !Number.isInteger(minimumStock) || minimumStock < 0) {
+      setMoreOpen(true);
       setError(t("products.form.errors.stock"));
+      return;
+    }
+    if (imageUrl.trim() && !/^https?:\/\//i.test(imageUrl.trim())) {
+      setMoreOpen(true);
+      setError(t("products.form.errors.imageUrl"));
       return;
     }
 
@@ -188,6 +218,7 @@ export default function ProductForm({ productId }: { productId?: string }) {
       </div>
 
       <form key={product?.id ?? "new"} onSubmit={handleSubmit} className="mt-5 space-y-4">
+        {/* Essencial: o que o dono preenche sempre. */}
         <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
           <div className="flex items-center gap-3 border-b border-slate-100 pb-4">
             <div className="flex size-9 items-center justify-center rounded-xl bg-orange-50 text-orange-600"><PackagePlus className="size-4" /></div>
@@ -198,22 +229,13 @@ export default function ProductForm({ productId }: { productId?: string }) {
           </div>
 
           <div className="mt-4 grid gap-4 sm:grid-cols-2">
-            <Field label={t("products.form.fields.name")} id="name">
+            <Field label={t("products.form.fields.name")} id="name" className="sm:col-span-2">
               <input id="name" name="name" type="text" required minLength={2} maxLength={160} defaultValue={product?.name} placeholder={t("products.form.fields.namePlaceholder")} className={inputClassName} />
-            </Field>
-            <Field label={t("products.form.fields.sku")} id="sku">
-              <input id="sku" name="sku" type="text" required minLength={2} maxLength={64} defaultValue={product?.sku} placeholder={t("products.form.fields.skuPlaceholder")} className={inputClassName} />
             </Field>
             <Field label={t("products.form.fields.category")} id="categoryId">
               <select id="categoryId" name="categoryId" required defaultValue={product?.categoryId ?? ""} className={inputClassName}>
                 <option value="" disabled>{t("products.form.fields.categoryPlaceholder")}</option>
                 {categories.map((category) => <option key={category.id} value={category.id}>{category.name}</option>)}
-              </select>
-            </Field>
-            <Field label={t("products.form.fields.status")} id="status">
-              <select id="status" name="status" defaultValue={product?.active === false ? "inactive" : "active"} className={inputClassName}>
-                <option value="active">{t("products.form.fields.active")}</option>
-                <option value="inactive">{t("products.form.fields.inactive")}</option>
               </select>
             </Field>
             <Field label={t("products.form.fields.price")} id="price">
@@ -222,40 +244,11 @@ export default function ProductForm({ productId }: { productId?: string }) {
                 <input id="price" name="price" type="number" required min="0.01" step="0.01" defaultValue={product?.price} placeholder={t("products.form.fields.pricePlaceholder")} className={`${inputClassName} pl-10`} />
               </div>
             </Field>
-            <Field label={t("products.form.fields.barcode")} id="barcode">
-              <input id="barcode" name="barcode" type="text" maxLength={64} defaultValue={product?.barcode ?? ""} placeholder={t("products.form.fields.barcodePlaceholder")} className={inputClassName} />
-            </Field>
-          </div>
-        </div>
-
-        <div className="grid gap-4 lg:grid-cols-[1fr_0.7fr]">
-          <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
-            <h2 className="text-sm font-bold text-slate-950">{t("products.form.sections.stock")}</h2>
-            <p className="mt-0.5 text-[10px] text-slate-400">{t("products.form.sections.stockHint")}</p>
-            <div className="mt-4 grid gap-4 sm:grid-cols-2">
-              {editing ? (
-                <div>
-                  <p className="mb-1.5 text-xs font-bold text-slate-700">{t("products.form.fields.stockCurrent")}</p>
-                  <div className="flex h-11 items-center justify-between rounded-xl border border-slate-200 bg-slate-50 px-3.5">
-                    <span className="text-sm font-black text-slate-800">{product?.stock ?? 0} un.</span>
-                    <Link href={`/estoque?acao=movimentar&productId=${product?.id ?? ""}`} className="text-[10px] font-bold text-orange-600">{t("products.form.actions.moveStock")}</Link>
-                  </div>
-                </div>
-              ) : (
-                <Field label={t("products.form.fields.stockInitial")} id="stock">
-                  <input id="stock" name="stock" type="number" required min="0" step="1" defaultValue="0" className={inputClassName} />
-                </Field>
-              )}
-              <Field label={t("products.form.fields.minimumStock")} id="minimumStock">
-                <input id="minimumStock" name="minimumStock" type="number" required min="0" step="1" defaultValue={product?.minimumStock ?? 0} className={inputClassName} />
-              </Field>
-            </div>
           </div>
 
-          <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
-            <div className="flex items-center gap-2"><ImageIcon className="size-4 text-yellow-600" /><h2 className="text-sm font-bold text-slate-950">{t("products.form.sections.image")}</h2></div>
+          <div className="mt-4 border-t border-slate-100 pt-4">
+            <div className="flex items-center gap-2"><ImageIcon className="size-4 text-yellow-600" /><h3 className="text-sm font-bold text-slate-950">{t("products.form.sections.image")}</h3></div>
             <p className="mt-1 text-[10px] text-slate-400">{t("products.imageHint")}</p>
-
             {imageUrl.trim() && (
               // eslint-disable-next-line @next/next/no-img-element -- URL externa enviada pelo usuário, sem otimização do Next.
               <img
@@ -265,7 +258,6 @@ export default function ProductForm({ productId }: { productId?: string }) {
                 className="mt-4 h-36 w-full rounded-xl border border-slate-200 bg-slate-50 object-contain"
               />
             )}
-
             <input
               ref={imageInputRef}
               type="file"
@@ -303,62 +295,115 @@ export default function ProductForm({ productId }: { productId?: string }) {
             {imageError && (
               <p role="alert" className="mt-3 rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-[11px] font-semibold text-red-700">{imageError}</p>
             )}
+          </div>
+        </div>
 
-            <Field label={t("products.form.image.urlLabel")} id="imageUrl" className="mt-4">
-              <input id="imageUrl" name="imageUrl" type="url" value={imageUrl} onChange={(event) => setImageUrl(event.target.value)} placeholder={t("products.form.fields.imagePlaceholder")} className={inputClassName} />
+        {/* Raro: recolhido, mas tudo continua editável e salvando igual.
+            Os campos ficam montados dentro do <details> (FormData os lê
+            mesmo fechado) e sem `required` nativo — a validação é do
+            submit, que abre a sanfona quando o erro está aqui dentro. */}
+        <details
+          open={moreOpen}
+          onToggle={(event) => setMoreOpen(event.currentTarget.open)}
+          className="group rounded-2xl border border-slate-200 bg-white shadow-sm"
+        >
+          <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 p-4 sm:p-5 [&::-webkit-details-marker]:hidden">
+            <span>
+              <span className="block text-sm font-bold text-slate-950">{t("forms.details.moreDetails")}</span>
+              <span className="mt-0.5 block text-[11px] text-slate-500">{t("forms.details.moreDetailsHint")}</span>
+            </span>
+            <ChevronDown className="size-5 shrink-0 text-slate-400 transition group-open:rotate-180" />
+          </summary>
+          <div className="space-y-5 border-t border-slate-100 p-4 sm:p-5">
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Field label={t("forms.details.internalCode")} id="sku">
+                <input id="sku" name="sku" type="text" maxLength={64} defaultValue={product?.sku} placeholder={t("forms.details.internalCodePlaceholder")} className={inputClassName} />
+                <p className="mt-1 text-[11px] text-slate-500">{t("forms.details.internalCodeHint")}</p>
+              </Field>
+              <Field label={t("products.form.fields.barcode")} id="barcode">
+                <input id="barcode" name="barcode" type="text" maxLength={64} defaultValue={product?.barcode ?? ""} placeholder={t("products.form.fields.barcodePlaceholder")} className={inputClassName} />
+              </Field>
+              <Field label={t("products.form.fields.status")} id="status">
+                <select id="status" name="status" defaultValue={product?.active === false ? "inactive" : "active"} className={inputClassName}>
+                  <option value="active">{t("products.form.fields.active")}</option>
+                  <option value="inactive">{t("products.form.fields.inactive")}</option>
+                </select>
+              </Field>
+              <Field label={t("products.form.image.urlLabel")} id="imageUrl">
+                <input id="imageUrl" name="imageUrl" type="text" inputMode="url" value={imageUrl} onChange={(event) => setImageUrl(event.target.value)} placeholder={t("products.form.fields.imagePlaceholder")} className={inputClassName} />
+              </Field>
+            </div>
+
+            <div>
+              <h3 className="text-sm font-bold text-slate-950">{t("products.form.sections.stock")}</h3>
+              <p className="mt-0.5 text-[10px] text-slate-400">{t("products.form.sections.stockHint")}</p>
+              <div className="mt-3 grid gap-4 sm:grid-cols-2">
+                {editing ? (
+                  <div>
+                    <p className="mb-1.5 text-xs font-bold text-slate-700">{t("products.form.fields.stockCurrent")}</p>
+                    <div className="flex h-11 items-center justify-between rounded-xl border border-slate-200 bg-slate-50 px-3.5">
+                      <span className="text-sm font-black text-slate-800">{product?.stock ?? 0} un.</span>
+                      <Link href={`/estoque?acao=movimentar&productId=${product?.id ?? ""}`} className="text-[10px] font-bold text-orange-600">{t("products.form.actions.moveStock")}</Link>
+                    </div>
+                  </div>
+                ) : (
+                  <Field label={t("products.form.fields.stockInitial")} id="stock">
+                    <input id="stock" name="stock" type="number" min="0" step="1" defaultValue="0" className={inputClassName} />
+                  </Field>
+                )}
+                <Field label={t("products.form.fields.minimumStock")} id="minimumStock">
+                  <input id="minimumStock" name="minimumStock" type="number" min="0" step="1" defaultValue={product?.minimumStock ?? 0} className={inputClassName} />
+                </Field>
+              </div>
+            </div>
+
+            <label className="flex cursor-pointer items-center justify-between gap-4">
+              <span>
+                <span className="block text-sm font-bold text-slate-950">Vendável no PDV</span>
+                <span className="mt-0.5 block text-[11px] leading-4 text-slate-500">
+                  Desligue para insumo de uso interno (mussarela, caixa de pizza, embalagem): ele continua no estoque, mas some da grade do caixa e não pode ser vendido por engano.
+                </span>
+              </span>
+              <span className="relative shrink-0">
+                <input type="checkbox" name="sellableInPos" defaultChecked={product?.sellableInPos ?? true} className="peer sr-only" />
+                <span className="block h-7 w-12 rounded-full bg-slate-200 peer-checked:bg-orange-600" />
+                <span className="absolute left-1 top-1 size-5 rounded-full bg-white shadow-sm transition peer-checked:translate-x-5" />
+              </span>
+            </label>
+
+            {pizzaBuilderEnabled && (
+              <div>
+                <label htmlFor="builderKind" className="block text-sm font-bold text-slate-950">
+                  Montador no PDV
+                </label>
+                <p className="mt-0.5 text-[11px] leading-4 text-slate-500">
+                  Se este item é montado na hora, escolha o tipo: no caixa, tocar nele abre o
+                  montador em vez de entrar direto. Pizza cobra pelo cardápio do montador
+                  (tamanho/sabor/borda); hambúrguer, sushi, almoço e genérico cobram o preço
+                  base acima mais os acréscimos das opções. Item montado não baixa estoque.
+                  Configure os grupos em Cardápio → Montador.
+                </p>
+                <select
+                  id="builderKind"
+                  name="builderKind"
+                  defaultValue={product?.builderKind ?? ""}
+                  className="mt-3 h-11 w-full rounded-xl border border-slate-200 bg-white px-3.5 text-sm font-semibold text-slate-950 outline-none transition focus:border-orange-400 focus:ring-4 focus:ring-orange-100"
+                >
+                  <option value="">Sem montador — entra direto no caixa</option>
+                  {BUILDER_KINDS.map((kind) => (
+                    <option key={kind} value={kind}>
+                      {BUILDER_KIND_META[kind].label} — {BUILDER_KIND_META[kind].hint}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
+
+            <Field label={t("products.form.fields.description")} id="description">
+              <textarea id="description" name="description" rows={3} maxLength={2000} defaultValue={product?.description ?? ""} placeholder={t("products.form.fields.descriptionPlaceholder")} className="w-full resize-y rounded-xl border border-slate-200 bg-white px-3.5 py-3 text-sm text-slate-950 outline-none transition placeholder:text-slate-400 focus:border-orange-400 focus:ring-4 focus:ring-orange-100" />
             </Field>
           </div>
-        </div>
-
-        <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
-          <label className="flex cursor-pointer items-center justify-between gap-4">
-            <span>
-              <span className="block text-sm font-bold text-slate-950">Vendável no PDV</span>
-              <span className="mt-0.5 block text-[11px] leading-4 text-slate-500">
-                Desligue para insumo de uso interno (mussarela, caixa de pizza, embalagem): ele continua no estoque, mas some da grade do caixa e não pode ser vendido por engano.
-              </span>
-            </span>
-            <span className="relative shrink-0">
-              <input type="checkbox" name="sellableInPos" defaultChecked={product?.sellableInPos ?? true} className="peer sr-only" />
-              <span className="block h-7 w-12 rounded-full bg-slate-200 peer-checked:bg-orange-600" />
-              <span className="absolute left-1 top-1 size-5 rounded-full bg-white shadow-sm transition peer-checked:translate-x-5" />
-            </span>
-          </label>
-        </div>
-
-        {pizzaBuilderEnabled && (
-          <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
-            <label htmlFor="builderKind" className="block text-sm font-bold text-slate-950">
-              Montador no PDV
-            </label>
-            <p className="mt-0.5 text-[11px] leading-4 text-slate-500">
-              Se este item é montado na hora, escolha o tipo: no caixa, tocar nele abre o
-              montador em vez de entrar direto. Pizza cobra pelo cardápio do montador
-              (tamanho/sabor/borda); hambúrguer, sushi, almoço e genérico cobram o preço
-              base acima mais os acréscimos das opções. Item montado não baixa estoque.
-              Configure os grupos em Cardápio → Montador.
-            </p>
-            <select
-              id="builderKind"
-              name="builderKind"
-              defaultValue={product?.builderKind ?? ""}
-              className="mt-3 h-11 w-full rounded-xl border border-slate-200 bg-white px-3.5 text-sm font-semibold text-slate-950 outline-none transition focus:border-orange-400 focus:ring-4 focus:ring-orange-100"
-            >
-              <option value="">Sem montador — entra direto no caixa</option>
-              {BUILDER_KINDS.map((kind) => (
-                <option key={kind} value={kind}>
-                  {BUILDER_KIND_META[kind].label} — {BUILDER_KIND_META[kind].hint}
-                </option>
-              ))}
-            </select>
-          </div>
-        )}
-
-        <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
-          <Field label={t("products.form.fields.description")} id="description">
-            <textarea id="description" name="description" rows={3} maxLength={2000} defaultValue={product?.description ?? ""} placeholder={t("products.form.fields.descriptionPlaceholder")} className="w-full resize-y rounded-xl border border-slate-200 bg-white px-3.5 py-3 text-sm text-slate-950 outline-none transition placeholder:text-slate-400 focus:border-orange-400 focus:ring-4 focus:ring-orange-100" />
-          </Field>
-        </div>
+        </details>
 
         {!categories.length && <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs text-amber-700">{t("products.form.categoryRequired")} <Link href="/categorias" className="font-bold underline">{t("products.form.actions.manageCategories")}</Link></div>}
         {errorMessage && <div role="alert" className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-xs font-semibold text-red-700">{errorMessage}</div>}

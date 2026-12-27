@@ -2,7 +2,7 @@
   "title": "Labels",
   "subtitle": "Choose products, set the size and print your barcode labels.",
   "products": "Products",
-  "search": "Search by name, SKU or barcode",
+  "search": "Search by name or code",
   "loading": "Loading products…",
   "loadError": "Could not load products.",
   "retry": "Try again",
@@ -10,7 +10,7 @@
   "selectProduct": "Select {name}",
   "missingCode": "No valid numeric code",
   "edit": "Edit product",
-  "codeHint": "We use the saved barcode or, if empty, the numeric SKU. Enter 1 to 32 digits to print.",
+  "codeHint": "We print the registered barcode or, if empty, the numeric internal code.",
   "dimensions": "Label format",
   "size": "Size (width × height)",
   "custom": "Custom",
@@ -19,8 +19,8 @@
   "a4": "A4 sheet",
   "width": "Width (cm)",
   "height": "Height (cm)",
-  "a4Hint": "A4 sheet with 5 mm margins and 2 mm gaps. Check alignment before using pre-cut adhesive sheets.",
-  "rollHint": "PDF with one label per page, no outer margins or added gaps. Use the actual label size and match it in the driver.",
+  "a4Hint": "A4 sheet with 5 mm margin. Check alignment before adhesive sheets.",
+  "rollHint": "One label per page. Use the label's real size.",
   "invalidSize": "Use a width of 3–20 cm and a height of 2–20 cm.",
   "queue": "Print queue",
   "clear": "Clear selection",
@@ -29,8 +29,8 @@
   "total": "Total: {count} labels",
   "preview": "Label preview",
   "emptyPreview": "Select a product to preview its label.",
-  "previewHint": "The preview uses the print layout: product name, product code, barcode and price. Test scanning before printing the batch.",
-  "printHint": "To keep the label dimensions, select the matching paper size and print at 100% scale.",
+  "previewHint": "The preview matches the printed label. Test scanning before the batch.",
+  "printHint": "Use 100% scale to keep the measurements.",
   "quantityError": "Use whole quantities starting at 1, with a maximum of {max} labels per print job.",
   "narrowError": "A product code is too long for this width. Choose a wider label to keep it readable.",
   "printError": "Could not prepare this document for printing. Try again or download the PDF.",
@@ -44,7 +44,7 @@
   "settingsError": "Could not save preferences in this browser.",
   "printing": "Preparing document…",
   "continuous": "Continuous roll / no gaps",
-  "continuousHint": "Prints labels together on the same strip without feeding a separate page per label. Use for continuous thermal paper.",
+  "continuousHint": "Labels together on one strip, for continuous thermal paper.",
   "dialog": {
     "hint": "Choose your printer in the browser print dialog.",
     "close": "Close print preparation",
@@ -71,5 +71,6 @@
     "browser": "The print dialog could not open. Download the PDF to print manually.",
     "invalid": "The document could not be prepared. Check the data and paper dimensions."
   },
-  "clearSearch": "Clear search"
+  "clearSearch": "Clear search",
+  "formatSummary": "{size} · {paper}"
 }

@@ -5,13 +5,31 @@ import { useT } from "@/i18n/provider";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ChangeEvent, FormEvent, useRef, useState } from "react";
-import { ArrowLeft, Clock3, ImageIcon, LoaderCircle, Save, Trash2, Upload, Wrench } from "lucide-react";
+import { ArrowLeft, ChevronDown, ImageIcon, LoaderCircle, Save, Trash2, Upload, Wrench } from "lucide-react";
 import { useSaveService, useServiceForm } from "@/features/services/hooks/useServices";
 import {
   PRODUCT_IMAGE_ACCEPT,
   uploadProductImage,
   validateProductImageFile,
 } from "@/features/products/product-image";
+
+/**
+ * Código interno gerado quando o dono deixa vazio: o backend exige um
+ * código (não gera sozinho), então geramos aqui a partir do nome com
+ * sufixo aleatório para não colidir com outro serviço.
+ */
+function generateInternalCode(name: string) {
+  const base =
+    name
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .toUpperCase()
+      .replace(/[^A-Z0-9]+/g, "-")
+      .replace(/^-+|-+$/g, "")
+      .slice(0, 12) || "SERVICO";
+  const suffix = Math.random().toString(36).slice(2, 6).toUpperCase();
+  return `${base}-${suffix}`;
+}
 
 export default function ServiceForm({ serviceId }: { serviceId?: string }) {
   const t = useT();
@@ -23,6 +41,7 @@ export default function ServiceForm({ serviceId }: { serviceId?: string }) {
   const categories = formData?.categories ?? [];
   const service = formData?.service ?? null;
   const [error, setError] = useState("");
+  const [moreOpen, setMoreOpen] = useState(false);
   // Foto do serviço: mesmo upload/limites da foto de produto (JPEG/PNG/WebP/GIF, até 2 MB).
   const [imageUrl, setImageUrl] = useState("");
   const [imageError, setImageError] = useState("");
@@ -65,11 +84,23 @@ export default function ServiceForm({ serviceId }: { serviceId?: string }) {
     const categoryId = String(data.get("categoryId") ?? "");
     const category = categories.find((item) => item.id === categoryId);
     if (!category) return setError(t("services.form.fields.descriptionHint"));
-    const optional = (name: string) => String(data.get(name) ?? "").trim() || null;
+    const name = String(data.get("name") ?? "").trim();
+    const typedCode = String(data.get("code") ?? "").trim().toUpperCase();
+    if (typedCode && typedCode.length < 2) {
+      // Campo recolhido com erro: abre a sanfona para o dono ver e corrigir.
+      setMoreOpen(true);
+      return setError(t("forms.details.internalCodeTooShort"));
+    }
+    if (imageUrl.trim() && !/^https?:\/\//i.test(imageUrl.trim())) {
+      setMoreOpen(true);
+      return setError(t("products.form.errors.imageUrl"));
+    }
+    const optional = (field: string) => String(data.get(field) ?? "").trim() || null;
     const duration = Number(data.get("durationMinutes"));
     const payload = {
-      name: String(data.get("name") ?? "").trim(),
-      code: String(data.get("code") ?? "").trim().toUpperCase(),
+      name,
+      // Vazio: na edição mantém o código atual; no cadastro, gera um.
+      code: typedCode || service?.code || generateInternalCode(name),
       categoryId,
       category: category.name,
       description: optional("description"),
@@ -102,39 +133,34 @@ export default function ServiceForm({ serviceId }: { serviceId?: string }) {
         </div>
       </div>
       <form key={service?.id ?? "new"} onSubmit={submit} className="mt-5 space-y-4">
+        {/* Essencial do serviço (coração do salão/assistência): nome,
+            categoria, preço, duração e foto sempre à vista. */}
         <Card title={t("services.form.mainSection")} icon={Wrench}>
           <div className="grid gap-4 sm:grid-cols-2">
-            <Field label={t("services.form.fields.name")} name="name" required defaultValue={service?.name} />
-            <Field label={t("services.form.fields.code")} name="code" required defaultValue={service?.code} />
+            <Field label={t("services.form.fields.name")} name="name" required defaultValue={service?.name} className="sm:col-span-2" />
             <label>
-              <span className={labelClass}>Categoria</span>
+              <span className={labelClass}>{t("services.form.fields.category")}</span>
               <select name="categoryId" required defaultValue={service?.categoryId ?? ""} className={inputClass}>
                 <option value="" disabled>{t("services.form.fields.categoryPlaceholder")}</option>
                 {categories.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
               </select>
             </label>
             <label>
-              <span className={labelClass}>Preço</span>
+              <span className={labelClass}>{t("services.form.fields.price")}</span>
               <input name="price" type="number" required min="0.01" step="0.01" defaultValue={service?.price} className={inputClass} />
             </label>
+            <Field label={t("services.form.fields.duration")} name="durationMinutes" type="number" min={1} max={1440} defaultValue={service?.durationMinutes?.toString()} />
           </div>
           {!categories.length && <p className="mt-4 rounded-xl bg-amber-50 p-3 text-xs text-amber-700">{t("services.form.categoryRequired")} <Link href="/categorias" className="font-bold underline">{t("services.form.manageCategories")}</Link></p>}
-        </Card>
-        <div className="grid gap-4 lg:grid-cols-2">
-          <Card title={t("services.form.executionSection")} icon={Clock3}>
-            <Field label={t("services.form.fields.duration")} name="durationMinutes" type="number" min={1} max={1440} defaultValue={service?.durationMinutes?.toString()} />
-            <label className="mt-4 flex items-center gap-2 text-xs font-bold">
-              <input type="checkbox" name="active" defaultChecked={service?.active ?? true} className="size-4 accent-orange-600" />
-              {t("services.form.fields.active")}
-            </label>
-          </Card>
-          <Card title={t("services.form.imageSection")} icon={ImageIcon}>
+
+          <div className="mt-4 border-t border-slate-100 pt-4">
+            <div className="flex items-center gap-2"><ImageIcon className="size-4 text-orange-600" /><h3 className="text-sm font-bold">{t("services.form.imageSection")}</h3></div>
             {imageUrl.trim() && (
               // eslint-disable-next-line @next/next/no-img-element -- URL externa enviada pelo usuário, sem otimização do Next.
-              <img key={imageUrl} src={imageUrl} alt={t("services.form.image.previewAlt")} className="mb-4 h-36 w-full rounded-xl border border-slate-200 bg-slate-50 object-contain" />
+              <img key={imageUrl} src={imageUrl} alt={t("services.form.image.previewAlt")} className="mt-4 h-36 w-full rounded-xl border border-slate-200 bg-slate-50 object-contain" />
             )}
             <input ref={imageInputRef} type="file" accept={PRODUCT_IMAGE_ACCEPT} onChange={handleImageFile} className="sr-only" aria-label={t("services.form.image.upload")} />
-            <div className="flex flex-wrap gap-2">
+            <div className="mt-4 flex flex-wrap gap-2">
               <button type="button" disabled={uploadingImage} onClick={() => imageInputRef.current?.click()} className="flex h-10 items-center gap-2 rounded-xl bg-orange-600 px-4 text-xs font-bold text-white transition hover:bg-orange-500 disabled:cursor-not-allowed disabled:opacity-60">
                 {uploadingImage ? <LoaderCircle className="size-3.5 animate-spin" /> : <Upload className="size-3.5" />}
                 {uploadingImage ? t("services.form.image.uploading") : imageUrl.trim() ? t("services.form.image.change") : t("services.form.image.upload")}
@@ -147,15 +173,46 @@ export default function ServiceForm({ serviceId }: { serviceId?: string }) {
               )}
             </div>
             {imageError && <p role="alert" className="mt-3 rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-[11px] font-semibold text-red-700">{imageError}</p>}
-            <label className="mt-4 block">
-              <span className={labelClass}>{t("services.form.image.urlLabel")}</span>
-              <input name="imageUrl" type="url" value={imageUrl} onChange={(event) => setImageUrl(event.target.value)} className={inputClass} />
-            </label>
-          </Card>
-        </div>
-        <Card title={t("services.form.fields.description")}>
-          <textarea name="description" rows={3} maxLength={2000} defaultValue={service?.description ?? ""} className="w-full rounded-xl border p-3 text-sm" />
+          </div>
         </Card>
+
+        {/* Raro recolhido; campos montados no <details> (FormData lê
+            mesmo fechado), sem required nativo escondido. */}
+        <details
+          open={moreOpen}
+          onToggle={(event) => setMoreOpen(event.currentTarget.open)}
+          className="group rounded-2xl border border-slate-200 bg-white shadow-sm"
+        >
+          <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 p-4 sm:p-5 [&::-webkit-details-marker]:hidden">
+            <span>
+              <span className="block text-sm font-bold text-slate-950">{t("forms.details.moreDetails")}</span>
+              <span className="mt-0.5 block text-[11px] text-slate-500">{t("forms.details.moreDetailsHint")}</span>
+            </span>
+            <ChevronDown className="size-5 shrink-0 text-slate-400 transition group-open:rotate-180" />
+          </summary>
+          <div className="space-y-4 border-t border-slate-100 p-4 sm:p-5">
+            <div className="grid gap-4 sm:grid-cols-2">
+              <label>
+                <span className={labelClass}>{t("forms.details.internalCode")}</span>
+                <input name="code" type="text" maxLength={64} defaultValue={service?.code} placeholder={t("forms.details.internalCodePlaceholder")} className={inputClass} />
+                <span className="mt-1 block text-[11px] text-slate-500">{t("forms.details.internalCodeHint")}</span>
+              </label>
+              <label>
+                <span className={labelClass}>{t("services.form.image.urlLabel")}</span>
+                <input name="imageUrl" type="text" inputMode="url" value={imageUrl} onChange={(event) => setImageUrl(event.target.value)} className={inputClass} />
+              </label>
+            </div>
+            <label className="flex items-center gap-2 text-xs font-bold">
+              <input type="checkbox" name="active" defaultChecked={service?.active ?? true} className="size-4 accent-orange-600" />
+              {t("services.form.fields.active")}
+            </label>
+            <div>
+              <span className={labelClass}>{t("services.form.fields.description")}</span>
+              <textarea name="description" rows={3} maxLength={2000} defaultValue={service?.description ?? ""} className="w-full rounded-xl border p-3 text-sm" />
+            </div>
+          </div>
+        </details>
+
         {error && <div role="alert" className="rounded-xl border border-red-200 bg-red-50 p-3 text-xs font-semibold text-red-700">{error}</div>}
         <div className="flex justify-end">
           <button disabled={saving || uploadingImage || !categories.length} className="flex h-11 items-center gap-2 rounded-xl bg-gradient-to-r from-orange-600 to-amber-600 px-5 text-sm font-bold text-white disabled:opacity-60">
@@ -171,8 +228,8 @@ export default function ServiceForm({ serviceId }: { serviceId?: string }) {
 function Card({ title, icon: Icon, children }: { title: string; icon?: typeof Wrench; children: React.ReactNode }) {
   return <div className="rounded-2xl border bg-white p-5 shadow-sm"><div className="mb-4 flex items-center gap-2 border-b pb-3">{Icon && <Icon className="size-4 text-orange-600" />}<h2 className="text-sm font-bold">{title}</h2></div>{children}</div>;
 }
-function Field({ label, name, type = "text", required, defaultValue, min, max }: { label: string; name: string; type?: string; required?: boolean; defaultValue?: string | null; min?: number; max?: number }) {
-  return <label><span className={labelClass}>{label}</span><input name={name} type={type} required={required} min={min} max={max} defaultValue={defaultValue ?? ""} className={inputClass} /></label>;
+function Field({ label, name, type = "text", required, defaultValue, min, max, className = "" }: { label: string; name: string; type?: string; required?: boolean; defaultValue?: string | null; min?: number; max?: number; className?: string }) {
+  return <label className={className}><span className={labelClass}>{label}</span><input name={name} type={type} required={required} min={min} max={max} defaultValue={defaultValue ?? ""} className={inputClass} /></label>;
 }
 const inputClass = "h-11 w-full rounded-xl border border-slate-200 px-3.5 text-sm outline-none focus:border-orange-400 focus:ring-4 focus:ring-orange-100";
 const labelClass = "mb-1.5 block text-xs font-bold text-slate-700";

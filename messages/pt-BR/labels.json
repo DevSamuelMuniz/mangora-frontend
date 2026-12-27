@@ -2,7 +2,7 @@
   "title": "Etiquetas",
   "subtitle": "Escolha os produtos, ajuste o tamanho e imprima suas etiquetas com código de barras.",
   "products": "Produtos",
-  "search": "Buscar por nome, SKU ou código de barras",
+  "search": "Buscar por nome ou código",
   "loading": "Carregando produtos…",
   "loadError": "Não foi possível carregar os produtos.",
   "retry": "Tentar novamente",
@@ -10,7 +10,7 @@
   "selectProduct": "Selecionar {name}",
   "missingCode": "Sem código numérico válido",
   "edit": "Editar produto",
-  "codeHint": "Usamos o código de barras cadastrado ou, se estiver vazio, o SKU numérico. Cadastre de 1 a 32 dígitos para imprimir.",
+  "codeHint": "Imprimimos o código de barras cadastrado ou, se estiver vazio, o código interno numérico.",
   "dimensions": "Formato da etiqueta",
   "size": "Tamanho (largura × altura)",
   "custom": "Personalizado",
@@ -19,8 +19,8 @@
   "a4": "Folha A4",
   "width": "Largura (cm)",
   "height": "Altura (cm)",
-  "a4Hint": "Folha A4 com margem de 5 mm e espaço de 2 mm entre etiquetas. Confira o alinhamento antes de usar folhas adesivas pré-cortadas.",
-  "rollHint": "PDF com uma etiqueta por página, sem margem externa e sem intervalo adicional. Use a medida real da etiqueta e o mesmo formato no driver.",
+  "a4Hint": "Folha A4 com margem de 5 mm. Confira o alinhamento antes das folhas adesivas.",
+  "rollHint": "Uma etiqueta por página. Use a medida real da etiqueta.",
   "invalidSize": "Use largura de 3 a 20 cm e altura de 2 a 20 cm.",
   "queue": "Fila de impressão",
   "clear": "Limpar seleção",
@@ -29,8 +29,8 @@
   "total": "Total: {count} etiquetas",
   "preview": "Prévia da etiqueta",
   "emptyPreview": "Selecione um produto para visualizar sua etiqueta.",
-  "previewHint": "A prévia usa o mesmo desenho da impressão: nome, código do produto, código de barras e preço. Faça um teste de leitura antes de imprimir o lote.",
-  "printHint": "Para manter as medidas das etiquetas, escolha o papel correspondente e use escala de 100%.",
+  "previewHint": "A prévia é igual à etiqueta impressa. Teste a leitura antes do lote.",
+  "printHint": "Use escala de 100% para manter as medidas.",
   "quantityError": "Use quantidades inteiras a partir de 1, com no máximo {max} etiquetas por impressão.",
   "narrowError": "O código de um dos produtos é longo demais para esta largura. Escolha uma etiqueta mais larga para manter a leitura.",
   "printError": "Não foi possível preparar a impressão. Tente novamente ou use a opção Baixar PDF.",
@@ -44,7 +44,7 @@
   "settingsError": "Não foi possível salvar as preferências neste navegador.",
   "printing": "Preparando documento…",
   "continuous": "Bobina contínua / sem intervalos",
-  "continuousHint": "Imprime as etiquetas juntas na mesma faixa, sem avançar uma página por etiqueta. Escolha este modo para papel térmico contínuo.",
+  "continuousHint": "Etiquetas juntas na mesma faixa, para papel térmico contínuo.",
   "dialog": {
     "hint": "Escolha sua impressora na janela de impressão do navegador.",
     "close": "Fechar preparação de impressão",
@@ -71,5 +71,6 @@
     "browser": "O diálogo de impressão não abriu. Baixe o PDF para imprimir manualmente.",
     "invalid": "Não foi possível preparar este documento. Confira os dados e as medidas do papel."
   },
-  "clearSearch": "Limpar busca"
+  "clearSearch": "Limpar busca",
+  "formatSummary": "{size} · {paper}"
 }

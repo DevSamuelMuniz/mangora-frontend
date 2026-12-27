@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import {
     Banknote,
     CheckCircle2,
+    ChevronDown,
     CreditCard,
     LoaderCircle,
     QrCode,
@@ -93,7 +94,6 @@ export default function SettleDialog({
     const [tipInput, setTipInput] = useState("");
     const [acceptShortage, setAcceptShortage] = useState(false);
     const [note, setNote] = useState("");
-    const [complaintOpen, setComplaintOpen] = useState(false);
     const [complaint, setComplaint] = useState("");
     const [cancelOpen, setCancelOpen] = useState(false);
     const [cancelReason, setCancelReason] = useState("");
@@ -705,41 +705,6 @@ export default function SettleDialog({
                             </div>
                         )}
 
-                        <label className="mt-3 block">
-                            <span className={labelClass}>{t("pdv.openAccounts.settle.note")}</span>
-                            <textarea
-                                value={note}
-                                onChange={(event) => setNote(event.target.value)}
-                                rows={2}
-                                maxLength={500}
-                                placeholder={t("pdv.openAccounts.settle.notePlaceholder")}
-                                className="mt-1 w-full resize-none rounded-xl border border-pdv-line bg-pdv-input px-3 py-2.5 text-sm text-pdv-input-fg outline-none placeholder:text-pdv-input-fg/40 focus:border-pdv-gold"
-                            />
-                        </label>
-                        {complaintOpen ? (
-                            <label className="mt-2 block">
-                                <span className={labelClass}>
-                                    {t("pdv.openAccounts.settle.complaint")}
-                                </span>
-                                <textarea
-                                    value={complaint}
-                                    onChange={(event) => setComplaint(event.target.value)}
-                                    rows={2}
-                                    maxLength={500}
-                                    placeholder={t("pdv.openAccounts.settle.complaintPlaceholder")}
-                                    className="mt-1 w-full resize-none rounded-xl border border-red-400/40 bg-pdv-input px-3 py-2.5 text-sm text-pdv-input-fg outline-none placeholder:text-pdv-input-fg/40 focus:border-red-400"
-                                />
-                            </label>
-                        ) : (
-                            <button
-                                type="button"
-                                onClick={() => setComplaintOpen(true)}
-                                className="mt-1.5 text-[11px] font-bold text-pdv-fg/50 underline transition hover:text-pdv-fg"
-                            >
-                                {t("pdv.openAccounts.settle.addComplaint")}
-                            </button>
-                        )}
-
                         <button
                             type="button"
                             onClick={() => void settle()}
@@ -767,6 +732,82 @@ export default function SettleDialog({
                                 {t("pdv.openAccounts.settle.invalidEmpty")}
                             </p>
                         )}
+
+                    </>
+                )}
+
+                {done && (
+                    <div className="mt-4 rounded-xl bg-pdv-ok/10 px-3.5 py-3" aria-live="polite">
+                        <p className="flex items-center gap-2 text-sm font-black text-pdv-ok">
+                            <CheckCircle2 className="size-5 shrink-0" /> {done.text}
+                        </p>
+                        <div className="mt-3 flex gap-2">
+                            {done.correction && (
+                                <button
+                                    type="button"
+                                    disabled={busy}
+                                    onClick={() =>
+                                        onLaunchCorrection(
+                                            done.correction!.charge,
+                                            done.correction!.correctsSettlementId,
+                                        )
+                                    }
+                                    className="h-11 flex-1 rounded-xl border border-pdv-line text-xs font-black text-pdv-fg transition hover:border-pdv-gold disabled:opacity-40"
+                                >
+                                    {t("pdv.openAccounts.settle.launchCorrection")}
+                                </button>
+                            )}
+                            <button
+                                type="button"
+                                onClick={onClose}
+                                className="h-11 flex-1 rounded-xl bg-orange text-xs font-black text-white transition hover:brightness-110"
+                            >
+                                {t("pdv.openAccounts.settle.backToPos")}
+                            </button>
+                        </div>
+                    </div>
+                )}
+
+                {(!readOnly || done?.settlementId || settlements.length > 0) && (
+                    <details className="group mt-3 rounded-xl border border-pdv-line">
+                        <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 px-3.5 py-2.5 [&::-webkit-details-marker]:hidden">
+                            <span>
+                                <span className="block text-xs font-black text-pdv-fg">
+                                    {t("pdv.openAccounts.settle.moreOptions")}
+                                </span>
+                                <span className="block text-[11px] font-semibold text-pdv-fg/50">
+                                    {t("pdv.openAccounts.settle.moreOptionsHint")}
+                                </span>
+                            </span>
+                            <ChevronDown className="size-5 shrink-0 text-pdv-fg/50 transition group-open:rotate-180" />
+                        </summary>
+                        <div className="border-t border-pdv-line px-3.5 pb-3.5">
+                            {!readOnly && (
+                                <>
+                        <label className="mt-3 block">
+                            <span className={labelClass}>{t("pdv.openAccounts.settle.note")}</span>
+                            <textarea
+                                value={note}
+                                onChange={(event) => setNote(event.target.value)}
+                                rows={2}
+                                maxLength={500}
+                                placeholder={t("pdv.openAccounts.settle.notePlaceholder")}
+                                className="mt-1 w-full resize-none rounded-xl border border-pdv-line bg-pdv-input px-3 py-2.5 text-sm text-pdv-input-fg outline-none placeholder:text-pdv-input-fg/40 focus:border-pdv-gold"
+                            />
+                        </label>
+                            <label className="mt-2 block">
+                                <span className={labelClass}>
+                                    {t("pdv.openAccounts.settle.complaint")}
+                                </span>
+                                <textarea
+                                    value={complaint}
+                                    onChange={(event) => setComplaint(event.target.value)}
+                                    rows={2}
+                                    maxLength={500}
+                                    placeholder={t("pdv.openAccounts.settle.complaintPlaceholder")}
+                                    className="mt-1 w-full resize-none rounded-xl border border-red-400/40 bg-pdv-input px-3 py-2.5 text-sm text-pdv-input-fg outline-none placeholder:text-pdv-input-fg/40 focus:border-red-400"
+                                />
+                            </label>
 
                         {canManage ? (
                             cancelOpen ? (
@@ -819,15 +860,9 @@ export default function SettleDialog({
                                 {t("pdv.openAccounts.settle.managerOnly")}
                             </p>
                         )}
-                    </>
-                )}
-
-                {done && (
-                    <div className="mt-4 rounded-xl bg-pdv-ok/10 px-3.5 py-3" aria-live="polite">
-                        <p className="flex items-center gap-2 text-sm font-black text-pdv-ok">
-                            <CheckCircle2 className="size-5 shrink-0" /> {done.text}
-                        </p>
-                        {done.settlementId && canManage && reversingId !== done.settlementId && (
+                                </>
+                            )}
+                        {done?.settlementId && canManage && reversingId !== done.settlementId && (
                             <button
                                 type="button"
                                 disabled={busy}
@@ -842,8 +877,8 @@ export default function SettleDialog({
                                 {t("pdv.openAccounts.settle.reverseLast")}
                             </button>
                         )}
-                        {done.settlementId && reversingId === done.settlementId && (
-                            <div className="mt-3 flex gap-2">
+                        {done?.settlementId && reversingId === done.settlementId && (
+                        <div className="mt-3 flex gap-2">
                                 <input
                                     type="text"
                                     value={reverseReason}
@@ -865,38 +900,14 @@ export default function SettleDialog({
                                 </button>
                             </div>
                         )}
-                        <div className="mt-3 flex gap-2">
-                            {done.correction && (
-                                <button
-                                    type="button"
-                                    disabled={busy}
-                                    onClick={() =>
-                                        onLaunchCorrection(
-                                            done.correction!.charge,
-                                            done.correction!.correctsSettlementId,
-                                        )
-                                    }
-                                    className="h-11 flex-1 rounded-xl border border-pdv-line text-xs font-black text-pdv-fg transition hover:border-pdv-gold disabled:opacity-40"
-                                >
-                                    {t("pdv.openAccounts.settle.launchCorrection")}
-                                </button>
-                            )}
-                            <button
-                                type="button"
-                                onClick={onClose}
-                                className="h-11 flex-1 rounded-xl bg-orange text-xs font-black text-white transition hover:brightness-110"
-                            >
-                                {t("pdv.openAccounts.settle.backToPos")}
-                            </button>
-                        </div>
-                    </div>
-                )}
-
-                {settlements.length > 0 && (
+                    {settlements.length > 0 && (
                     <section aria-label={t("pdv.openAccounts.settle.history")} className="mt-4">
                         <h3 className={labelClass}>{t("pdv.openAccounts.settle.history")}</h3>
                         <ul className="mt-1.5 space-y-1.5">{settlements.map(historyEntry)}</ul>
                     </section>
+                )}
+                        </div>
+                    </details>
                 )}
             </div>
         </div>
