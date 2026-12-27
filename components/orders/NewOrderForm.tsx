@@ -21,6 +21,8 @@ import { normalizeSegment, resolveModules } from "@/lib/segments";
 import { ticketFromOrder } from "@/lib/kitchen-ticket";
 import { useKitchenTicketPrinter } from "@/components/printing/KitchenTicket";
 import TablePicker from "@/components/tables/TablePicker";
+import RegistrationAssistant from "@/components/registration-assistant/RegistrationAssistant";
+import { matchAssistantOrder } from "@/lib/registration-assistant";
 
 type CartItem = { product: Product; quantity: number };
 const channels = Object.keys(orderChannelLabels) as OrderChannel[];
@@ -59,6 +61,11 @@ export default function NewOrderForm() {
   const [items, setItems] = useState<CartItem[]>([]);
   const [error, setError] = useState("");
   const [fulfillment, setFulfillment] = useState<FulfillmentMethod>("COUNTER");
+  const [customerId, setCustomerId] = useState("");
+  const [notes, setNotes] = useState("");
+  const [scheduledDate, setScheduledDate] = useState(localDateValue());
+  const [scheduledTime, setScheduledTime] = useState("12:30");
+  const [deliveryStreet, setDeliveryStreet] = useState("");
   const [deliveryFeeInput, setDeliveryFeeInput] = useState("");
   const [changeForInput, setChangeForInput] = useState("");
 
@@ -101,18 +108,15 @@ export default function NewOrderForm() {
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const formData = new FormData(event.currentTarget);
-    const customerId = String(formData.get("customerId") ?? "");
-    const scheduledDate = String(formData.get("scheduledDate") ?? "");
-    const scheduledTime = String(formData.get("scheduledTime") ?? "");
     setError("");
     if (!customerId) return setError(t("orders.form.errors.customer"));
     if (!items.length) return setError(t("orders.form.errors.empty"));
     const tableLabel = selectedTable?.name ?? String(formData.get("tableLabel") ?? "").trim();
-    const deliveryStreet = String(formData.get("deliveryStreet") ?? "").trim();
+    const deliveryStreetValue = deliveryStreet.trim();
     const deliveryDistrict = String(formData.get("deliveryDistrict") ?? "").trim();
     const changeFor = changeForInput.trim() ? parseMoneyInput(changeForInput) : null;
     const fulfillmentError = validateOrderFulfillment(
-      { fulfillment, deliveryFee, changeFor, tableLabel, deliveryStreet, deliveryDistrict }, total,
+      { fulfillment, deliveryFee, changeFor, tableLabel, deliveryStreet: deliveryStreetValue, deliveryDistrict }, total,
     );
     if (fulfillmentError) return setError(fulfillmentError);
     try {
@@ -123,7 +127,7 @@ export default function NewOrderForm() {
         ...(fulfillment === "ON_SITE" ? (selectedTable ? { tableId: selectedTable.id, tableLabel } : { tableLabel }) : {}),
         ...(fulfillment === "DELIVERY" ? {
           deliveryFee,
-          deliveryStreet,
+          deliveryStreet: deliveryStreetValue,
           deliveryNumber: String(formData.get("deliveryNumber") ?? "").trim() || undefined,
           deliveryDistrict,
           deliveryCity: String(formData.get("deliveryCity") ?? "").trim() || undefined,
@@ -133,7 +137,7 @@ export default function NewOrderForm() {
         ...(changeFor !== null ? { changeFor } : {}),
         scheduledAt: brazilDateTimeToIso(scheduledDate, scheduledTime),
         discount: 0,
-        notes: String(formData.get("notes") ?? "") || undefined,
+        notes: notes.trim() || undefined,
         items: items.map((item) => ({ productId: item.product.id, quantity: item.quantity })),
       });
       // Comanda automática: imprime antes de sair da tela (o diálogo de
@@ -151,17 +155,49 @@ export default function NewOrderForm() {
     <section>
       <div className="flex items-start gap-3"><Link href="/pedidos" aria-label="Voltar para pedidos" className="mt-0.5 flex size-10 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-500 shadow-sm hover:border-orange-200 hover:text-orange-600"><ArrowLeft className="size-4" /></Link><div><p className="text-[11px] font-bold uppercase tracking-[0.14em] text-orange-600">Comercial</p><h1 className="mt-1 text-2xl font-black tracking-tight text-slate-950 sm:text-3xl">{t("orders.form.title")}</h1><p className="mt-1 text-xs text-slate-500">{t("orders.form.subtitle")}</p></div></div>
 
+      <div className="mt-5">
+        <RegistrationAssistant
+          kind="scheduled-order"
+          onApply={(fields) => {
+            const matched = matchAssistantOrder(fields, customers, products);
+            const notApplied = [...matched.notApplied];
+            if (matched.customerId) setCustomerId(matched.customerId);
+            if (matched.items.length) {
+              setItems(matched.items.flatMap((item) => {
+                const product = products.find((candidate) => candidate.id === item.productId);
+                return product ? [{ product, quantity: item.quantity }] : [];
+              }));
+            }
+            if (fields.fulfillment === "DELIVERY") setFulfillment("DELIVERY");
+            else if (fields.fulfillment === "PICKUP") setFulfillment("COUNTER");
+            if (typeof fields.deliveryAddress === "string") {
+              setFulfillment("DELIVERY");
+              setDeliveryStreet(fields.deliveryAddress);
+            }
+            if (typeof fields.scheduledFor === "string" && fields.scheduledFor.includes("T")) {
+              const [date, time] = fields.scheduledFor.split("T");
+              if (date) setScheduledDate(date);
+              if (time) setScheduledTime(time.slice(0, 5));
+            }
+            if (typeof fields.notes === "string") setNotes(fields.notes);
+            if (fields.total !== undefined && !notApplied.includes("total")) notApplied.push("total");
+            setError("");
+            return notApplied;
+          }}
+        />
+      </div>
+
       <form onSubmit={handleSubmit} className="mt-5 grid items-start gap-4 xl:grid-cols-[1fr_360px]">
         <div className="space-y-4">
           <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
             <SectionTitle icon={<ShoppingBag className="size-4" />} title="Dados do pedido" description={t("orders.form.dataHint")} />
             <div className="mt-4 grid gap-4 sm:grid-cols-2">
-              <Field label="Cliente" id="customerId" className="sm:col-span-2"><select id="customerId" name="customerId" required defaultValue="" className={inputClassName}><option value="" disabled>Selecione o cliente</option>{customers.map((customer) => <option key={customer.id} value={customer.id}>{customer.tradeName || customer.name}</option>)}</select></Field>
+              <Field label="Cliente" id="customerId" className="sm:col-span-2"><select id="customerId" name="customerId" required value={customerId} onChange={(event) => setCustomerId(event.target.value)} className={inputClassName}><option value="" disabled>Selecione o cliente</option>{customers.map((customer) => <option key={customer.id} value={customer.id}>{customer.tradeName || customer.name}</option>)}</select></Field>
               <Field label="Canal" id="channel"><select id="channel" name="channel" defaultValue="COUNTER" className={inputClassName}>{channels.map((channel) => <option key={channel} value={channel}>{orderChannelLabels[channel]}</option>)}</select></Field>
               <Field label="Tipo de pedido" id="fulfillment"><select id="fulfillment" name="fulfillment" value={fulfillment} onChange={(event) => setFulfillment(event.target.value as FulfillmentMethod)} className={inputClassName}>{fulfillments.map((method) => <option key={method} value={method}>{fulfillmentLabels[method]}</option>)}</select></Field>
               {fulfillment === "ON_SITE" && (activeTables.length ? <div className="sm:col-span-2"><p className="mb-1.5 text-xs font-bold text-slate-700">Clique na mesa do cliente</p><TablePicker tables={activeTables} selectedId={selectedTableId} onSelect={(table) => setSelectedTableId(table.id)} formatCurrency={(value) => formatCurrency(value, locale)} />{!selectedTable && <p className="mt-1.5 text-[11px] font-semibold text-orange-700">Escolha a mesa para a comanda sair com o número dela.</p>}</div> : <Field label="Mesa/comanda" id="tableLabel"><input id="tableLabel" name="tableLabel" required maxLength={60} placeholder="Ex.: Mesa 4" className={inputClassName} /></Field>)}
               {fulfillment === "DELIVERY" && <>
-                <Field label="Rua de entrega" id="deliveryStreet"><input id="deliveryStreet" name="deliveryStreet" required maxLength={160} placeholder="Rua, avenida..." className={inputClassName} /></Field>
+                <Field label="Rua de entrega" id="deliveryStreet"><input id="deliveryStreet" name="deliveryStreet" required maxLength={160} placeholder="Rua, avenida..." value={deliveryStreet} onChange={(event) => setDeliveryStreet(event.target.value)} className={inputClassName} /></Field>
                 <Field label="Número" id="deliveryNumber"><input id="deliveryNumber" name="deliveryNumber" maxLength={30} placeholder="123" className={inputClassName} /></Field>
                 <Field label="Bairro" id="deliveryDistrict"><input id="deliveryDistrict" name="deliveryDistrict" required maxLength={100} placeholder="Bairro" className={inputClassName} /></Field>
                 <Field label="Cidade" id="deliveryCity"><input id="deliveryCity" name="deliveryCity" maxLength={100} placeholder="Cidade" className={inputClassName} /></Field>
@@ -170,9 +206,9 @@ export default function NewOrderForm() {
                 <Field label="Motoboy (opcional)" id="courierName"><input id="courierName" name="courierName" maxLength={120} placeholder="Nome do entregador" className={inputClassName} /></Field>
               </>}
               <Field label="Troco para (R$, opcional)" id="changeFor"><input id="changeFor" name="changeFor" inputMode="decimal" value={changeForInput} onChange={(event) => setChangeForInput(event.target.value)} placeholder="Ex.: 100,00" className={inputClassName} /></Field>
-              <Field label="Data prevista" id="scheduledDate"><input id="scheduledDate" name="scheduledDate" type="date" required defaultValue={localDateValue()} className={inputClassName} /></Field>
-              <Field label={t("orders.form.scheduledTime")} id="scheduledTime"><input id="scheduledTime" name="scheduledTime" type="time" required defaultValue="12:30" className={inputClassName} /></Field>
-              <Field label="Observações" id="notes" className="sm:col-span-2"><textarea id="notes" name="notes" rows={3} placeholder={t("orders.form.notesPlaceholder")} className="w-full resize-none rounded-xl border border-slate-200 px-3.5 py-3 text-sm outline-none focus:border-orange-400 focus:ring-4 focus:ring-orange-100" /></Field>
+              <Field label="Data prevista" id="scheduledDate"><input id="scheduledDate" name="scheduledDate" type="date" required value={scheduledDate} onChange={(event) => setScheduledDate(event.target.value)} className={inputClassName} /></Field>
+              <Field label={t("orders.form.scheduledTime")} id="scheduledTime"><input id="scheduledTime" name="scheduledTime" type="time" required value={scheduledTime} onChange={(event) => setScheduledTime(event.target.value)} className={inputClassName} /></Field>
+              <Field label="Observações" id="notes" className="sm:col-span-2"><textarea id="notes" name="notes" rows={3} value={notes} onChange={(event) => setNotes(event.target.value)} placeholder={t("orders.form.notesPlaceholder")} className="w-full resize-none rounded-xl border border-slate-200 px-3.5 py-3 text-sm outline-none focus:border-orange-400 focus:ring-4 focus:ring-orange-100" /></Field>
             </div>
           </div>
 

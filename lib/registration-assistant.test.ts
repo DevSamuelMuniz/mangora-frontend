@@ -3,8 +3,11 @@ import { describe, expect, it } from "vitest";
 import {
   convertPreviewValues,
   fillUncontrolledForm,
+  formatMoneyForInput,
   isOcrTextUseful,
+  matchAssistantOrder,
   parsePreviewNumber,
+  previewValueToString,
 } from "./registration-assistant";
 
 describe("registration assistant lib", () => {
@@ -54,6 +57,7 @@ describe("registration assistant lib", () => {
     expect((form.elements.namedItem("name") as HTMLInputElement).value).toBe("Pizza calabresa");
     expect((form.elements.namedItem("categoryId") as HTMLSelectElement).value).toBe("cat-1");
     expect(notApplied).toEqual(["unit"]);
+    expect((form.elements.namedItem("price") as HTMLInputElement).value).toBe("54.90");
   });
 
   it("categoria fora da lista não é aplicada em silêncio", () => {
@@ -67,5 +71,40 @@ describe("registration assistant lib", () => {
     );
     expect(notApplied).toEqual(["category"]);
     expect((form.elements.namedItem("categoryId") as HTMLSelectElement).value).toBe("");
+  });
+
+  it("dinheiro na prévia e no campo sai com duas casas", () => {
+    expect(previewValueToString(54.9, true)).toBe("54,90");
+    expect(previewValueToString(54, true)).toBe("54,00");
+    expect(formatMoneyForInput(54.9)).toBe("54,90");
+    expect(previewValueToString(2.5)).toBe("2,5");
+  });
+
+  it("casa cliente e itens do catálogo no novo pedido sem inventar cadastro", () => {
+    const matched = matchAssistantOrder(
+      {
+        customerName: "Maria Silva",
+        items: [
+          { description: "pizza calabresa", quantity: 2, unitPrice: 54.9 },
+          { description: "bolo de casamento", quantity: 1, unitPrice: 300 },
+        ],
+        depositPaid: 50,
+      },
+      [{ id: "c1", name: "Maria Silva", phone: "81999998888" }],
+      [{ id: "p1", name: "Pizza Calabresa", price: 54.9, trackStock: false }],
+    );
+    expect(matched.customerId).toBe("c1");
+    expect(matched.items).toEqual([{ productId: "p1", quantity: 2 }]);
+    expect(matched.notApplied).toEqual(["items", "depositPaid"]);
+  });
+
+  it("cliente fora do cadastro volta para conferir", () => {
+    const matched = matchAssistantOrder(
+      { customerName: "João Novo", items: [] },
+      [{ id: "c1", name: "Maria Silva" }],
+      [],
+    );
+    expect(matched.customerId).toBeNull();
+    expect(matched.notApplied).toEqual(["customerName"]);
   });
 });

@@ -85,7 +85,7 @@ export default function RegistrationAssistant({
   function loadEntry(draft: AssistantDraft) {
     const values: Record<string, string> = {};
     for (const def of ASSISTANT_FIELDS[kind]) {
-      if (def.type !== "items") values[def.key] = previewValueToString(draft.fields[def.key]);
+      if (def.type !== "items") values[def.key] = previewValueToString(draft.fields[def.key], def.money);
     }
     setEdited(values);
     const rawItems = Array.isArray(draft.fields.items)
@@ -95,7 +95,7 @@ export default function RegistrationAssistant({
       rawItems.map((item) => ({
         description: previewValueToString(item.description),
         quantity: previewValueToString(item.quantity ?? 1),
-        unitPrice: previewValueToString(item.unitPrice),
+        unitPrice: previewValueToString(item.unitPrice, true),
       })),
     );
   }

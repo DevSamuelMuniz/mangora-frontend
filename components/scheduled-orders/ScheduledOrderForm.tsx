@@ -15,6 +15,7 @@ import type {
   ScheduledOrderStatus,
 } from "@/types/scheduled-order";
 import RegistrationAssistant from "@/components/registration-assistant/RegistrationAssistant";
+import { formatMoneyForInput } from "@/lib/registration-assistant";
 
 type ItemDraft = {
   productId: string | null;
@@ -81,7 +82,7 @@ export default function ScheduledOrderForm({
   );
   const [deliveryAddress, setDeliveryAddress] = useState(initial?.deliveryAddress ?? "");
   const [status, setStatus] = useState<ScheduledOrderStatus>(initial?.status ?? "CONFIRMED");
-  const [deposit, setDeposit] = useState(initial ? String(initial.depositPaid) : "");
+  const [deposit, setDeposit] = useState(initial ? formatMoneyForInput(initial.depositPaid) : "");
   const [assigneeId, setAssigneeId] = useState(initial?.assigneeId ?? "");
   const [notes, setNotes] = useState(initial?.notes ?? "");
   const [checklistText, setChecklistText] = useState(
@@ -94,7 +95,7 @@ export default function ScheduledOrderForm({
           description: item.description,
           variation: item.variation ?? "",
           quantity: String(item.quantity),
-          unitPrice: String(item.unitPrice),
+          unitPrice: formatMoneyForInput(item.unitPrice),
           notes: item.notes ?? "",
         }))
       : [{ productId: null, description: "", variation: "", quantity: "1", unitPrice: "", notes: "" }],
@@ -221,7 +222,7 @@ export default function ScheduledOrderForm({
                 setFulfillment(fields.fulfillment);
               }
               if (typeof fields.deliveryAddress === "string") setDeliveryAddress(fields.deliveryAddress);
-              if (fields.depositPaid !== undefined) setDeposit(String(fields.depositPaid));
+              if (fields.depositPaid !== undefined) setDeposit(formatMoneyForInput(fields.depositPaid));
               if (typeof fields.notes === "string") setNotes(fields.notes);
               const rawItems = Array.isArray(fields.items)
                 ? (fields.items as { description: string; quantity: number; unitPrice?: number }[])
@@ -232,7 +233,7 @@ export default function ScheduledOrderForm({
                   description: item.description,
                   variation: "",
                   quantity: String(item.quantity),
-                  unitPrice: item.unitPrice !== undefined ? String(item.unitPrice) : "",
+                  unitPrice: item.unitPrice !== undefined ? formatMoneyForInput(item.unitPrice) : "",
                   notes: "",
                 })));
                 const itemsTotal = rawItems.reduce(
@@ -371,7 +372,7 @@ export default function ScheduledOrderForm({
                           description: product.name,
                           variation: "",
                           quantity: "1",
-                          unitPrice: String(product.price),
+                          unitPrice: formatMoneyForInput(product.price),
                           notes: "",
                         },
                       ]);
