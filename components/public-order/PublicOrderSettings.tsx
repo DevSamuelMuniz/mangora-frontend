@@ -31,6 +31,8 @@ import {
 } from "@/lib/public-order";
 import { useToast } from "@/components/ui/toast";
 import PublicOrderBuilderSettings from "./PublicOrderBuilderSettings";
+import PlanFeatureLock from "@/components/subscription/PlanFeatureLock";
+import { isStartTrial, resolvePlanFeatures } from "@/lib/plan-features";
 import WhatsappAutoSettings from "./WhatsappAutoSettings";
 import { normalizePublicQuestions, questionConfigurationValid, questionConditionsValid } from "@/lib/public-order-questions";
 import type {
@@ -41,7 +43,7 @@ import type {
 } from "@/types/public-order";
 
 /**
- * Configuração do link público pelo dono (na tela de encomendas):
+ * Configuração do link público pelo dono (Configurações > Link público):
  * ligar/desligar, slug editável, copiar link, boas-vindas, sinal %,
  * capacidade, adicionais e opções/sabores editáveis, texto do desvio
  * personalizado, WhatsApp da loja e saudação pronta para o WhatsApp
@@ -95,9 +97,45 @@ function draftFrom(
 }
 
 export default function PublicOrderSettings() {
+  const t = useT();
   const { data: company } = useCompanySettings();
   const [settingsOpen,setSettingsOpen]=useState(false);
   if (!company) return null;
+  // Link público só Business+: sem entitlement, card vira cadeado com CTA de
+  // upgrade e a configuração preservada visível (nada é apagado nem editável).
+  const planFeatures = resolvePlanFeatures(company);
+  if (planFeatures && !planFeatures.publicOrderLink) {
+    const trial = isStartTrial(company);
+    const config = company.publicOrderConfig;
+    return (
+      <section aria-labelledby="public-order-settings-title" className="mt-5 min-w-0 rounded-2xl border border-slate-200 bg-white">
+        <header className="flex flex-wrap items-start justify-between gap-4 px-4 pt-4 sm:px-6 sm:pt-5">
+          <div className="flex min-w-0 items-start gap-3">
+            <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-slate-50 text-orange-700"><Link2 className="size-5" aria-hidden /></span>
+            <div className="min-w-0">
+              <h2 id="public-order-settings-title" className="text-lg font-extrabold text-slate-950">{t("publicOrder.owner.title")}</h2>
+              <p className="mt-1 max-w-xl text-sm leading-5 text-slate-600">{t("publicOrder.owner.subtitle")}</p>
+            </div>
+          </div>
+        </header>
+        <div className="space-y-4 px-4 pb-4 pt-4 sm:px-6 sm:pb-5">
+          <PlanFeatureLock
+            title={t("publicOrder.owner.planLockedTitle")}
+            hint={t(trial ? "publicOrder.owner.planLockedTrialHint" : "publicOrder.owner.planLockedHint")}
+            upgradeLabel={t(trial ? "publicOrder.owner.planLockedTrialUpgrade" : "publicOrder.owner.planLockedUpgrade")}
+          />
+          <div>
+            <p className={labelClass}>{t("publicOrder.owner.preservedConfig")}</p>
+            <p className="mt-2 break-all rounded-xl bg-slate-50 p-3 text-sm font-semibold text-slate-700">{publicOrderUrl(brand.url, company.slug)}</p>
+            <p className="mt-2 text-sm text-slate-600">
+              {t(config?.enabled ? "publicOrder.owner.enabled" : "publicOrder.owner.disabled")}
+              {(config?.whatsappNumber || company.phone) && <> · {config?.whatsappNumber || company.phone}</>}
+            </p>
+          </div>
+        </div>
+      </section>
+    );
+  }
   // Remonta o rascunho quando a loja/config salva muda (sem efeito).
   return (
     <PublicOrderSettingsForm
@@ -139,6 +177,7 @@ function PublicOrderSettingsForm({
   // Sem WhatsApp válido (config ou telefone da loja), o cliente fica sem
   // falar com a loja depois do pedido: ligar o link exige o número. Loja
   // já ligada sem número não é desligada — só recebe o aviso.
+  const whatsappLocked = resolvePlanFeatures(company)?.whatsapp === false;
   const whatsappDigits = (draft.whatsappNumber.trim() || company.phone || "").replace(/\D/g, "");
   const whatsappValid = /^\d{10,15}$/.test(whatsappDigits);
   const whatsappMissing = draft.enabled && !whatsappValid;
@@ -281,8 +320,12 @@ function PublicOrderSettingsForm({
               <section className="min-w-0 rounded-2xl border border-slate-200 bg-white p-4 sm:p-5">
                 <h3 className="flex items-center gap-2 text-base font-extrabold text-slate-950"><MessageCircle className="size-5 text-emerald-700" />{t("publicOrder.owner.greetingTitle")}</h3>
                 <p className="mt-1 text-sm leading-5 text-slate-600">{t("publicOrder.owner.greetingHint")}</p>
+                {whatsappLocked ? (
+                  <p className="mt-3 rounded-xl bg-slate-50 p-3 text-sm leading-6 text-slate-600">{t("publicOrder.owner.whatsappPlanLockedHint")}</p>
+                ) : (<>
                 <p className="mt-3 break-words rounded-xl bg-slate-50 p-3 text-sm leading-6 text-slate-700">{greeting}</p>
                 <button type="button" disabled={!publishedEnabled} onClick={() => void copy(greeting, "greeting")} className="mt-3 flex min-h-11 cursor-pointer items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-3 text-sm font-bold text-emerald-800 hover:bg-emerald-100 disabled:opacity-50">{copied === "greeting" ? <Check className="size-4" /> : <Copy className="size-4" />} {t("publicOrder.owner.greetingCopy")}</button>
+                </>)}
               </section>
               <WhatsappAutoSettings />
             </div>
@@ -347,6 +390,7 @@ function PublicOrderSettingsForm({
             <input
               id="public-whatsapp"
               type="tel"
+              disabled={whatsappLocked}
               inputMode="tel"
               placeholder="(00) 00000-0000"
               value={draft.whatsappNumber}

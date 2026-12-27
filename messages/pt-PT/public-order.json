@@ -343,7 +343,14 @@
     "greetingHint": "Cole como saudação automática: curta, com a ligação a fazer as perguntas.",
     "greetingCopy": "Copiar saudação",
     "greetingCopied": "Saudação copiada!",
-    "catalogNote": "Os itens e fotos vêm dos seus produtos/serviços — nada é fixo."
+    "catalogNote": "Os itens e fotos vêm dos seus produtos/serviços — nada é fixo.",
+    "planLockedTitle": "Recurso do plano Business",
+    "planLockedHint": "O link público de pedido e orçamento e o WhatsApp estão disponíveis do plano Business para cima. No Start o link fica fora do ar para o cliente, mas a sua configuração continua guardada aqui, tal como a deixou.",
+    "planLockedUpgrade": "Ver planos e fazer upgrade",
+    "planLockedTrialHint": "Está no teste grátis do Start. Troque o teste para o Business e liberte o link e o WhatsApp agora — os dias restantes do teste continuam os mesmos, sem prorrogar.",
+    "planLockedTrialUpgrade": "Trocar o meu teste para o Business",
+    "whatsappPlanLockedHint": "O WhatsApp está disponível do plano Business para cima. O número continua visível como dado da loja.",
+    "preservedConfig": "A sua configuração guardada"
   },
     "builder": {
       "conditionMissing": "Pergunta anterior removida ou inválida",

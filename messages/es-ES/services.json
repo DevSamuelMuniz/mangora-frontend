@@ -67,6 +67,19 @@
     },
     "errors": {
       "save": "No se pudo guardar el servicio."
+    },
+    "image": {
+      "upload": "Subir foto",
+      "change": "Cambiar foto",
+      "remove": "Quitar foto",
+      "uploading": "Subiendo foto...",
+      "urlLabel": "URL de la imagen (opcional)",
+      "previewAlt": "Foto del servicio",
+      "errors": {
+        "type": "Formato no aceptado. Sube una imagen JPEG, PNG, WebP o GIF.",
+        "size": "La foto es demasiado grande. Sube una imagen de hasta 2 MB.",
+        "uploadFailed": "No se pudo subir la foto. Inténtalo de nuevo."
+      }
     }
   }
 }

@@ -11,7 +11,8 @@ import { FormEvent, useCallback, useEffect, useId, useRef, useState, type ReactN
 import SettingsSaveBar from "@/components/ui/SettingsSaveBar";
 import ModalDialog from "@/components/ui/ModalDialog";
 import { settingsFormSnapshot } from "@/lib/settings-draft";
-import { Activity, Bell, Building2, KeyRound, LoaderCircle, Monitor, RefreshCw, ShieldCheck, ShoppingCart, SlidersHorizontal, type LucideIcon } from "lucide-react";
+import { Activity, Bell, Building2, KeyRound, Link2, LoaderCircle, Monitor, RefreshCw, ShieldCheck, ShoppingCart, SlidersHorizontal, type LucideIcon } from "lucide-react";
+import PublicOrderSettings from "@/components/public-order/PublicOrderSettings";
 import type { CompanySettings, SettingsTab } from "@/types/settings";
 
 import { useI18n, useT } from "@/i18n/provider";
@@ -36,6 +37,8 @@ const tabs: { id: SettingsTab; labelKey: string; descriptionKey: string; icon: L
   { id: "sales", labelKey: "sales", descriptionKey: "salesDescription", icon: ShoppingCart },
   { id: "notifications", labelKey: "notifications", descriptionKey: "notificationsDescription", icon: Bell },
   { id: "security", labelKey: "security", descriptionKey: "securityDescription", icon: ShieldCheck },
+  // Link público tem tela própria (achável em todo segmento), fora de Encomendas.
+  { id: "publicLink", labelKey: "publicLink", descriptionKey: "publicLinkDescription", icon: Link2 },
 ];
 
 export default function SettingsPanel({ initialTab = "company" }: { initialTab?: SettingsTab }) {
@@ -169,10 +172,11 @@ export default function SettingsPanel({ initialTab = "company" }: { initialTab?:
     <div><p className="text-[11px] font-bold uppercase tracking-[0.14em] text-orange-600">{t("settings.panel.eyebrow")}</p><h1 className="mt-1 text-2xl font-black text-slate-950 sm:text-3xl">{t("settings.panel.title")}</h1><p className="mt-1 text-xs text-slate-500">{t("settings.panel.subtitle")}</p></div>
     {errorMessage && !company ? <div role="alert" className="mt-5 rounded-xl border border-red-200 bg-red-50 p-4 text-xs font-semibold text-red-700">{errorMessage}</div> : company && <div className="mt-5 grid items-start gap-4 lg:grid-cols-[240px_1fr]">
       <nav aria-label={t("settings.panel.navigation")} className="overflow-x-auto rounded-2xl border border-slate-200 bg-white p-2 shadow-sm lg:sticky lg:top-20"><div className="flex min-w-max gap-1 lg:min-w-0 lg:flex-col">{tabs.map((item) => { const Icon = item.icon; const active = activeTab === item.id; return <button key={item.id} type="button" disabled={saving} aria-pressed={active} onClick={() => { if (active || saving) return; if (dirtyRef.current) setPendingTab(item.id); else openTab(item.id); }} className={`flex min-w-44 items-center gap-3 rounded-xl px-3 py-2.5 text-left lg:min-w-0 ${active ? "bg-orange-50 text-orange-700" : "text-slate-600 hover:bg-slate-50"}`}><div className={`flex size-8 items-center justify-center rounded-lg ${active ? "bg-orange-100" : "bg-slate-100 text-slate-400"}`}><Icon className="size-4" /></div><div><p className="text-xs font-bold">{t(`settings.panel.tabs.${item.labelKey}`)}</p><p className="text-[9px] text-slate-400">{t(`settings.panel.tabs.${item.descriptionKey}`)}</p></div></button>; })}</div></nav>
-      <div className="min-w-0 space-y-4 pb-4">{activeTab === "security" && <><OperationPinSettings /><AccountSecurity embedded /></>}
+      <div className="min-w-0 space-y-4 pb-4">{activeTab === "publicLink" ? <PublicOrderSettings /> : <>{activeTab === "security" && <><OperationPinSettings /><AccountSecurity embedded /></>}
       {activeTab === "preferences" && !preferencesQuery.data ? <div className="rounded-2xl border border-slate-200 bg-white p-5 text-sm">{preferencesQuery.error ? <Alert tone="error">{preferencesQuery.error.message}<button type="button" onClick={() => void preferencesQuery.refetch()} className="underline">{t("common.actions.refresh")}</button></Alert> : <p role="status">{t("settings.panel.loading")}</p>}</div> : <form id={formId} key={`${company.id}:${activeTab}:${formVersion}`} ref={bindForm} onChange={syncDraft} onSubmit={handleSubmit} onInvalid={() => setActionError(t("settings.panel.saveBar.invalid"))} className="space-y-4" aria-busy={saving}><fieldset disabled={saving} className="min-w-0 space-y-4"><div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"><div className="flex items-center gap-3 border-b border-slate-100 pb-4"><div className="flex size-9 items-center justify-center rounded-xl bg-orange-50 text-orange-600"><ActiveIcon className="size-4" /></div><div><h2 className="text-sm font-bold text-slate-950">{t(`settings.panel.tabs.${tab.labelKey}`)}</h2><p className="text-[10px] text-slate-400">{t(`settings.panel.tabs.${tab.descriptionKey}`)}</p></div></div><div className="mt-4">{activeTab === "company" && <CompanyForm company={company} onDraftChange={syncDraft} />}{activeTab === "preferences" && <PreferencesForm preferences={preferencesQuery.data!} />}{activeTab === "sales" && <SalesForm company={company} />}{activeTab === "notifications" && <NotificationsForm company={company} />}{activeTab === "security" && <SecurityForm company={company} />}</div></div>
       </fieldset></form>}
       <SettingsSaveBar formId={formId} dirty={dirty} saving={saving} disabled={activeTab === "preferences" && !preferencesQuery.data} status={activeTab === "preferences" && !preferencesQuery.data ? t("settings.panel.loading") : dirty ? t("settings.panel.saveBar.dirty") : t("settings.panel.saveBar.clean")} success={success} error={errorMessage} submitLabel={t("settings.panel.submit")} savingLabel={t("settings.panel.saving")} />
+      </>}
       </div>
     </div>}
     {pendingTab && <ModalDialog title={t("settings.panel.saveBar.discardTitle")} onClose={() => setPendingTab(null)}>

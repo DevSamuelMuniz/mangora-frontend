@@ -41,7 +41,9 @@
       "security": "Security",
       "securityDescription": "Session and access",
       "jobs": "Background processing",
-      "jobsDescription": "Queue, retries and digests for this company."
+      "jobsDescription": "Queue, retries and digests for this company.",
+      "publicLink": "Public link",
+      "publicLinkDescription": "Orders and quotes via link"
     },
     "company": {
       "address": "Company address",

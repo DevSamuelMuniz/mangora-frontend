@@ -67,6 +67,19 @@
     },
     "errors": {
       "save": "We could not save the service."
+    },
+    "image": {
+      "upload": "Upload photo",
+      "change": "Change photo",
+      "remove": "Remove photo",
+      "uploading": "Uploading photo...",
+      "urlLabel": "Image URL (optional)",
+      "previewAlt": "Service photo",
+      "errors": {
+        "type": "Unsupported format. Upload a JPEG, PNG, WebP or GIF image.",
+        "size": "The photo is too large. Upload an image up to 2 MB.",
+        "uploadFailed": "Could not upload the photo. Try again."
+      }
     }
   }
 }

@@ -34,7 +34,8 @@
     "systemAdmin": "Admin del sistema",
     "kitchen": "Cocina",
     "tables": "Mesas",
-    "scheduledOrders": "Encargos"
+    "scheduledOrders": "Encargos",
+    "publicLink": "Enlace público"
   },
   "admin": "Administración",
   "operationTabs": {

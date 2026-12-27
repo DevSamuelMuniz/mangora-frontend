@@ -9,6 +9,16 @@ export type NotificationItem = {
     type: string;
     readAt: string | null;
     createdAt: string;
+    // Rota própria do aviso (ex.: pedido do link -> Encomendas), quando o
+    // backend entregar; ausência mantém o destino pelo tipo/texto.
+    href?: string | null;
+    link?: string | null;
+    url?: string | null;
+    route?: string | null;
+    path?: string | null;
+    actionUrl?: string | null;
+    metadata?: Record<string, unknown> | null;
+    data?: Record<string, unknown> | null;
 };
 
 /**

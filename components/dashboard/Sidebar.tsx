@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import {
   ArrowRightLeft,
   BarChart3,
@@ -35,6 +35,7 @@ import {
   ChefHat,
   UtensilsCrossed,
   CalendarClock,
+  Link2,
   type LucideIcon,
 } from "lucide-react";
 import { roleLabels, type AuthSession, type MembershipRole } from "@/lib/auth/types";
@@ -122,6 +123,12 @@ const secondaryNavigation: NavigationItem[] = [
     roles: ["OWNER"],
   },
   {
+    key: "publicLink",
+    href: "/configuracoes?secao=publicLink",
+    icon: Link2,
+    roles: ["OWNER", "ADMIN"],
+  },
+  {
     key: "settings",
     href: "/configuracoes",
     icon: Settings,
@@ -202,8 +209,16 @@ export default function Sidebar({
     return pathname === href || pathname.startsWith(href + "/");
   }
 
+  // Link público e Configurações dividem a rota; a seção distingue o ativo.
+  const search = useSyncExternalStore(
+    (onChange) => { window.addEventListener("popstate", onChange); return () => window.removeEventListener("popstate", onChange); },
+    () => window.location.search,
+    () => "",
+  );
   function itemIsActive(item: NavigationItem) {
-    return item.area ? restaurantOperationArea(pathname) === item.area : isActive(item.href);
+    if (item.key === "publicLink") return pathname === "/configuracoes" && search.includes("secao=publicLink");
+    if (item.key === "settings") return isActive(item.href) && !search.includes("secao=publicLink");
+    return item.area ? restaurantOperationArea(pathname) === item.area : isActive(item.href.split("?")[0]);
   }
 
   const primaryHref = segment === "RESTAURANT" && !modules.has("pos") ? (modules.has("orders") ? "/pedidos?acao=novo" : null) : preset.primaryAction.href;

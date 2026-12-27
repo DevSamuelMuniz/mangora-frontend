@@ -122,4 +122,29 @@ describe("PublicOrderSettings", () => {
     fireEvent.click(screen.getByRole("button", { name: publicOrder.owner.save }));
     await waitFor(() => expect(mocks.save).toHaveBeenCalledWith(expect.objectContaining({ slug: "novo-slug", publicOrderConfig: expect.objectContaining({ depositPercent: 20, enabled: true }) })));
   });
+
+  it("sem entitlement (Start): card vira cadeado com config preservada e CTA", () => {
+    mocks.company = { id: "store-1", slug: "loja-publicada", tradeName: "Minha Loja", publicOrderConfig: { enabled: true, whatsappNumber: "(81) 99999-0000" }, features: { publicOrderLink: false, whatsapp: false }, subscriptionPlan: "START", subscriptionStatus: "ACTIVE" } as typeof mocks.company;
+    try {
+      renderSettings();
+      expect(screen.getByText(publicOrder.owner.planLockedTitle)).toBeTruthy();
+      expect(screen.getByText(/mangora\.com\.br\/pedido\/loja-publicada/)).toBeTruthy();
+      expect(screen.getByText(/99999-0000/)).toBeTruthy();
+      expect(screen.getByRole("link", { name: publicOrder.owner.planLockedUpgrade }).getAttribute("href")).toBe("/assinatura");
+      expect(screen.queryByRole("button", { name: "Configurar link" })).toBeNull();
+    } finally {
+      mocks.company = { id: "store-1", slug: "loja-publicada", tradeName: "Minha Loja", publicOrderConfig: { enabled: true } };
+    }
+  });
+
+  it("trial Start: CTA oferece trocar o teste para Business sem prorrogar", () => {
+    mocks.company = { id: "store-1", slug: "loja-publicada", tradeName: "Minha Loja", publicOrderConfig: { enabled: false }, features: { publicOrderLink: false, whatsapp: false }, subscriptionPlan: "START", subscriptionStatus: "TRIAL" } as typeof mocks.company;
+    try {
+      renderSettings();
+      expect(screen.getByText(publicOrder.owner.planLockedTrialHint)).toBeTruthy();
+      expect(screen.getByRole("link", { name: publicOrder.owner.planLockedTrialUpgrade })).toBeTruthy();
+    } finally {
+      mocks.company = { id: "store-1", slug: "loja-publicada", tradeName: "Minha Loja", publicOrderConfig: { enabled: true } };
+    }
+  });
 });

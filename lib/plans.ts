@@ -11,6 +11,10 @@ import type { SubscriptionPlan } from "@/types/subscription";
  * Decisão de 2026-12-16: não existe plano Free. Start, Business e Premium
  * começam com 7 dias grátis sem cartão; depois vale a mensalidade do plano.
  * Contas legadas FREE do backend são exibidas como teste/Start na UI.
+ *
+ * Decisão de 2026-12-27: link público de pedido/orçamento e tudo de WhatsApp
+ * só do Business para cima; Start não tem (dito explicitamente na lista).
+ * Encomendas/pedidos programados internos valem em todos os planos.
  */
 export const subscriptionPlans: SubscriptionPlan[] = [
     {
@@ -24,6 +28,8 @@ export const subscriptionPlans: SubscriptionPlan[] = [
             "1 loja",
             "PDV e vendas no balcão, com caixa do dia",
             "Pedidos e acompanhamento da operação",
+            "Encomendas e pedidos programados na agenda interna",
+            "Sem link público de pedido/orçamento e sem WhatsApp (recursos do Business para cima)",
             "Produtos ou serviços, categorias e estoque",
             "Clientes com histórico de compras",
             "Financeiro e relatórios do negócio",
@@ -45,6 +51,10 @@ export const subscriptionPlans: SubscriptionPlan[] = [
             "Até 3 lojas, R$ 129/mês por loja",
             "PDV e vendas no balcão, com caixa do dia",
             "Pedidos e acompanhamento da operação",
+            "Encomendas e pedidos programados, com sinal, restante e comanda",
+            "Link público de pedido e orçamento: o cliente pede pelo celular, sem baixar aplicativo",
+            "Aviso ao dono por notificação e e-mail a cada pedido do link",
+            "WhatsApp: contato do cliente, mensagens prontas e módulo automático opcional",
             "Produtos ou serviços, categorias e estoque",
             "Clientes com histórico de compras",
             "Financeiro e relatórios do negócio",
@@ -65,6 +75,10 @@ export const subscriptionPlans: SubscriptionPlan[] = [
             "Até 5 lojas, R$ 249/mês por loja",
             "PDV e vendas no balcão, com caixa do dia",
             "Pedidos e acompanhamento da operação",
+            "Encomendas e pedidos programados, com sinal, restante e comanda",
+            "Link público de pedido e orçamento: o cliente pede pelo celular, sem baixar aplicativo",
+            "Aviso ao dono por notificação e e-mail a cada pedido do link",
+            "WhatsApp: contato do cliente, mensagens prontas e módulo automático opcional",
             "Produtos ou serviços, categorias e estoque",
             "Clientes com histórico de compras",
             "Financeiro e relatórios do negócio",
@@ -83,6 +97,10 @@ export const subscriptionPlans: SubscriptionPlan[] = [
             "Donos, funcionários e lojas a combinar",
             "PDV e vendas no balcão, com caixa do dia",
             "Pedidos e acompanhamento da operação",
+            "Encomendas e pedidos programados, com sinal, restante e comanda",
+            "Link público de pedido e orçamento: o cliente pede pelo celular, sem baixar aplicativo",
+            "Aviso ao dono por notificação e e-mail a cada pedido do link",
+            "WhatsApp: contato do cliente, mensagens prontas e módulo automático opcional",
             "Produtos ou serviços, categorias e estoque",
             "Clientes com histórico de compras",
             "Financeiro e relatórios do negócio",

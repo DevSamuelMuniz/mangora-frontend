@@ -32,7 +32,8 @@
     "settings": "Configurações",
     "labels": "Etiquetas",
     "systemAdmin": "Admin do sistema",
-    "scheduledOrders": "Encomendas"
+    "scheduledOrders": "Encomendas",
+    "publicLink": "Link público"
   },
   "admin": "Administração",
   "operationTabs": {

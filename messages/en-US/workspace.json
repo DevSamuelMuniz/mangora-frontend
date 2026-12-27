@@ -20,7 +20,8 @@
       "CUSTOMERS": "Customers",
       "SUPPLIERS": "Suppliers",
       "PRODUCTS": "Products",
-      "SECURITY": "Security"
+      "SECURITY": "Security",
+      "ORDERS": "Pre-orders"
     },
     "relative": {
       "now": "now",

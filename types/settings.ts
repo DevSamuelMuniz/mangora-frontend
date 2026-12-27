@@ -1,4 +1,4 @@
-export type SettingsTab = "company" | "preferences" | "sales" | "notifications" | "security";
+export type SettingsTab = "company" | "preferences" | "sales" | "notifications" | "security" | "publicLink";
 
 /** Formato do papel da comanda de cozinha. */
 export type KitchenPrintFormat = "THERMAL_80" | "A4";
@@ -27,4 +27,9 @@ export type CompanySettings = {
       sinal %, capacidade, adicionais, opções/sabores, desvio personalizado e
       WhatsApp da loja. O `slug` acima é o endereço editável do link. */
   publicOrderConfig?: import("@/types/public-order").PublicOrderConfig | null;
+  /** Entitlement por plano (link público/WhatsApp só Business+). Opcionais:
+      payload antigo sem os campos = interface não trava, backend manda. */
+  features?: import("@/lib/plan-features").PlanFeatures | null;
+  subscriptionPlan?: string | null;
+  subscriptionStatus?: string | null;
 };

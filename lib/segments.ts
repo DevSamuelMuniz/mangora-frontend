@@ -120,9 +120,14 @@ export type SegmentPreset = {
   previewMenu: string[];
 };
 
-// Base de mercado: tudo que já existia, sem montador/cozinha/mesas/encomendas
-// (encomendas ligam no preset restaurante e são ligáveis nos demais).
-const ALL_MODULES: ModuleKey[] = MODULE_KEYS.filter((key) => key !== "pizzaBuilder" && key !== "kitchen" && key !== "tables" && key !== "scheduledOrders");
+// Matriz de defaults alinhada front/back (decisão 27/12/2026): funcionalidades
+// uniformes nos 5 segmentos. Base genérica ligada em todos: pos, orders,
+// services, inventory, purchases, labels, employees, reports e
+// scheduledOrders (encomendas/pedidos programados em todo segmento).
+// Específicos: montador/cozinha (KDS)/mesas só restaurante por padrão;
+// transfers/lots ficam onde já eram padrão (mercado; transfers também moda).
+// Base de mercado: tudo menos montador/cozinha/mesas.
+const ALL_MODULES: ModuleKey[] = MODULE_KEYS.filter((key) => key !== "pizzaBuilder" && key !== "kitchen" && key !== "tables");
 
 export const SEGMENT_PRESETS: Record<SegmentKey, SegmentPreset> = {
   RESTAURANT: {
@@ -134,9 +139,9 @@ export const SEGMENT_PRESETS: Record<SegmentKey, SegmentPreset> = {
     primaryAction: { label: "Novo pedido", href: "/pdv" },
     homeTitle: "Sua operação de pedidos",
     homeSubtitle: "Pedidos, cardápio e caixa no mesmo lugar, na língua do seu restaurante.",
-    modules: ["pos", "orders", "inventory", "purchases", "employees", "reports", "pizzaBuilder", "kitchen", "tables", "scheduledOrders"],
+    modules: ["pos", "orders", "services", "inventory", "purchases", "labels", "employees", "reports", "pizzaBuilder", "kitchen", "tables", "scheduledOrders"],
     groupOrder: ["operation", "catalog", "supplies", "management"],
-    itemOrder: ["orders", "kitchen", "tables", "scheduledOrders", "pos", "sales", "cash", "products", "categories", "stock", "purchases", "suppliers", "customers", "finance", "reports"],
+    itemOrder: ["orders", "kitchen", "tables", "scheduledOrders", "pos", "sales", "cash", "products", "services", "categories", "stock", "labels", "purchases", "suppliers", "customers", "finance", "reports"],
     labels: {
       pos: "PDV / Novo pedido",
       orders: "Pedidos",
@@ -159,9 +164,9 @@ export const SEGMENT_PRESETS: Record<SegmentKey, SegmentPreset> = {
     primaryAction: { label: "Ver serviços", href: "/servicos" },
     homeTitle: "Seu salão organizado",
     homeSubtitle: "Serviços, clientes e caixa do dia, sem ferramentas que você não usa.",
-    modules: ["pos", "services", "inventory", "employees", "reports"],
+    modules: ["pos", "orders", "services", "inventory", "purchases", "labels", "employees", "reports", "scheduledOrders"],
     groupOrder: ["catalog", "operation", "management", "supplies"],
-    itemOrder: ["services", "scheduledOrders", "products", "categories", "pos", "sales", "cash", "customers", "finance", "reports", "stock"],
+    itemOrder: ["services", "scheduledOrders", "orders", "products", "categories", "pos", "sales", "cash", "customers", "finance", "reports", "stock", "labels", "purchases", "suppliers"],
     labels: {
       pos: "Fechar atendimento",
       services: "Serviços",
@@ -182,9 +187,9 @@ export const SEGMENT_PRESETS: Record<SegmentKey, SegmentPreset> = {
     primaryAction: { label: "Peças e acessórios", href: "/produtos" },
     homeTitle: "Sua bancada sob controle",
     homeSubtitle: "Peças, acessórios, serviços de reparo e clientes no mesmo caixa.",
-    modules: ["pos", "services", "inventory", "purchases", "labels", "employees", "reports"],
+    modules: ["pos", "orders", "services", "inventory", "purchases", "labels", "employees", "reports", "scheduledOrders"],
     groupOrder: ["catalog", "operation", "supplies", "management"],
-    itemOrder: ["products", "services", "scheduledOrders", "categories", "pos", "sales", "cash", "stock", "purchases", "suppliers", "labels", "customers", "finance", "reports"],
+    itemOrder: ["products", "services", "scheduledOrders", "orders", "categories", "pos", "sales", "cash", "stock", "purchases", "suppliers", "labels", "customers", "finance", "reports"],
     labels: {
       pos: "Venda rápida",
       products: "Peças e acessórios",
@@ -205,9 +210,9 @@ export const SEGMENT_PRESETS: Record<SegmentKey, SegmentPreset> = {
     primaryAction: { label: "Ver peças", href: "/produtos" },
     homeTitle: "Sua loja sob controle",
     homeSubtitle: "Peças, estoque por loja e venda rápida, na língua da sua loja.",
-    modules: ["pos", "inventory", "purchases", "transfers", "labels", "employees", "reports"],
+    modules: ["pos", "orders", "services", "inventory", "purchases", "transfers", "labels", "employees", "reports", "scheduledOrders"],
     groupOrder: ["catalog", "operation", "supplies", "management"],
-    itemOrder: ["products", "scheduledOrders", "categories", "pos", "sales", "cash", "labels", "stock", "transfers", "purchases", "suppliers", "customers", "finance", "reports"],
+    itemOrder: ["products", "services", "scheduledOrders", "orders", "categories", "pos", "sales", "cash", "labels", "stock", "transfers", "purchases", "suppliers", "customers", "finance", "reports"],
     labels: {
       pos: "Venda rápida",
       products: "Peças",
