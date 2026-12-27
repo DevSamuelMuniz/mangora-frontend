@@ -100,7 +100,7 @@
     "availablePlans": "Available plans · {market}",
     "choosePlan": "Choose the ideal plan",
     "couponAppliedLong": "Coupon applied: first monthly payment of {first}. The following ones will be {recurring}.",
-    "plansIntro": "Every plan includes the complete system for your type of business. What changes is how many people and stores fit. Start, Business and Premium begin with 7 days free, no card, with the chosen plan's limits; billing only starts afterwards, with your confirmation."
+    "plansIntro": "Start covers one store and a small team, with POS, stock, finances and pre-orders. From Business up you get the public order/quote link and WhatsApp, plus more people and stores. Start, Business and Premium begin with 7 days free, no card, with the chosen plan's limits; billing only starts afterwards, with your confirmation."
   },
   "pendingPayment": {
     "eyebrow": "PAYMENT OVERDUE",

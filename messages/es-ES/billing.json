@@ -100,7 +100,7 @@
     "availablePlans": "Planes disponibles · {market}",
     "choosePlan": "Elige el plan ideal",
     "couponAppliedLong": "Cupón aplicado: primera mensualidad por {first}. Las siguientes serán de {recurring}.",
-    "plansIntro": "Todos los planes incluyen el sistema completo para tu tipo de negocio. Lo que cambia es cuántas personas y tiendas caben. Start, Business y Premium empiezan con 7 días gratis sin tarjeta, con los límites del plan elegido; el cobro solo empieza después, con tu confirmación."
+    "plansIntro": "Start cubre una tienda y un equipo pequeño, con punto de venta, inventario, finanzas y encargos. Desde Business entran el enlace público de pedidos/presupuestos y WhatsApp, además de más personas y tiendas. Start, Business y Premium empiezan con 7 días gratis sin tarjeta, con los límites del plan elegido; el cobro solo empieza después, con tu confirmación."
   },
   "pendingPayment": {
     "eyebrow": "PAGO VENCIDO",
