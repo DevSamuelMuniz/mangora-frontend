@@ -12,6 +12,8 @@ import {
   uploadProductImage,
   validateProductImageFile,
 } from "@/features/products/product-image";
+import RegistrationAssistant from "@/components/registration-assistant/RegistrationAssistant";
+import { fillUncontrolledForm } from "@/lib/registration-assistant";
 
 /**
  * Código interno gerado quando o dono deixa vazio: o backend exige um
@@ -47,6 +49,7 @@ export default function ServiceForm({ serviceId }: { serviceId?: string }) {
   const [imageError, setImageError] = useState("");
   const [uploadingImage, setUploadingImage] = useState(false);
   const imageInputRef = useRef<HTMLInputElement>(null);
+  const formRef = useRef<HTMLFormElement>(null);
   const [syncedServiceId, setSyncedServiceId] = useState<string | null>(null);
   if (service && syncedServiceId !== service.id) {
     setSyncedServiceId(service.id);
@@ -132,7 +135,21 @@ export default function ServiceForm({ serviceId }: { serviceId?: string }) {
           <p className="mt-1 text-xs text-slate-500">{t("services.form.subtitle")}</p>
         </div>
       </div>
-      <form key={service?.id ?? "new"} onSubmit={submit} className="mt-5 space-y-4">
+      <div className="mt-5">
+        <RegistrationAssistant
+          kind="service"
+          categories={categories.map((category) => category.name)}
+          onApply={(fields) =>
+            formRef.current
+              ? fillUncontrolledForm(formRef.current, fields, {
+                  name: "name", price: "price", category: "categoryId",
+                  durationMinutes: "durationMinutes", description: "description",
+                })
+              : Object.keys(fields)
+          }
+        />
+      </div>
+      <form ref={formRef} key={service?.id ?? "new"} onSubmit={submit} className="mt-5 space-y-4">
         {/* Essencial do serviço (coração do salão/assistência): nome,
             categoria, preço, duração e foto sempre à vista. */}
         <Card title={t("services.form.mainSection")} icon={Wrench}>

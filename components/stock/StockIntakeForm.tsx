@@ -8,6 +8,12 @@ import { useT } from "@/i18n/provider";
 import { useProductForm } from "@/features/products/hooks/useProducts";
 import { useReceiveStock, useStockOverview } from "@/features/stock/hooks/useStockOverview";
 import type { Product } from "@/types/product";
+import RegistrationAssistant from "@/components/registration-assistant/RegistrationAssistant";
+
+function generateInternalCode(name: string) {
+  const base = name.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase().replace(/[^A-Z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 12) || "INSUMO";
+  return `${base}-${Math.random().toString(36).slice(2, 6).toUpperCase()}`;
+}
 
 const inputClass = "h-11 w-full rounded-xl border border-slate-200 bg-white px-3.5 text-sm text-slate-950 outline-none transition placeholder:text-slate-400 focus:border-orange-400 focus:ring-4 focus:ring-orange-100";
 const noProducts: Product[] = [];
@@ -69,6 +75,46 @@ export default function StockIntakeForm() {
     <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
       <div className="flex items-start gap-3"><Link href="/estoque" aria-label={t("stock.intake.back")} className="flex size-10 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-500 hover:text-orange-600"><ArrowLeft className="size-4" /></Link><div><p className="text-[11px] font-bold uppercase tracking-[0.14em] text-orange-600">{t("stock.intake.eyebrow")}</p><h1 className="mt-1 text-2xl font-black tracking-tight text-slate-950 sm:text-3xl">{t("stock.intake.title")}</h1><p className="mt-1 text-xs text-slate-500">{t("stock.intake.subtitle")}</p></div></div>
       <Link href="/dados" className="inline-flex h-10 items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-3 text-xs font-bold text-slate-700 hover:bg-slate-50"><Upload className="size-4" />{t("stock.intake.importCsv")}</Link>
+    </div>
+
+    <div className="mt-5">
+      <RegistrationAssistant
+        kind="supply"
+        categories={categories.map((category) => category.name)}
+        onApply={(fields) => {
+          const notApplied: string[] = [];
+          const name = typeof fields.name === "string" ? fields.name : "";
+          const existing = name
+            ? products.find((product) => product.name.toLocaleLowerCase("pt-BR") === name.toLocaleLowerCase("pt-BR"))
+            : undefined;
+          if (existing) {
+            setMode("existing");
+            setSelected(existing);
+            setQuery("");
+          } else if (name) {
+            setMode("new");
+            setSelected(null);
+            setNewProduct((current) => ({
+              name,
+              sku: current.sku || generateInternalCode(name),
+              barcode: typeof fields.barcode === "string" ? fields.barcode : current.barcode,
+              category: typeof fields.category === "string" ? fields.category : current.category,
+              price: fields.price !== undefined ? String(fields.price) : current.price,
+              minimumStock: fields.minimumStock !== undefined ? String(fields.minimumStock) : current.minimumStock,
+            }));
+          }
+          if (fields.quantity !== undefined) setQuantity(String(fields.quantity));
+          if (fields.unitCost !== undefined) setUnitCost(String(fields.unitCost));
+          if (typeof fields.supplier === "string") setSupplier(fields.supplier);
+          const notesParts = [
+            typeof fields.description === "string" ? fields.description : "",
+            typeof fields.unit === "string" && fields.unit !== "un" ? `Unidade: ${fields.unit}` : "",
+          ].filter(Boolean);
+          if (notesParts.length) setNotes(notesParts.join(" · "));
+          if (!name && fields.quantity === undefined) notApplied.push("name");
+          return notApplied;
+        }}
+      />
     </div>
 
     <form onSubmit={submit} className="mt-5 grid items-start gap-4 lg:grid-cols-[1fr_300px]">
