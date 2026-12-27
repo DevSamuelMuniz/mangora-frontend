@@ -48,6 +48,8 @@
       "segmentDescription": "Segmento e telas do menu",
       "whatsapp": "WhatsApp",
       "whatsappDescription": "Número da loja e envio automático",
+      "stores": "Minhas lojas",
+      "storesDescription": "Unidades e consolidado",
       "orders": "Pedidos e encomendas",
       "ordersDescription": "Capacidade e impressão"
     },

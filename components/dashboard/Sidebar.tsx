@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useState, useSyncExternalStore } from "react";
+import { useState } from "react";
 import {
   ArrowRightLeft,
   BarChart3,
@@ -26,7 +26,6 @@ import {
   ScrollText,
   Settings,
   ShoppingBag,
-  Store,
   Truck,
   Wrench,
   Users,
@@ -35,7 +34,6 @@ import {
   ChefHat,
   UtensilsCrossed,
   CalendarClock,
-  Link2, MessageCircle,
   type LucideIcon,
 } from "lucide-react";
 import { roleLabels, type AuthSession, type MembershipRole } from "@/lib/auth/types";
@@ -102,14 +100,10 @@ const navigationGroups: NavigationGroup[] = [
   ] },
 ];
 
+// Administração enxuta: Lojas, Link público e WhatsApp moram dentro de
+// Configurações, na sidebar de lá — aqui só o caminho até elas.
 const secondaryNavigation: NavigationItem[] = [
   { key: "systemAdmin", href: "/adm/adm/sys", icon: ShieldCheck },
-  {
-    key: "stores",
-    href: "/unidades",
-    icon: Store,
-    roles: ["OWNER", "ADMIN", "MANAGER"],
-  },
   {
     key: "employees",
     href: "/funcionarios",
@@ -121,18 +115,6 @@ const secondaryNavigation: NavigationItem[] = [
     href: "/assinatura",
     icon: CreditCard,
     roles: ["OWNER"],
-  },
-  {
-    key: "publicLink",
-    href: "/configuracoes?secao=publicLink",
-    icon: Link2,
-    roles: ["OWNER", "ADMIN"],
-  },
-  {
-    key: "whatsapp",
-    href: "/configuracoes?secao=whatsapp",
-    icon: MessageCircle,
-    roles: ["OWNER", "ADMIN"],
   },
   {
     key: "settings",
@@ -215,16 +197,7 @@ export default function Sidebar({
     return pathname === href || pathname.startsWith(href + "/");
   }
 
-  // Link público e Configurações dividem a rota; a seção distingue o ativo.
-  const search = useSyncExternalStore(
-    (onChange) => { window.addEventListener("popstate", onChange); return () => window.removeEventListener("popstate", onChange); },
-    () => window.location.search,
-    () => "",
-  );
   function itemIsActive(item: NavigationItem) {
-    if (item.key === "publicLink") return pathname === "/configuracoes" && search.includes("secao=publicLink");
-    if (item.key === "whatsapp") return pathname === "/configuracoes" && search.includes("secao=whatsapp");
-    if (item.key === "settings") return isActive(item.href) && !search.includes("secao=publicLink") && !search.includes("secao=whatsapp");
     return item.area ? restaurantOperationArea(pathname) === item.area : isActive(item.href.split("?")[0]);
   }
 
@@ -304,7 +277,7 @@ export default function Sidebar({
               </div>
               {units.map((unit) => <button key={unit.membershipId} type="button" role="menuitem" disabled={Boolean(switching)} onClick={() => void switchUnit(unit.membershipId, unit.company.tradeName)} className={`flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-[11px] font-semibold transition ${unit.current ? "bg-orange-50 text-orange-700" : "text-slate-600 hover:bg-slate-50"}`}><span className={`size-2 rounded-full ${unit.current ? "bg-orange-500" : "bg-slate-300"}`} /><span className="min-w-0 flex-1 truncate">{unit.company.unitCode ? `${unit.company.unitCode} · ` : ""}{unit.company.tradeName}</span>{switching === unit.membershipId && <span className="text-[9px]">Trocando...</span>}</button>)}
               <div className="my-1 h-px bg-slate-100" />
-              <Link href="/unidades" role="menuitem" onClick={() => { setCompanyOpen(false); onClose(); }} className="flex rounded-lg px-3 py-2 text-[11px] font-bold text-orange-700 hover:bg-orange-50">Gerenciar lojas e consolidado</Link>
+              <Link href="/configuracoes" role="menuitem" onClick={() => { setCompanyOpen(false); onClose(); }} className="flex rounded-lg px-3 py-2 text-[11px] font-bold text-orange-700 hover:bg-orange-50">Gerenciar lojas em Configurações</Link>
               {can(session.membership.role, "company:configure") && <Link
                 href="/configuracoes"
                 role="menuitem"
