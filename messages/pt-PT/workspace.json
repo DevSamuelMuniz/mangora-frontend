@@ -20,7 +20,8 @@
       "CUSTOMERS": "Clientes",
       "SUPPLIERS": "Fornecedores",
       "PRODUCTS": "Produtos",
-      "SECURITY": "Segurança"
+      "SECURITY": "Segurança",
+      "ORDERS": "Encomendas"
     },
     "relative": {
       "now": "agora",

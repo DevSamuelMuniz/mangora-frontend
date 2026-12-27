@@ -5,7 +5,8 @@ import { useFormatters } from "@/i18n/provider";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useT } from "@/i18n/provider";
 import { useRouter } from "next/navigation";
-import { Bell, Boxes, CheckCheck, ChevronRight, CircleDollarSign, Inbox, LoaderCircle, ShieldAlert, Sparkles, X, type LucideIcon } from "lucide-react";
+import { Bell, Boxes, CalendarClock, CheckCheck, ChevronRight, CircleDollarSign, Inbox, LoaderCircle, ShieldAlert, Sparkles, X, type LucideIcon } from "lucide-react";
+import { isPublicOrderNotification, notificationHref } from "@/lib/notification-route";
 import { useMarkAllNotificationsRead, useMarkNotificationRead, useNotifications, type NotificationItem } from "@/features/notifications/hooks/useNotifications";
 
 
@@ -16,7 +17,14 @@ const styles: Record<string, NotificationStyle> = {
   SECURITY: { icon: ShieldAlert, iconClass: "bg-red-50 text-red-600", href: "/configuracao", labelKey: "SECURITY" },
   SUMMARY: { icon: Sparkles, iconClass: "bg-green-50 text-green-700", href: "/relatorios", labelKey: "SUMMARY" },
   INFO: { icon: Bell, iconClass: "bg-orange-50 text-orange-700", href: "/dashboard", labelKey: "INFO" },
+  PUBLIC_ORDER: { icon: CalendarClock, iconClass: "bg-emerald-50 text-emerald-700", href: "/encomendas", labelKey: "ORDERS" },
+  SCHEDULED_ORDER: { icon: CalendarClock, iconClass: "bg-emerald-50 text-emerald-700", href: "/encomendas", labelKey: "ORDERS" },
 };
+
+function styleFor(notification: NotificationItem): NotificationStyle {
+  if (isPublicOrderNotification(notification)) return styles.PUBLIC_ORDER;
+  return styles[notification.type] ?? styles.INFO;
+}
 
 export default function NotificationCenter({ onOpen }: { onOpen?: () => void }) {
   const t = useT();
@@ -51,7 +59,7 @@ export default function NotificationCenter({ onOpen }: { onOpen?: () => void }) 
       try { await markOne.mutateAsync(notification.id); } catch { /* A navegação continua; a leitura poderá ser tentada novamente. */ }
     }
     setOpen(false);
-    router.push((styles[notification.type] ?? styles.INFO).href);
+    router.push(notificationHref(notification));
   }
 
   return <div ref={rootRef} className="relative">
@@ -77,7 +85,7 @@ export default function NotificationCenter({ onOpen }: { onOpen?: () => void }) 
 function NotificationRow({ notification, busy, onOpen }: { notification: NotificationItem; busy: boolean; onOpen: () => void }) {
   const { formatDateTime } = useFormatters();
   const t = useT();
-  const style = styles[notification.type] ?? styles.INFO;
+  const style = styleFor(notification);
   const Icon = style.icon;
   return <button type="button" disabled={busy} onClick={onOpen} className={`group flex w-full gap-3 px-4 py-4 text-left transition hover:bg-orange-50/50 disabled:cursor-wait ${notification.readAt ? "bg-white" : "bg-orange-50/25"}`}><span className={`flex size-10 shrink-0 items-center justify-center rounded-2xl ${style.iconClass}`}><Icon className="size-4" /></span><span className="min-w-0 flex-1"><span className="flex items-center gap-2"><strong className="min-w-0 flex-1 truncate text-xs text-slate-900">{notification.title}</strong>{!notification.readAt && <span className="size-2 shrink-0 rounded-full bg-orange-500" />}</span><span className="mt-1.5 line-clamp-2 block text-[11px] leading-[1.55] text-slate-500">{notification.description}</span><span className="mt-2 flex items-center gap-2 text-[9px] font-semibold text-slate-400"><span className="rounded-full bg-slate-100 px-2 py-0.5 text-slate-500">{t(`workspace.notifications.kinds.${style.labelKey}`)}</span><time suppressHydrationWarning dateTime={notification.createdAt}>{relativeTime(notification.createdAt, t)}</time><span className="hidden sm:inline">· {formatDateTime(notification.createdAt)}</span></span></span><ChevronRight className="mt-3 size-4 shrink-0 text-slate-300 transition group-hover:translate-x-0.5 group-hover:text-orange-500" /></button>;
 }
