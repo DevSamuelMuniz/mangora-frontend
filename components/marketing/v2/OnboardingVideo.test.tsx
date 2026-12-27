@@ -3,6 +3,7 @@ import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 
 import OnboardingVideo from "./OnboardingVideo";
+import { anoNovoPreset } from "@/lib/marketing";
 
 afterEach(cleanup);
 
@@ -25,5 +26,16 @@ describe("OnboardingVideo na landing", () => {
     expect(screen.getByText(/Business R\$ 129\/mês por loja/)).toBeTruthy();
     expect(screen.getByText(/Premium R\$ 249\/mês por loja/)).toBeTruthy();
     expect(screen.queryByText(/integração com WhatsApp/i)).toBeNull();
+  });
+});
+
+describe("OnboardingVideo com campanha ativa", () => {
+  it("linha de preços mostra o desconto real, não o preço cheio", () => {
+    render(<OnboardingVideo locale="pt-BR" campaign={{ ...anoNovoPreset, promotionActive: true }} />);
+    expect(screen.getByText(/campanha de 20% por 3 meses/)).toBeTruthy();
+    expect(screen.getByText(/Start R\$\s?48,00\/mês/)).toBeTruthy();
+    expect(screen.getByText(/Business R\$\s?103,20\/mês por loja/)).toBeTruthy();
+    expect(screen.getByText(/Premium R\$\s?199,20\/mês por loja/)).toBeTruthy();
+    expect(screen.queryByText(/Start R\$ 60/)).toBeNull();
   });
 });

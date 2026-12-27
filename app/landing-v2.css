@@ -496,3 +496,15 @@
   .lp2-video__caption { flex-direction: column; align-items: flex-start; gap: 8px; margin-top: 18px; font-size: .8rem; }
   .lp2-christmas .lp2-video { margin-top: -40px; }
 }
+
+/* Cabeçalho: um seletor só (país · moeda), sem truncar */
+.lp2-region { display:inline-flex; align-items:center; gap:6px; height:36px; padding:0 10px; border:1px solid #123d2b26; border-radius:8px; background:#fff; color:#315847; }
+.lp2-region select { appearance:none; background:transparent; border:0; outline:none; font-size:.75rem; font-weight:800; color:inherit; cursor:pointer; min-height:36px; }
+.lp2-mobile-region .lp2-region { height:44px; }
+.lp2-mobile-region .lp2-region select { min-height:44px; font-size:.85rem; }
+/* Planos: cartões com a mesma altura e bases alinhadas */
+.lp2-plans { align-items:stretch; }
+.lp2-plan { height:100%; }
+.lp2-plan--featured { transform:none; }
+.lp2-plan--featured:hover { transform:translateY(-6px); }
+.lp2-plan ul { flex:1; }

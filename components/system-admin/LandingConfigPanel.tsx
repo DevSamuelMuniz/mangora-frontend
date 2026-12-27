@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { ArrowUpRight, LoaderCircle, Save, Sparkles } from "lucide-react";
 import { apiRequest } from "@/lib/api/client";
-import { anoNovoPreset, blackFridayPreset, christmasPreset, landingLayouts, layoutDraft, switchLandingLayout, type LandingConfig, type LandingLayout, type LandingLayoutDraft } from "@/lib/marketing";
+import { anoNovoPreset, applyCampaignPreset, blackFridayPreset, christmasPreset, landingLayouts, layoutDraft, switchLandingLayout, type LandingConfig, type LandingLayout, type LandingLayoutDraft } from "@/lib/marketing";
 import LayoutThumbnail from "@/components/marketing/LayoutThumbnail";
 import { useT } from "@/i18n/provider";
 
@@ -56,13 +56,18 @@ export default function LandingConfigPanel({ onDirtyChange }: { onDirtyChange?: 
     }
     setConfig(current => {
       if (!current) return current;
+      if (applyOffer && (theme === "christmas" || theme === "new-year")) {
+        // Preset inteiro: tema, textos, nome, banner, regras e oferta trocam
+        // juntos, mesmo se a config salva estiver mista ou já neste tema.
+        return applyCampaignPreset(current, theme === "christmas" ? christmasPreset : anoNovoPreset, {
+          ...preset(theme),
+          campaignName: t(`systemAdmin.landing.layouts.${theme}.campaignName`),
+          bannerText: t(`systemAdmin.landing.layouts.${theme}.bannerText`),
+          commercialRules: t(`systemAdmin.landing.layouts.${theme}.commercialRules`),
+        });
+      }
       const next = switchLandingLayout(current, theme, preset(theme));
       if (!applyOffer) return next;
-      if (theme === "christmas" || theme === "new-year") return { ...next, ...(theme === "christmas" ? christmasPreset : anoNovoPreset), ...preset(theme), layoutDrafts: next.layoutDrafts,
-        campaignName: t(`systemAdmin.landing.layouts.${theme}.campaignName`),
-        bannerText: t(`systemAdmin.landing.layouts.${theme}.bannerText`),
-        commercialRules: t(`systemAdmin.landing.layouts.${theme}.commercialRules`),
-      };
       return { ...next, promotionEnabled: true, discountPercent: blackFridayPreset.discountPercent, discountMonths: blackFridayPreset.discountMonths, startsAt: null, endsAt: null };
     });
     setMessage(""); setError(""); setInvalidField("");

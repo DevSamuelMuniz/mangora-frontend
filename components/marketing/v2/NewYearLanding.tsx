@@ -52,7 +52,7 @@ export default function NewYearLanding({ copy, campaign, locale }: { copy: Landi
         </div>
       </div>
     </section>
-    <OnboardingVideo locale={locale} />
+    <OnboardingVideo locale={locale} campaign={campaign} />
     <div className="ny-ribbon"><div className="lp2-container">{ny.ribbon.map(item => <span key={item}><Sparkles size={16} aria-hidden="true" />{item}</span>)}</div></div>
     <ProductDemo copy={{ ...copy.demo, title: ny.demoTitle }} />
     <FeatureSections copy={{ ...copy.features, title: ny.features }} caption={copy.hero.caption} labels={copy.demo.modules} />

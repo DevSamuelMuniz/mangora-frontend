@@ -55,7 +55,7 @@ export default function ChristmasLanding({ copy, campaign, locale }: { copy: Lan
         </div>
       </div>
     </section>
-    <OnboardingVideo locale={locale} />
+    <OnboardingVideo locale={locale} campaign={campaign} />
     <div className="xmas-ribbon"><div className="lp2-container">{christmas.ribbon.map(item => <span key={item}><Star size={16} aria-hidden="true" />{item}</span>)}</div></div>
     <ProductDemo copy={{ ...copy.demo, title: christmas.demoTitle }} />
     <FeatureSections copy={{ ...copy.features, title: christmas.features }} caption={copy.hero.caption} labels={copy.demo.modules} />

@@ -375,3 +375,12 @@
   .ny-seal, .ny-closing__seal { border: 2px solid CanvasText; background: Canvas; color: CanvasText; }
   .ny-seal em { background: Canvas; color: CanvasText; border: 1px solid CanvasText; }
 }
+
+/* QA 27/12: recomendado marrom-dourado (nunca verde), bases alinhadas */
+.lp2-new-year .lp2-plans { align-items:stretch; }
+.lp2-new-year .lp2-plan { height:100%; }
+.lp2-new-year .lp2-plan--featured { transform:none; }
+.lp2-new-year .lp2-plan--featured:hover { transform:translateY(-6px); }
+.lp2-new-year .lp2-plan--featured .campaign-price small { color:var(--ny-cream-muted); }
+.lp2-new-year .lp2-plan--featured .campaign-price small:first-of-type { color:var(--ny-champagne); font-weight:800; }
+.lp2-new-year .lp2-region { background:var(--ny-card); border-color:#d8c48f; color:#4a3f24; }
