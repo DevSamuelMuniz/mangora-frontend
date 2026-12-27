@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Plus, Trash2, X } from "lucide-react";
+import { ChevronDown, Plus, Trash2, X } from "lucide-react";
 
 import { useFormatters, useT } from "@/i18n/provider";
 import { useCustomers } from "@/features/customers/hooks/useCustomers";
@@ -297,42 +297,6 @@ export default function ScheduledOrderForm({
             />
           </div>
         )}
-        <div>
-          <label className={labelClass} htmlFor="scheduled-assignee">
-            {t("scheduledOrders.assignee")}
-          </label>
-          <select
-            id="scheduled-assignee"
-            className={inputClass}
-            value={assigneeId}
-            onChange={(event) => setAssigneeId(event.target.value)}
-          >
-            <option value="">{t("scheduledOrders.noAssignee")}</option>
-            {(employees ?? [])
-              .filter((employee) => employee.active)
-              .map((employee) => (
-                <option key={employee.id} value={employee.id}>
-                  {employee.name}
-                </option>
-              ))}
-          </select>
-        </div>
-        {!initial && (
-          <div>
-            <label className={labelClass} htmlFor="scheduled-status">
-              {t("scheduledOrders.initialStatus")}
-            </label>
-            <select
-              id="scheduled-status"
-              className={inputClass}
-              value={status}
-              onChange={(event) => setStatus(event.target.value as ScheduledOrderStatus)}
-            >
-              <option value="QUOTE">{t("scheduledOrders.status.QUOTE")}</option>
-              <option value="CONFIRMED">{t("scheduledOrders.status.CONFIRMED")}</option>
-            </select>
-          </div>
-        )}
       </div>
 
       <div className="mt-5">
@@ -469,6 +433,54 @@ export default function ScheduledOrderForm({
           <span className={labelClass}>{t("scheduledOrders.balance")}</span>
           <p className="text-xl font-black text-emerald-800">{formatCurrency(balance)}</p>
         </div>
+      </div>
+
+
+      <details
+        open={Boolean(initial && (initial.notes || initial.checklist?.length || initial.assigneeId))}
+        className="group mt-4 rounded-xl border border-slate-200 bg-white"
+      >
+        <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 rounded-xl px-3 py-2 text-sm font-bold text-slate-700 focus-visible:outline-2 focus-visible:outline-orange-600">
+          <span>{t("scheduledOrders.moreDetails")}</span>
+          <ChevronDown className="size-4 transition-transform group-open:rotate-180" aria-hidden />
+        </summary>
+        <div className="grid gap-3 border-t border-slate-200 p-3 sm:grid-cols-2 lg:grid-cols-3">
+        <div>
+          <label className={labelClass} htmlFor="scheduled-assignee">
+            {t("scheduledOrders.assignee")}
+          </label>
+          <select
+            id="scheduled-assignee"
+            className={inputClass}
+            value={assigneeId}
+            onChange={(event) => setAssigneeId(event.target.value)}
+          >
+            <option value="">{t("scheduledOrders.noAssignee")}</option>
+            {(employees ?? [])
+              .filter((employee) => employee.active)
+              .map((employee) => (
+                <option key={employee.id} value={employee.id}>
+                  {employee.name}
+                </option>
+              ))}
+          </select>
+        </div>
+        {!initial && (
+          <div>
+            <label className={labelClass} htmlFor="scheduled-status">
+              {t("scheduledOrders.initialStatus")}
+            </label>
+            <select
+              id="scheduled-status"
+              className={inputClass}
+              value={status}
+              onChange={(event) => setStatus(event.target.value as ScheduledOrderStatus)}
+            >
+              <option value="QUOTE">{t("scheduledOrders.status.QUOTE")}</option>
+              <option value="CONFIRMED">{t("scheduledOrders.status.CONFIRMED")}</option>
+            </select>
+          </div>
+        )}
         <div className="sm:col-span-2">
           <label className={labelClass} htmlFor="scheduled-notes">
             {t("scheduledOrders.notes")}
@@ -492,7 +504,8 @@ export default function ScheduledOrderForm({
             onChange={(event) => setChecklistText(event.target.value)}
           />
         </div>
-      </div>
+        </div>
+      </details>
 
       {error && (
         <p role="alert" className="mt-3 rounded-xl bg-red-50 px-4 py-3 text-sm font-semibold text-red-700">

@@ -7,6 +7,7 @@ import {
   Check,
   Lock,
   MessageCircle,
+  MoreHorizontal,
   Pencil,
   Plus,
   Printer,
@@ -462,15 +463,12 @@ export default function ScheduledOrdersBoard() {
                         className={`min-w-0 rounded-2xl border bg-white p-4 sm:p-5 ${publicPending ? "border-amber-300" : "border-slate-200"}`}
                       >
                         <div className="flex flex-wrap items-start justify-between gap-3">
-                          <div>
+                          <div className="min-w-0">
                             <p className="text-2xl font-black leading-none tabular-nums text-slate-950 sm:text-3xl">
                               {formatTime(order.scheduledFor)}
                             </p>
                             <p className="mt-2 break-words text-base font-extrabold text-slate-950">
                               {order.customerName}
-                              {order.customerPhone ? (
-                                <span className="font-semibold text-slate-400"> · {order.customerPhone}</span>
-                              ) : null}
                             </p>
                             <p className="text-xs font-semibold text-slate-500">
                               #{order.code} ·{" "}
@@ -479,20 +477,9 @@ export default function ScheduledOrdersBoard() {
                                   ? "scheduledOrders.delivery"
                                   : order.fulfillment === "ON_SITE" ? "publicOrder.details.onSite" : "scheduledOrders.pickup",
                               )}
-                              {employeeName(order.assigneeId)
-                                ? ` · ${employeeName(order.assigneeId)}`
-                                : ""}
                             </p>
-                            {order.fulfillment === "DELIVERY" && order.deliveryAddress && (
-                              <p className="text-xs font-semibold text-slate-500">{order.deliveryAddress}</p>
-                            )}
                           </div>
                           <span className="flex flex-wrap justify-end gap-1.5">
-                            {isPublicOrderSource(order) && (
-                              <span className="rounded-full border border-slate-200 bg-slate-50 px-3 py-1 text-xs font-bold text-slate-700">
-                                {t("scheduledOrders.publicOrigin")}
-                              </span>
-                            )}
                             {order.needsHumanConversation && (
                               <span className="rounded-full bg-purple-100 px-3 py-1 text-xs font-black text-purple-800">
                                 {t("scheduledOrders.needsHuman")}
@@ -504,36 +491,35 @@ export default function ScheduledOrdersBoard() {
                           </span>
                         </div>
 
-                        <ScheduledOrderItemsSummary items={order.items} />
-                        <PublicQuoteAnswers order={order} questions={company?.publicOrderConfig?.questions}/>
-                        {order.notes && (
-                          <div className="mt-3 rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm leading-5 text-amber-900">
-                            <p className="mb-1 font-extrabold">{t("scheduledOrders.notes")}</p>
-                            <p className="whitespace-pre-wrap break-words">{order.notes}</p>
-                          </div>
+                        <p className="mt-3 line-clamp-2 break-words text-sm font-semibold leading-5 text-slate-700">
+                          {scheduledItemsLabel(order.items) || t("scheduledOrders.noItemsProvided")}
+                        </p>
+                        {publicPending && (
+                          <PublicQuoteAnswers order={order} questions={company?.publicOrderConfig?.questions}/>
                         )}
 
-                        <dl className="mt-3 grid grid-cols-1 gap-2 min-[420px]:grid-cols-3">
-                          {[
-                            [t("scheduledOrders.total"), formatCurrency(order.total), "text-slate-950"],
-                            [t("scheduledOrders.deposit"), formatCurrency(order.depositPaid), "text-sky-800"],
-                            [t("scheduledOrders.balance"), formatCurrency(balance), "text-emerald-800"],
-                          ].map(([label, value, tone]) => (
-                            <div key={label} className="min-w-0 rounded-xl border border-slate-200 bg-white p-3">
-                              <dt className="text-xs font-bold text-slate-600">{label}</dt>
-                              <dd className={`mt-1 break-words text-base font-black tabular-nums ${tone}`}>{value}</dd>
-                            </div>
-                          ))}
-                        </dl>
+                        <div className={`mt-3 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 rounded-xl px-3 py-2.5 ${balance > 0 || order.total <= 0 ? "bg-amber-50" : "bg-emerald-50"}`}>
+                          <span className={`text-xs font-black uppercase tracking-wide ${balance > 0 || order.total <= 0 ? "text-amber-800" : "text-emerald-800"}`}>
+                            {balance > 0 || order.total <= 0 ? t("scheduledOrders.balance") : t("scheduledOrders.paidInFull")}
+                          </span>
+                          <span className={`text-xl font-black tabular-nums ${balance > 0 || order.total <= 0 ? "text-amber-900" : "text-emerald-800"}`}>
+                            {formatCurrency(balance)}
+                          </span>
+                          <span className="w-full text-[11px] font-semibold tabular-nums text-slate-500">
+                            {t("scheduledOrders.totalLabel", { value: formatCurrency(order.total) })}
+                            {" · "}
+                            {t("scheduledOrders.depositLabel", { value: formatCurrency(order.depositPaid) })}
+                          </span>
+                        </div>
 
-                        <div className="mt-4 flex flex-wrap gap-2">
+                        <div className="mt-4 flex flex-wrap items-center gap-2">
                           {isPublicOrderSource(order) && order.status === "QUOTE" && (
                             <>
                               <button
                                 type="button"
                                 disabled={busy}
                                 onClick={() => void handleStatus(order, "CONFIRMED")}
-                                className="flex h-10 items-center gap-2 rounded-xl bg-emerald-600 px-3 text-sm font-black text-white hover:bg-emerald-700 disabled:opacity-50"
+                                className="flex h-11 flex-1 items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 text-sm font-black text-white hover:bg-emerald-700 disabled:opacity-50 sm:flex-none"
                               >
                                 <Check className="size-4" />
                                 {t((order.needsHumanConversation||order.priceReviewPending)?(quoteHasReviewablePrice(order)?"publicOrder.quote.reviewAction":"publicOrder.quote.editPrice"):"scheduledOrders.approvePublic")}
@@ -542,7 +528,7 @@ export default function ScheduledOrdersBoard() {
                                 type="button"
                                 disabled={busy}
                                 onClick={() => void handleStatus(order, "CANCELLED")}
-                                className="h-10 rounded-xl border border-red-200 px-3 text-sm font-black text-red-600 hover:bg-red-50 disabled:opacity-50"
+                                className="h-11 rounded-xl border border-red-200 px-3 text-sm font-black text-red-600 hover:bg-red-50 disabled:opacity-50"
                               >
                                 {t("scheduledOrders.refusePublic")}
                               </button>
@@ -553,7 +539,7 @@ export default function ScheduledOrdersBoard() {
                               type="button"
                               disabled={busy}
                               onClick={() => void handleStatus(order, next)}
-                              className="flex h-10 items-center gap-2 rounded-xl bg-emerald-600 px-3 text-sm font-black text-white hover:bg-emerald-700 disabled:opacity-50"
+                              className="flex h-11 flex-1 items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 text-sm font-black text-white hover:bg-emerald-700 disabled:opacity-50 sm:flex-none"
                             >
                               <Check className="size-4" />
                               {t("scheduledOrders.advance", {
@@ -561,25 +547,11 @@ export default function ScheduledOrdersBoard() {
                               })}
                             </button>
                           )}
-                          <button
-                            type="button"
-                            onClick={() => setFormOrder(order)}
-                            className="flex h-10 items-center gap-2 rounded-xl border border-slate-200 px-3 text-sm font-black text-slate-700 hover:bg-slate-50"
-                          >
-                            <Pencil className="size-4" /> {t("scheduledOrders.editAction")}
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => void printer.print([ticketFor(order)], printFormat)}
-                            className="flex h-10 items-center gap-2 rounded-xl border border-slate-200 px-3 text-sm font-black text-slate-700 hover:bg-slate-50"
-                          >
-                            <Printer className="size-4" /> {t("scheduledOrders.reprint")}
-                          </button>
                           {order.customerPhone && (whatsappLocked ? (
                             <a
                               href="/assinatura"
                               title={t("scheduledOrders.whatsappPlanLockedHint")}
-                              className="flex h-10 items-center gap-2 rounded-xl bg-slate-100 px-3 text-sm font-black text-slate-600 hover:bg-slate-200"
+                              className="flex h-11 items-center gap-2 rounded-xl bg-slate-100 px-3 text-sm font-black text-slate-600 hover:bg-slate-200"
                             >
                               <Lock className="size-4" /> {t("scheduledOrders.whatsappPlanLocked")}
                             </a>
@@ -587,23 +559,105 @@ export default function ScheduledOrdersBoard() {
                             <button
                               type="button"
                               onClick={() => setWhatsappOrder(order)}
-                              className="flex h-10 items-center gap-2 rounded-xl bg-emerald-50 px-3 text-sm font-black text-emerald-800 hover:bg-emerald-100"
+                              className="flex h-11 items-center gap-2 rounded-xl bg-emerald-50 px-3 text-sm font-black text-emerald-800 hover:bg-emerald-100"
                             >
                               <MessageCircle className="size-4" /> {t("scheduledOrders.whatsapp")}
                             </button>
                           ))}
-                          {!publicPending && order.status !== "CANCELLED" && order.status !== "DELIVERED" && (
-                            <button
-                              type="button"
-                              disabled={busy}
-                              onClick={() => void handleStatus(order, "CANCELLED")}
-                              className="h-10 rounded-xl px-3 text-sm font-black text-red-600 hover:bg-red-50 disabled:opacity-50"
+                          <details className="relative ml-auto">
+                            <summary
+                              aria-label={t("common.actions.more")}
+                              className="flex h-11 cursor-pointer list-none items-center gap-1.5 rounded-xl border border-slate-200 px-3 text-sm font-black text-slate-700 hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-orange-600"
                             >
-                              {t("scheduledOrders.cancel")}
-                            </button>
-                          )}
+                              <MoreHorizontal className="size-4" aria-hidden /> {t("common.actions.more")}
+                            </summary>
+                            <div className="absolute right-0 z-20 mt-1 w-52 rounded-xl border border-slate-200 bg-white p-1.5 shadow-xl">
+                              <button
+                                type="button"
+                                onClick={(event) => { event.currentTarget.closest("details")?.removeAttribute("open"); setFormOrder(order); }}
+                                className="flex h-10 w-full items-center gap-2 rounded-lg px-2.5 text-left text-sm font-bold text-slate-700 hover:bg-slate-50"
+                              >
+                                <Pencil className="size-4" /> {t("scheduledOrders.editAction")}
+                              </button>
+                              <button
+                                type="button"
+                                onClick={(event) => { event.currentTarget.closest("details")?.removeAttribute("open"); void printer.print([ticketFor(order)], printFormat); }}
+                                className="flex h-10 w-full items-center gap-2 rounded-lg px-2.5 text-left text-sm font-bold text-slate-700 hover:bg-slate-50"
+                              >
+                                <Printer className="size-4" /> {t("scheduledOrders.reprint")}
+                              </button>
+                              {!publicPending && order.status !== "CANCELLED" && order.status !== "DELIVERED" && (
+                                <button
+                                  type="button"
+                                  disabled={busy}
+                                  onClick={(event) => { event.currentTarget.closest("details")?.removeAttribute("open"); void handleStatus(order, "CANCELLED"); }}
+                                  className="flex h-10 w-full items-center gap-2 rounded-lg px-2.5 text-left text-sm font-bold text-red-600 hover:bg-red-50 disabled:opacity-50"
+                                >
+                                  {t("scheduledOrders.cancel")}
+                                </button>
+                              )}
+                            </div>
+                          </details>
                         </div>
-                        <details className="group mt-4 rounded-xl border border-slate-200 bg-white">
+
+                        <details className="group mt-3 rounded-xl border border-slate-200 bg-white">
+                          <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 rounded-xl px-3 py-2 text-sm font-bold text-slate-700 focus-visible:outline-2 focus-visible:outline-orange-600">
+                            <span>{t("scheduledOrders.details")}</span>
+                            <ChevronDown className="size-4 transition-transform group-open:rotate-180" aria-hidden />
+                          </summary>
+                          <div className="border-t border-slate-200 p-3">
+                            {(order.customerPhone || order.deliveryAddress || employeeName(order.assigneeId) || isPublicOrderSource(order)) && (
+                              <dl className="grid gap-2 text-sm sm:grid-cols-2">
+                                {order.customerPhone && (
+                                  <div>
+                                    <dt className="text-xs font-bold text-slate-500">{t("scheduledOrders.phone")}</dt>
+                                    <dd className="font-semibold text-slate-800">{order.customerPhone}</dd>
+                                  </div>
+                                )}
+                                {order.fulfillment === "DELIVERY" && order.deliveryAddress && (
+                                  <div>
+                                    <dt className="text-xs font-bold text-slate-500">{t("scheduledOrders.address")}</dt>
+                                    <dd className="break-words font-semibold text-slate-800">{order.deliveryAddress}</dd>
+                                  </div>
+                                )}
+                                {employeeName(order.assigneeId) && (
+                                  <div>
+                                    <dt className="text-xs font-bold text-slate-500">{t("scheduledOrders.assignee")}</dt>
+                                    <dd className="font-semibold text-slate-800">{employeeName(order.assigneeId)}</dd>
+                                  </div>
+                                )}
+                                {isPublicOrderSource(order) && (
+                                  <div className="flex items-end">
+                                    <span className="rounded-full border border-slate-200 bg-slate-50 px-3 py-1 text-xs font-bold text-slate-700">
+                                      {t("scheduledOrders.publicOrigin")}
+                                    </span>
+                                  </div>
+                                )}
+                              </dl>
+                            )}
+                            <ScheduledOrderItemsSummary items={order.items} />
+                            {!publicPending && (
+                              <PublicQuoteAnswers order={order} questions={company?.publicOrderConfig?.questions}/>
+                            )}
+                            {order.notes && (
+                              <div className="mt-3 rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm leading-5 text-amber-900">
+                                <p className="mb-1 font-extrabold">{t("scheduledOrders.notes")}</p>
+                                <p className="whitespace-pre-wrap break-words">{order.notes}</p>
+                              </div>
+                            )}
+                            <dl className="mt-3 grid grid-cols-1 gap-2 min-[420px]:grid-cols-3">
+                              {[
+                                [t("scheduledOrders.total"), formatCurrency(order.total), "text-slate-950"],
+                                [t("scheduledOrders.deposit"), formatCurrency(order.depositPaid), "text-sky-800"],
+                                [t("scheduledOrders.balance"), formatCurrency(balance), "text-emerald-800"],
+                              ].map(([label, value, tone]) => (
+                                <div key={label} className="min-w-0 rounded-xl border border-slate-200 bg-white p-3">
+                                  <dt className="text-xs font-bold text-slate-600">{label}</dt>
+                                  <dd className={`mt-1 break-words text-base font-black tabular-nums ${tone}`}>{value}</dd>
+                                </div>
+                              ))}
+                            </dl>
+                            <details className="group mt-3 rounded-xl border border-slate-200 bg-white">
                           <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 rounded-xl px-3 py-2 text-sm font-bold text-slate-700 focus-visible:outline-2 focus-visible:outline-orange-600">
                             <span>{t("scheduledOrders.checklist")} <span className="ml-1 tabular-nums text-slate-500">{checklist.filter((item) => item.done).length}/{checklist.length}</span></span>
                             <ChevronDown className="size-4 transition-transform group-open:rotate-180" aria-hidden />
@@ -663,8 +717,10 @@ export default function ScheduledOrdersBoard() {
                           />
                           </div>
                         </details>
-
+                          </div>
+                        </details>
                       </article>
+
                     );
                   })}
                 </div>

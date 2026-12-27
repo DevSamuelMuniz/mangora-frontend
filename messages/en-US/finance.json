@@ -137,7 +137,7 @@
       "recurrenceEnd": "Recurrence end (optional)",
       "dueDay": "Due day (1-31)",
       "dueDayPlaceholder": "e.g. 10",
-      "competence": "Accrual period (optional)",
+      "competence": "Month it refers to (optional)",
       "select": "Select",
       "paymentMethod": "Payment method"
     },
@@ -178,6 +178,13 @@
   "recurrences": "Recurrences",
   "upcoming": "Upcoming commitments",
   "upcomingHint": "Pending and overdue bills",
+  "commitmentsTitle": "Commitments to sort out",
+  "commitmentsHint": "Overdue first, then the next due dates.",
+  "overdueSection": "Overdue",
+  "upcomingSection": "Coming due",
+  "moreDetails": "More details (optional)",
+  "moreDetailsHint": "Contact, recurrence and internal organisation — only if you need it.",
+  "dueOn": "Due on {date}",
   "report": {
     "button": "Monthly report",
     "eyebrow": "Closing",

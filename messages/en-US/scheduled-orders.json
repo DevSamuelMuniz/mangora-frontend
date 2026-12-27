@@ -100,5 +100,8 @@
   "refusePublic": "Decline",
   "needsHuman": "Needs a conversation",
   "whatsappPlanLocked": "WhatsApp on Business",
-  "whatsappPlanLockedHint": "WhatsApp messages to the customer are available on the Business plan and above. The customer phone stays visible on the order."
+  "whatsappPlanLockedHint": "WhatsApp messages to the customer are available on the Business plan and above. The customer phone stays visible on the order.",
+  "details": "Details",
+  "moreDetails": "More details (optional)",
+  "paidInFull": "Paid in full"
 }

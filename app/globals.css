@@ -666,3 +666,19 @@ body {
 /* Store switch: only animate the mascot and indeterminate indicator when permitted. */
 @keyframes store-mascot { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-5px); } }
 @keyframes store-progress { 0% { transform: translateX(-100%); } 100% { transform: translateX(350%); } }
+
+/* Fase 2 UX: tabela larga vira cartão no celular (nome + valor/status + ação),
+   sem arrastar de lado. Aplicar .mangora-card-table na <table> da lista. */
+@media (max-width: 767px) {
+  .mangora-card-table { min-width: 0 !important; display: block; }
+  .mangora-card-table thead { display: none; }
+  .mangora-card-table tbody { display: block; }
+  .mangora-card-table tbody tr {
+    display: grid; grid-template-columns: 1fr auto; column-gap: .75rem;
+    padding: .75rem 1rem; border-bottom: 1px solid #f1f5f9; align-items: start;
+  }
+  .mangora-card-table tbody td { display: block; padding: .125rem 0 !important; min-width: 0; }
+  .mangora-card-table tbody td:first-child { grid-column: 1; }
+  .mangora-card-table tbody td:last-child { grid-column: 2; grid-row: 1 / span 3; justify-self: end; }
+  .mangora-card-table tbody td:not(:first-child):not(:last-child) { grid-column: 1; }
+}

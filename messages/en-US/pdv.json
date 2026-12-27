@@ -257,7 +257,9 @@
       "doneCancelled": "{title} cancelled.",
       "doneAlreadyCancelled": "{title} was already cancelled.",
       "doneReversed": "Payment reversed — the account reopened.",
-      "backToPos": "Back to POS"
+      "backToPos": "Back to POS",
+      "moreOptions": "More options",
+      "moreOptionsHint": "Note, complaint, cancellation, reversals and history"
     }
   }
 }

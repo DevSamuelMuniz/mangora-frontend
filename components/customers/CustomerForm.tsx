@@ -7,6 +7,7 @@ import { FormEvent, type ReactNode, useState } from "react";
 import {
   ArrowLeft,
   Building2,
+  ChevronDown,
   LoaderCircle,
   MapPin,
   Save,
@@ -28,6 +29,7 @@ export default function CustomerForm({ customerId }: { customerId?: string }) {
   const loading = saveCustomer.isPending;
   const [customerType, setCustomerType] = useState<CustomerType>("INDIVIDUAL");
   const [error, setError] = useState("");
+  const [moreOpen, setMoreOpen] = useState(false);
 
   // Estado derivado: aplica o tipo do cliente carregado (modo edição) no primeiro render com dados.
   const [typeApplied, setTypeApplied] = useState(false);
@@ -54,10 +56,13 @@ export default function CustomerForm({ customerId }: { customerId?: string }) {
       return;
     }
     if (document.length !== expectedDocumentLength) {
+      // Campo recolhido com erro: abre a sanfona para o dono ver e corrigir.
+      setMoreOpen(true);
       setError(customerType === "INDIVIDUAL" ? t("customers.form.errors.cpf") : t("customers.form.errors.cnpj"));
       return;
     }
     if (!email.includes("@")) {
+      setMoreOpen(true);
       setError(t("customers.form.errors.email"));
       return;
     }
@@ -111,30 +116,49 @@ export default function CustomerForm({ customerId }: { customerId?: string }) {
       <form key={customer?.id ?? "new"} onSubmit={handleSubmit} className="mt-5 space-y-4">
         <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
           <SectionTitle icon={UserPlus} title="Dados principais" description={t("customers.form.sections.mainHint")} />
-          <fieldset className="mt-4">
-            <legend className="mb-1.5 text-xs font-bold text-slate-700">Tipo de cliente</legend>
-            <div className="grid gap-2 sm:max-w-md sm:grid-cols-2">
-              {(["INDIVIDUAL", "COMPANY"] as CustomerType[]).map((type) => (
-                <label key={type} className={`flex h-11 cursor-pointer items-center gap-2.5 rounded-xl border px-3 text-xs font-bold transition ${customerType === type ? "border-orange-300 bg-orange-50 text-orange-700" : "border-slate-200 text-slate-600 hover:bg-slate-50"}`}>
-                  <input type="radio" name="type" value={type} checked={customerType === type} onChange={() => setCustomerType(type)} className="accent-orange-600" />
-                  {t(`customers.types.${type}`)}
-                </label>
-              ))}
-            </div>
-          </fieldset>
-
           <div className="mt-4 grid gap-4 sm:grid-cols-2">
             <Field label={customerType === "INDIVIDUAL" ? t("customers.form.fields.name") : t("customers.form.fields.legalName")} id="name"><input id="name" name="name" type="text" required minLength={3} maxLength={160} defaultValue={customer?.name} placeholder={customerType === "INDIVIDUAL" ? "Ex.: Maria Santos" : "Ex.: Empresa Exemplo Ltda."} autoComplete="name" className={inputClassName} /></Field>
-            <Field label={customerType === "INDIVIDUAL" ? "CPF" : "CNPJ"} id="document"><input id="document" name="document" type="text" required inputMode="numeric" defaultValue={customer?.document} placeholder={customerType === "INDIVIDUAL" ? "000.000.000-00" : "00.000.000/0000-00"} className={inputClassName} /></Field>
-            {customerType === "COMPANY" && <Field label="Nome fantasia (opcional)" id="tradeName"><input id="tradeName" name="tradeName" type="text" maxLength={160} defaultValue={customer?.tradeName ?? ""} placeholder="Nome conhecido da empresa" className={inputClassName} /></Field>}
-            <Field label="E-mail" id="email"><input id="email" name="email" type="email" required maxLength={254} defaultValue={customer?.email} placeholder="cliente@email.com" autoComplete="email" className={inputClassName} /></Field>
             <Field label="Telefone ou WhatsApp" id="phone"><input id="phone" name="phone" type="tel" required defaultValue={customer?.phone} placeholder="(81) 99999-9999" autoComplete="tel" className={inputClassName} /></Field>
-            <Field label="Status" id="status"><select id="status" name="status" defaultValue={customer?.active === false ? "inactive" : "active"} className={inputClassName}><option value="active">Ativo</option><option value="inactive">Inativo</option></select></Field>
           </div>
         </div>
 
-        <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
-          <SectionTitle icon={MapPin} title={t("customers.form.sections.address")} description={t("customers.form.sections.addressHint")} />
+        {/* Raro recolhido (tipo, documento, e-mail, status, endereço e
+            observações); campos montados no <details> para o FormData ler
+            mesmo fechado, e sem required nativo escondido — a validação
+            do submit abre a sanfona quando o erro está aqui dentro. */}
+        <details
+          open={moreOpen}
+          onToggle={(event) => setMoreOpen(event.currentTarget.open)}
+          className="group rounded-2xl border border-slate-200 bg-white shadow-sm"
+        >
+          <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 p-4 sm:p-5 [&::-webkit-details-marker]:hidden">
+            <span>
+              <span className="block text-sm font-bold text-slate-950">{t("forms.details.moreDetails")}</span>
+              <span className="mt-0.5 block text-[11px] text-slate-500">{t("forms.details.moreDetailsHint")}</span>
+            </span>
+            <ChevronDown className="size-5 shrink-0 text-slate-400 transition group-open:rotate-180" />
+          </summary>
+          <div className="space-y-5 border-t border-slate-100 p-4 sm:p-5">
+            <fieldset>
+              <legend className="mb-1.5 text-xs font-bold text-slate-700">Tipo de cliente</legend>
+              <div className="grid gap-2 sm:max-w-md sm:grid-cols-2">
+                {(["INDIVIDUAL", "COMPANY"] as CustomerType[]).map((type) => (
+                  <label key={type} className={`flex h-11 cursor-pointer items-center gap-2.5 rounded-xl border px-3 text-xs font-bold transition ${customerType === type ? "border-orange-300 bg-orange-50 text-orange-700" : "border-slate-200 text-slate-600 hover:bg-slate-50"}`}>
+                    <input type="radio" name="type" value={type} checked={customerType === type} onChange={() => setCustomerType(type)} className="accent-orange-600" />
+                    {t(`customers.types.${type}`)}
+                  </label>
+                ))}
+              </div>
+            </fieldset>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Field label={customerType === "INDIVIDUAL" ? "CPF" : "CNPJ"} id="document"><input id="document" name="document" type="text" inputMode="numeric" defaultValue={customer?.document} placeholder={customerType === "INDIVIDUAL" ? "000.000.000-00" : "00.000.000/0000-00"} className={inputClassName} /></Field>
+              {customerType === "COMPANY" && <Field label="Nome fantasia (opcional)" id="tradeName"><input id="tradeName" name="tradeName" type="text" maxLength={160} defaultValue={customer?.tradeName ?? ""} placeholder="Nome conhecido da empresa" className={inputClassName} /></Field>}
+              <Field label="E-mail" id="email"><input id="email" name="email" type="text" inputMode="email" maxLength={254} defaultValue={customer?.email} placeholder="cliente@email.com" autoComplete="email" className={inputClassName} /></Field>
+              <Field label="Status" id="status"><select id="status" name="status" defaultValue={customer?.active === false ? "inactive" : "active"} className={inputClassName}><option value="active">Ativo</option><option value="inactive">Inativo</option></select></Field>
+            </div>
+
+            <div>
+            <SectionTitle icon={MapPin} title={t("customers.form.sections.address")} description={t("customers.form.sections.addressHint")} />
           <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <Field label="CEP" id="postalCode"><input id="postalCode" name="postalCode" type="text" inputMode="numeric" defaultValue={customer?.postalCode ?? ""} placeholder="00000-000" autoComplete="postal-code" className={inputClassName} /></Field>
             <Field label={t("customers.form.fields.street")} id="street" className="lg:col-span-2"><input id="street" name="street" type="text" maxLength={200} defaultValue={customer?.street ?? ""} placeholder="Rua ou avenida" autoComplete="street-address" className={inputClassName} /></Field>
@@ -145,10 +169,13 @@ export default function CustomerForm({ customerId }: { customerId?: string }) {
           </div>
         </div>
 
-        <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
-          <SectionTitle icon={Building2} title={t("customers.form.sections.notes")} description={t("customers.form.sections.notesHint")} />
+            <div>
+            <SectionTitle icon={Building2} title={t("customers.form.sections.notes")} description={t("customers.form.sections.notesHint")} />
           <Field label={t("customers.form.fields.notes")} id="notes" className="mt-4"><textarea id="notes" name="notes" rows={3} maxLength={2000} defaultValue={customer?.notes ?? ""} placeholder={t("customers.form.fields.notesPlaceholder")} className="w-full resize-y rounded-xl border border-slate-200 bg-white px-3.5 py-3 text-sm text-slate-950 outline-none transition placeholder:text-slate-400 focus:border-orange-400 focus:ring-4 focus:ring-orange-100" /></Field>
         </div>
+
+          </div>
+        </details>
 
         {errorMessage && <div role="alert" className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-xs font-semibold text-red-700">{errorMessage}</div>}
         <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end"><Link href="/clientes" className="flex h-11 items-center justify-center rounded-xl border border-slate-200 bg-white px-5 text-sm font-bold text-slate-600 transition hover:bg-slate-50">{t("customers.form.actions.cancel")}</Link><button type="submit" disabled={loading} className="flex h-11 items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-orange-600 to-amber-600 px-5 text-sm font-bold text-white shadow-lg shadow-orange-200 transition hover:-translate-y-0.5 disabled:cursor-not-allowed disabled:opacity-70 disabled:hover:translate-y-0">{loading ? <><LoaderCircle className="size-4 animate-spin" />{t("customers.form.actions.saving")}</> : <><Save className="size-4" />{editing ? t("customers.form.actions.saveChanges") : t("customers.form.actions.save")}</>}</button></div>

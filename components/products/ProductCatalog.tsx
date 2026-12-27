@@ -259,7 +259,7 @@ export default function ProductCatalog({
                             <span className={`shrink-0 rounded-full px-2.5 py-1 text-[10px] font-bold ${product.active ? "bg-green-50 text-green-600" : "bg-slate-100 text-slate-500"}`}>{product.active ? t("products.status.active") : t("products.status.inactive")}</span>
                           </div>
                           <button type="button" onClick={() => setSelectedProduct(product)} className="mt-2 break-words text-left text-sm font-bold text-slate-900 hover:text-orange-600 focus-visible:outline-orange-600">{product.name}</button>
-                          <p className="mt-1 break-all text-[10px] text-slate-400">SKU: {product.sku}</p>
+                          <p className="mt-1 break-all text-[10px] text-slate-400">Código: {product.sku}</p>
                           {product.builderKind && (
                             <Link href={`/produtos?aba=montador&tipo=${product.builderKind}`} className="mt-2 inline-flex w-fit items-center gap-1.5 rounded-full bg-orange-50 px-2.5 py-1 text-[10px] font-black text-orange-700 transition hover:bg-orange-100">
                               <SlidersHorizontal className="size-3" aria-hidden="true" />
@@ -283,7 +283,7 @@ export default function ProductCatalog({
                 </div>
               ) : (
               <div className="overflow-x-auto">
-                <table className="w-full min-w-[880px] border-collapse text-left">
+                <table className="mangora-card-table w-full min-w-[880px] border-collapse text-left">
                   <thead className="border-b border-slate-200 bg-slate-50 text-[10px] font-bold uppercase tracking-[0.12em] text-slate-500">
                     <tr><th className="px-5 py-3">{t("products.table.product")}</th><th className="px-4 py-3">Categoria</th><th className="px-4 py-3">{t("products.table.price")}</th><th className="px-4 py-3">Estoque</th><th className="px-4 py-3">Status</th><th className="w-44 px-4 py-3 text-center">{t("products.table.actions")}</th></tr>
                   </thead>
@@ -293,7 +293,7 @@ export default function ProductCatalog({
                       const lowStock = product.trackStock && availableStock > 0 && availableStock <= product.minimumStock;
                       return (
                         <tr key={product.id} className="transition hover:bg-slate-50">
-                          <td className="px-5 py-3.5"><div className="flex items-center gap-3"><div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-orange-50 to-yellow-50 text-orange-600"><Package className="size-4.5" /></div><div className="min-w-0"><p className="max-w-64 truncate text-xs font-bold text-slate-800">{product.name}</p><p className="mt-1 text-[10px] text-slate-400">SKU: {product.sku}</p>{product.builderKind && <Link href={`/produtos?aba=montador&tipo=${product.builderKind}`} className="mt-1.5 inline-flex items-center gap-1 rounded-full bg-orange-50 px-2 py-0.5 text-[10px] font-black text-orange-700 transition hover:bg-orange-100"><SlidersHorizontal className="size-3" aria-hidden="true" />Montável · {BUILDER_KIND_META[product.builderKind].label}</Link>}</div></div></td>
+                          <td className="px-5 py-3.5"><div className="flex items-center gap-3"><div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-orange-50 to-yellow-50 text-orange-600"><Package className="size-4.5" /></div><div className="min-w-0"><p className="max-w-64 truncate text-xs font-bold text-slate-800">{product.name}</p><p className="mt-1 text-[10px] text-slate-400">Código: {product.sku}</p>{product.builderKind && <Link href={`/produtos?aba=montador&tipo=${product.builderKind}`} className="mt-1.5 inline-flex items-center gap-1 rounded-full bg-orange-50 px-2 py-0.5 text-[10px] font-black text-orange-700 transition hover:bg-orange-100"><SlidersHorizontal className="size-3" aria-hidden="true" />Montável · {BUILDER_KIND_META[product.builderKind].label}</Link>}</div></div></td>
                           <td className="px-4 py-3.5 text-xs text-slate-600">{product.category}</td>
                           <td className="px-4 py-3.5 text-xs font-bold text-slate-800">{formatCurrency(product.price, locale)}</td>
                           <td className="px-4 py-3.5"><div className="flex items-center gap-2"><span className={`text-xs font-bold ${product.trackStock && availableStock === 0 ? "text-red-600" : lowStock ? "text-amber-600" : "text-slate-800"}`}>{product.trackStock ? `${availableStock}${product.reservedStock ? ` · ${t("products.stock.reservedShort", { count: product.reservedStock })}` : ""}` : t("products.stock.untracked")}</span>{lowStock && <AlertTriangle className="size-3.5 text-amber-500" />}</div></td>
@@ -370,7 +370,7 @@ function ProductActionsModal({ product, onClose, onView, onDelete }: { product: 
           <div className="min-w-0">
             <p className="text-[10px] font-bold uppercase tracking-wider text-orange-600">{t("products.table.actionsOf")}</p>
             <h2 className="mt-0.5 truncate text-base font-black text-slate-950">{product.name}</h2>
-            <p className="text-[10px] text-slate-400">SKU: {product.sku}</p>
+            <p className="text-[10px] text-slate-400">Código: {product.sku}</p>
           </div>
           <button type="button" onClick={onClose} aria-label={t("products.actions.close")} className="flex size-9 shrink-0 items-center justify-center rounded-xl text-slate-400 hover:bg-slate-100"><X className="size-4" /></button>
         </div>
@@ -393,7 +393,7 @@ function ProductDetailsModal({ product, onClose }: { product: Product; onClose: 
       <div role="dialog" aria-modal="true" className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-5 shadow-2xl">
         <div className="flex items-start justify-between gap-4"><div><p className="text-[10px] font-bold uppercase tracking-wider text-orange-600">{t("products.details.title")}</p><h2 className="mt-1 text-lg font-black text-slate-950">{product.name}</h2></div><button type="button" onClick={onClose} aria-label={t("products.details.close")} className="flex size-9 items-center justify-center rounded-xl text-slate-400 hover:bg-slate-100"><X className="size-4" /></button></div>
         <dl className="mt-5 grid grid-cols-2 gap-3">
-          {[["SKU", product.sku], ["Categoria", product.category], ["Preço", formatCurrency(product.price, locale)], [t("products.stock.physical"), product.trackStock ? `${product.stock} unidade(s)` : t("products.stock.untracked")], [t("products.stock.reserved"), `${product.reservedStock} unidade(s)`], [t("products.stock.available"), `${product.stock - product.reservedStock} unidade(s)`], [t("products.stock.minimum"), `${product.minimumStock} unidade(s)`], [t("products.table.status"), product.active ? "Ativo" : "Inativo"], [t("products.table.barcode"), product.barcode || t("products.details.notInformed")]].map(([label, value]) => <div key={label} className="rounded-xl bg-slate-50 p-3"><dt className="text-[10px] font-semibold text-slate-400">{label}</dt><dd className="mt-1 break-words text-xs font-bold text-slate-800">{value}</dd></div>)}
+          {[["Código interno", product.sku], ["Categoria", product.category], ["Preço", formatCurrency(product.price, locale)], [t("products.stock.physical"), product.trackStock ? `${product.stock} unidade(s)` : t("products.stock.untracked")], [t("products.stock.reserved"), `${product.reservedStock} unidade(s)`], [t("products.stock.available"), `${product.stock - product.reservedStock} unidade(s)`], [t("products.stock.minimum"), `${product.minimumStock} unidade(s)`], [t("products.table.status"), product.active ? "Ativo" : "Inativo"], [t("products.table.barcode"), product.barcode || t("products.details.notInformed")]].map(([label, value]) => <div key={label} className="rounded-xl bg-slate-50 p-3"><dt className="text-[10px] font-semibold text-slate-400">{label}</dt><dd className="mt-1 break-words text-xs font-bold text-slate-800">{value}</dd></div>)}
         </dl>
         {product.description && <p className="mt-3 rounded-xl bg-slate-50 p-3 text-xs leading-5 text-slate-600">{product.description}</p>}
         <div className="mt-5 flex justify-end"><Link href={`/produtos?acao=editar&id=${product.id}`} className="inline-flex h-10 items-center gap-2 rounded-xl bg-orange-600 px-4 text-xs font-bold text-white"><Pencil className="size-3.5" />{t("products.actions.edit")}</Link></div>

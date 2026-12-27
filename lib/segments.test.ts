@@ -132,7 +132,8 @@ describe("menu por segmento", () => {
     const beauty = resolveModules("BEAUTY");
     expect(isNavItemVisible("orders", beauty)).toBe(true);
     expect(isNavItemVisible("tables", beauty)).toBe(false);
-    expect(isNavItemVisible("batches", beauty)).toBe(false);
+    // Uniformização 27/12: lotes/transfers ligados nos 5 segmentos.
+    expect(isNavItemVisible("batches", beauty)).toBe(true);
     expect(isNavItemVisible("services", beauty)).toBe(true);
     expect(isNavItemVisible("customers", beauty)).toBe(true);
     expect(isNavItemVisible("finance", beauty)).toBe(true);

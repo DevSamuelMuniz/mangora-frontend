@@ -5,8 +5,8 @@
     "back": "Voltar ao inventário", "eyebrow": "Reposição", "title": "Entrada rápida", "subtitle": "Adicione produtos e quantidades ao inventário com registo no histórico.",
     "importCsv": "Importar folha de cálculo", "mode": { "existing": "Produto existente", "new": "Registar novo produto" },
     "product": "Procurar produto", "searchPlaceholder": "Escreva o nome, SKU ou leia o código de barras...", "noProducts": "Nenhum produto registado.", "changeProduct": "Alterar",
-    "currentStock": "{count} un. no inventário", "entryDetails": "Dados da entrada", "fields": { "name": "Nome do produto", "sku": "SKU", "category": "Categoria", "salePrice": "Preço de venda", "barcode": "Código de barras (opcional)", "minimumStock": "Stock mínimo", "quantity": "Quantidade recebida", "unitCost": "Custo unitário (opcional)", "supplier": "Fornecedor (opcional)", "notes": "Observações (opcional)", "optional": "Opcional" },
-    "quantityError": "Indique uma quantidade inteira superior a zero.", "productError": "Selecione um produto para continuar.", "newProductError": "Preencha nome, SKU, categoria e um preço de venda válido.", "failed": "Não foi possível registar a entrada.", "success": "Entrada de inventário registada.",
+    "currentStock": "{count} un. no inventário", "entryDetails": "Dados da entrada", "fields": { "name": "Nome do produto", "sku": "Código interno", "category": "Categoria", "salePrice": "Preço de venda", "barcode": "Código de barras (opcional)", "minimumStock": "Stock mínimo", "quantity": "Quantidade recebida", "unitCost": "Custo unitário (opcional)", "supplier": "Fornecedor (opcional)", "notes": "Observações (opcional)", "optional": "Opcional" },
+    "quantityError": "Indique uma quantidade inteira superior a zero.", "productError": "Selecione um produto para continuar.", "newProductError": "Preencha nome, código, categoria e um preço de venda válido.", "failed": "Não foi possível registar a entrada.", "success": "Entrada de inventário registada.",
     "preview": "Saldo após a entrada", "previewHint": "Confirme a quantidade antes de guardar.", "noSelection": "Selecione um produto", "unitsAfter": "unidades disponíveis após guardar", "historyNote": "A entrada fica no histórico com quantidade, custo, observações e utilizador responsável.", "cancel": "Cancelar", "save": "Registar entrada"
   },
   "actions": {
@@ -51,8 +51,8 @@
     "value": "Valor",
     "action": "Ação",
     "availableShort": "disp.",
-    "physicalShort": "físico",
-    "reservedShort": "reserv."
+    "physicalShort": "na loja",
+    "reservedShort": "separado p/ pedidos"
   },
   "movements": {
     "title": "Movimentos recentes",
@@ -204,7 +204,7 @@
     "loadFailed": "Não foi possível carregar.",
     "retry": "Tentar novamente",
     "close": "Fechar",
-    "started": "Contagem criada em rascunho (INV-{code}). Abra-a para contar os produtos.",
+    "started": "Contagem criada em rascunho ({code}). Abra-a para contar os produtos.",
     "completed": "Contagem concluída — as divergências ajustaram o inventário com movimento justificado.",
     "cancelled": "Contagem cancelada.",
     "editorHint": "Conte cada produto e registe o valor encontrado. A diferença torna-se um ajuste com justificação.",
@@ -244,7 +244,7 @@
       "cancel": "Cancelar",
       "create": "Criar contagem"
     },
-    "countFallback": "Contagem INV-{code}",
+    "countFallback": "Contagem {code}",
     "draftsCount": "Contagens em curso",
     "draftHint": "Contagens que ainda podem ser abertas e finalizadas.",
     "completedCount": "Contagens concluídas",
@@ -252,14 +252,14 @@
   },
   "batches": {
     "eyebrow": "Inventário · Custo e validade",
-    "title": "Lotes e custo FIFO",
+    "title": "Lotes e custo",
     "subtitle": "Registe lotes com custo e validade; os produtos FIFO consomem lotes na venda.",
     "product": "Produto com controlo de inventário",
     "selectProduct": "Selecione um produto...",
-    "fifoActive": "Custo FIFO ativo",
+    "fifoActive": "Custo por lote ativo",
     "averageActive": "A usar custo médio",
     "fifoHint": "As vendas consomem os lotes por validade e o custo é registado por lote.",
-    "averageHint": "Ative o FIFO para controlar validade e custo por lote nas vendas.",
+    "averageHint": "Ative o custo por lote para controlar validade e custo nas vendas.",
     "activateFifo": "Ativar custo FIFO",
     "batchesOf": "Lotes de {name}",
     "summaryQuantity": "Unidades nos lotes",

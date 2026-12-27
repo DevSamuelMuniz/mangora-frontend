@@ -8,9 +8,7 @@ import {
   BarChart3,
   Barcode,
   Bot,
-  ClipboardCheck,
   Database,
-  Layers3,
   Banknote,
   Boxes,
   Building2,
@@ -26,6 +24,7 @@ import {
   ScrollText,
   Settings,
   ShoppingBag,
+  Store,
   Truck,
   Wrench,
   Users,
@@ -85,8 +84,6 @@ const navigationGroups: NavigationGroup[] = [
     { key: "labels", href: "/etiquetas", icon: Barcode, simple: true },
     { key: "stock", href: "/estoque", icon: Boxes, simple: true },
     { key: "transfers", href: "/estoque/transferencias", icon: ArrowRightLeft, roles: ["OWNER", "ADMIN", "MANAGER"] },
-    { key: "inventory", href: "/estoque/inventario", icon: ClipboardCheck, roles: ["OWNER", "ADMIN", "MANAGER"] },
-    { key: "batches", href: "/estoque/lotes", icon: Layers3, roles: ["OWNER", "ADMIN", "MANAGER"] },
     { key: "purchases", href: "/compras", icon: ClipboardList, roles: ["OWNER", "ADMIN", "MANAGER"] },
     { key: "suppliers", href: "/fornecedores", icon: Truck, roles: ["OWNER", "ADMIN", "MANAGER"] },
   ] },
@@ -94,16 +91,22 @@ const navigationGroups: NavigationGroup[] = [
     { key: "customers", href: "/clientes", icon: Users, simple: true },
     { key: "finance", href: "/financeiro", icon: CircleDollarSign, roles: ["OWNER", "ADMIN", "MANAGER"], simple: true },
     { key: "reports", href: "/relatorios", icon: BarChart3, roles: ["OWNER", "ADMIN", "MANAGER"] },
-    { key: "data", href: "/dados", icon: Database, roles: ["OWNER", "ADMIN", "MANAGER"] },
     { key: "ai", href: "/gerente-ia", icon: Bot, roles: ["OWNER", "ADMIN", "MANAGER"] },
+    { key: "data", href: "/dados", icon: Database, roles: ["OWNER", "ADMIN", "MANAGER"] },
     { key: "log", href: "/logs", icon: ScrollText, roles: ["OWNER"] },
   ] },
 ];
 
-// Administração enxuta: Lojas, Link público e WhatsApp moram dentro de
-// Configurações, na sidebar de lá — aqui só o caminho até elas.
+// Administração: Admin do sistema, Minhas lojas, Equipe, Assinatura,
+// Configurações. Link público e WhatsApp moram só dentro de Configurações.
 const secondaryNavigation: NavigationItem[] = [
   { key: "systemAdmin", href: "/adm/adm/sys", icon: ShieldCheck },
+  {
+    key: "stores",
+    href: "/unidades",
+    icon: Store,
+    roles: ["OWNER", "ADMIN", "MANAGER"],
+  },
   {
     key: "employees",
     href: "/funcionarios",
@@ -164,7 +167,7 @@ export default function Sidebar({
       .map((group) => ({
         ...group,
         items: segment === "RESTAURANT" && group.key === "operation" ? restaurantOperation : sortByPresetOrder(
-          group.items.filter((item) => isNavItemVisible(item.key, modules) && (!item.roles || item.roles.includes(session.membership.role)) && (!simpleMode || item.simple)),
+          group.items.filter((item) => isNavItemVisible(item.key, modules) && (item.key !== "transfers" || units.length > 1) && (!item.roles || item.roles.includes(session.membership.role)) && (!simpleMode || item.simple)),
           preset.itemOrder,
           (item) => item.key,
         ),
@@ -277,7 +280,7 @@ export default function Sidebar({
               </div>
               {units.map((unit) => <button key={unit.membershipId} type="button" role="menuitem" disabled={Boolean(switching)} onClick={() => void switchUnit(unit.membershipId, unit.company.tradeName)} className={`flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-[11px] font-semibold transition ${unit.current ? "bg-orange-50 text-orange-700" : "text-slate-600 hover:bg-slate-50"}`}><span className={`size-2 rounded-full ${unit.current ? "bg-orange-500" : "bg-slate-300"}`} /><span className="min-w-0 flex-1 truncate">{unit.company.unitCode ? `${unit.company.unitCode} · ` : ""}{unit.company.tradeName}</span>{switching === unit.membershipId && <span className="text-[9px]">Trocando...</span>}</button>)}
               <div className="my-1 h-px bg-slate-100" />
-              <Link href="/configuracoes" role="menuitem" onClick={() => { setCompanyOpen(false); onClose(); }} className="flex rounded-lg px-3 py-2 text-[11px] font-bold text-orange-700 hover:bg-orange-50">Gerenciar lojas em Configurações</Link>
+              <Link href="/unidades" role="menuitem" onClick={() => { setCompanyOpen(false); onClose(); }} className="flex rounded-lg px-3 py-2 text-[11px] font-bold text-orange-700 hover:bg-orange-50">Gerenciar lojas</Link>
               {can(session.membership.role, "company:configure") && <Link
                 href="/configuracoes"
                 role="menuitem"

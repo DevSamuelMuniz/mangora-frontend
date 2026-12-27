@@ -257,7 +257,9 @@
       "doneCancelled": "{title} cancelada.",
       "doneAlreadyCancelled": "{title} ya estaba cancelada.",
       "doneReversed": "Abono revertido — la cuenta se reabrió.",
-      "backToPos": "Volver al PDV"
+      "backToPos": "Volver al PDV",
+      "moreOptions": "Más opciones",
+      "moreOptionsHint": "Observación, reclamo, cancelación, reversiones e historial"
     }
   }
 }

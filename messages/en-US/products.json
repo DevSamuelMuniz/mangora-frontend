@@ -93,7 +93,7 @@
     "fields": {
       "name": "Product name",
       "namePlaceholder": "e.g. Basic black t-shirt",
-      "sku": "SKU",
+      "sku": "Internal code",
       "skuPlaceholder": "e.g. TSH-001",
       "category": "Category",
       "categoryPlaceholder": "Select a category",

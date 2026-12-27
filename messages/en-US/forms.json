@@ -49,5 +49,13 @@
       "discount": "The discount cannot exceed the subtotal.",
       "submit": "Could not complete the sale."
     }
+  },
+  "details": {
+    "moreDetails": "More details",
+    "moreDetailsHint": "Internal code, address, document and notes — only when you need them.",
+    "internalCode": "Internal code",
+    "internalCodeHint": "Leave it empty and we'll generate a code for you.",
+    "internalCodePlaceholder": "Generated automatically if left empty",
+    "internalCodeTooShort": "The internal code needs at least 2 characters — or leave it empty and we'll generate one."
   }
 }

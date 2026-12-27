@@ -122,7 +122,7 @@ export default function CustomerCatalog() {
           ) : visibleCustomers.length > 0 ? (
             <>
               <div className="overflow-x-auto">
-                <table className="w-full min-w-[820px] border-collapse text-left">
+                <table className="mangora-card-table w-full min-w-[820px] border-collapse text-left">
                   <thead className="border-b border-slate-200 bg-slate-50 text-[10px] font-bold uppercase tracking-[0.12em] text-slate-500"><tr><th className="px-5 py-3">{t("customers.table.customer")}</th><th className="px-4 py-3">{t("customers.table.contact")}</th><th className="px-4 py-3">{t("customers.table.lastPurchase")}</th>{financialHistory && <th className="px-4 py-3">{t("customers.table.totalSpent")}</th>}<th className="px-4 py-3">Status</th><th className="w-16 px-4 py-3 text-center">{t("customers.table.actions")}</th></tr></thead>
                   <tbody className="divide-y divide-slate-100">
                     {visibleCustomers.map((customer) => (

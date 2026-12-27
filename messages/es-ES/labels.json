@@ -2,7 +2,7 @@
   "title": "Etiquetas",
   "subtitle": "Elige los productos, ajusta el tamaño e imprime tus etiquetas con código de barras.",
   "products": "Productos",
-  "search": "Buscar por nombre, SKU o código de barras",
+  "search": "Buscar por nombre o código",
   "loading": "Cargando productos…",
   "loadError": "No se pudieron cargar los productos.",
   "retry": "Intentar de nuevo",
@@ -10,7 +10,7 @@
   "selectProduct": "Seleccionar {name}",
   "missingCode": "Sin código numérico válido",
   "edit": "Editar producto",
-  "codeHint": "Usamos el código de barras guardado o, si está vacío, el SKU numérico. Introduce entre 1 y 32 dígitos para imprimir.",
+  "codeHint": "Imprimimos el código de barras registrado o, si está vacío, el código interno numérico.",
   "dimensions": "Formato de etiqueta",
   "size": "Tamaño (ancho × alto)",
   "custom": "Personalizado",
@@ -19,8 +19,8 @@
   "a4": "Hoja A4",
   "width": "Ancho (cm)",
   "height": "Alto (cm)",
-  "a4Hint": "Hoja A4 con márgenes de 5 mm y separación de 2 mm. Comprueba la alineación antes de usar hojas adhesivas precortadas.",
-  "rollHint": "PDF con una etiqueta por página, sin márgenes externos ni separación adicional. Use las medidas reales en el controlador.",
+  "a4Hint": "Hoja A4 con margen de 5 mm. Revisa la alineación antes de las hojas adhesivas.",
+  "rollHint": "Una etiqueta por página. Usa la medida real de la etiqueta.",
   "invalidSize": "Usa un ancho de 3 a 20 cm y un alto de 2 a 20 cm.",
   "queue": "Cola de impresión",
   "clear": "Borrar selección",
@@ -29,8 +29,8 @@
   "total": "Total: {count} etiquetas",
   "preview": "Vista previa",
   "emptyPreview": "Selecciona un producto para ver su etiqueta.",
-  "previewHint": "La vista previa usa el diseño de impresión: nombre, código del producto, código de barras y precio. Prueba la lectura antes de imprimir el lote.",
-  "printHint": "Para mantener las medidas de las etiquetas, selecciona el papel correspondiente y usa la escala del 100 %.",
+  "previewHint": "La vista previa es igual a la etiqueta impresa. Prueba la lectura antes del lote.",
+  "printHint": "Usa escala del 100% para mantener las medidas.",
   "quantityError": "Usa cantidades enteras desde 1, con un máximo de {max} etiquetas por impresión.",
   "narrowError": "Un código es demasiado largo para este ancho. Elige una etiqueta más ancha para mantener la lectura.",
   "printError": "No se pudo preparar la impresión. Inténtalo de nuevo o descarga el PDF.",
@@ -44,7 +44,7 @@
   "settingsError": "No se pudieron guardar las preferencias.",
   "printing": "Preparando documento…",
   "continuous": "Bobina continua / sin espacios",
-  "continuousHint": "Imprime las etiquetas juntas en una tira, sin avanzar una página por etiqueta. Use este modo para papel térmico continuo.",
+  "continuousHint": "Etiquetas juntas en la misma tira, para papel térmico continuo.",
   "dialog": {
     "hint": "Elige tu impresora en la ventana de impresión del navegador.",
     "close": "Cerrar preparación de impresión",
@@ -71,5 +71,6 @@
     "browser": "No se pudo abrir el diálogo de impresión. Descarga el PDF para imprimirlo manualmente.",
     "invalid": "No se pudo preparar el documento. Comprueba los datos y las medidas del papel."
   },
-  "clearSearch": "Borrar búsqueda"
+  "clearSearch": "Borrar búsqueda",
+  "formatSummary": "{size} · {paper}"
 }
