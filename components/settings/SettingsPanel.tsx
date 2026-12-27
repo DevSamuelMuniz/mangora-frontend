@@ -11,7 +11,7 @@ import { FormEvent, useCallback, useEffect, useId, useRef, useState, type ReactN
 import SettingsSaveBar from "@/components/ui/SettingsSaveBar";
 import ModalDialog from "@/components/ui/ModalDialog";
 import { settingsFormSnapshot } from "@/lib/settings-draft";
-import { Activity, Bell, Building2, CalendarClock, KeyRound, LayoutGrid, Link2, LoaderCircle, MessageCircle, Monitor, RefreshCw, ShieldCheck, ShoppingCart, SlidersHorizontal, Store, type LucideIcon } from "lucide-react";
+import { Bell, Building2, CalendarClock, KeyRound, LayoutGrid, Link2, LoaderCircle, MessageCircle, Monitor, ShieldCheck, ShoppingCart, SlidersHorizontal, Store, type LucideIcon } from "lucide-react";
 import WhatsappAutoSettings from "@/components/public-order/WhatsappAutoSettings";
 import { brand } from "@/lib/brand";
 import { publicOrderUrl, whatsappGreetingText } from "@/lib/public-order";
@@ -27,24 +27,25 @@ import {
   useCompanySettings,
   useDeleteSession,
   useRevokeOtherSessions,
-  useRunJob,
   useSaveCompanySettings,
   useSecurityOverview,
   useUpdatePreferences,
-  type JobStatusData,
 } from "@/features/settings/hooks/useSettings";
 
 // Abas nomeadas pelo que o dono procura. Cada dado tem uma aba só:
 // telefone/WhatsApp mora em "WhatsApp", capacidade em "Pedidos e
 // encomendas", endereço público em "Loja" — o resto só aponta pra cá.
+// Ordem pela frequência do dono, não pela ordem do código: o que ele
+// mexe toda semana primeiro; área/módulos, segurança e preferências
+// (padrão que quase nunca muda) por último.
 const tabs: { id: SettingsTab; labelKey: string; descriptionKey: string; icon: LucideIcon }[] = [
   { id: "company", labelKey: "company", descriptionKey: "companyDescription", icon: Building2 },
-  { id: "segment", labelKey: "segment", descriptionKey: "segmentDescription", icon: LayoutGrid },
-  { id: "publicLink", labelKey: "publicLink", descriptionKey: "publicLinkDescription", icon: Link2 },
   { id: "whatsapp", labelKey: "whatsapp", descriptionKey: "whatsappDescription", icon: MessageCircle },
+  { id: "publicLink", labelKey: "publicLink", descriptionKey: "publicLinkDescription", icon: Link2 },
   { id: "orders", labelKey: "orders", descriptionKey: "ordersDescription", icon: CalendarClock },
   { id: "sales", labelKey: "sales", descriptionKey: "salesDescription", icon: ShoppingCart },
   { id: "notifications", labelKey: "notifications", descriptionKey: "notificationsDescription", icon: Bell },
+  { id: "segment", labelKey: "segment", descriptionKey: "segmentDescription", icon: LayoutGrid },
   { id: "security", labelKey: "security", descriptionKey: "securityDescription", icon: ShieldCheck },
   { id: "preferences", labelKey: "preferences", descriptionKey: "preferencesDescription", icon: SlidersHorizontal },
 ];
@@ -224,27 +225,28 @@ function CompanyForm({ company }: { company: CompanySettings }) {
   const t = useT();
   return (
     <div className="space-y-5">
-      <p className="text-[11px] leading-4 text-slate-500">Nome que o cliente vê, dados de cadastro e endereços desta loja. O telefone/WhatsApp fica na aba WhatsApp, num lugar só.</p>
-      <div className="grid gap-4 sm:grid-cols-2">
-        <Field label={t("settings.panel.company.tradeName")} id="tradeName"><input id="tradeName" name="tradeName" required minLength={2} defaultValue={company.tradeName} className={inputClass} /></Field>
-        <Field label={t("settings.panel.company.legalName")} id="legalName"><input id="legalName" name="legalName" minLength={2} defaultValue={company.legalName ?? ""} className={inputClass} /></Field>
-        <Field label={t("settings.panel.company.document")} id="document"><input id="document" name="document" defaultValue={company.document ?? ""} inputMode="numeric" placeholder={t("settings.panel.company.documentPlaceholder")} className={inputClass} /></Field>
-        <Field label="E-mail da loja (cobrança e avisos)" id="email"><input id="email" name="email" type="email" defaultValue={company.email ?? ""} className={inputClass} /></Field>
-      </div>
-      <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50 px-4 py-3">
-        <p className="text-xs text-slate-600"><span className="font-bold text-slate-800">WhatsApp da loja:</span> {company.phoneConflict?.publicLink || company.phone || "não informado"}</p>
-        <a href="/configuracoes?secao=whatsapp" className="text-xs font-bold text-orange-700 hover:text-orange-900">Editar na aba WhatsApp →</a>
-      </div>
-      <h3 className="border-t border-slate-100 pt-5 text-xs font-bold text-slate-800">Endereço de cadastro (só você vê)</h3>
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <Section title="Como o cliente vê sua loja">
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Field label={t("settings.panel.company.tradeName")} id="tradeName"><input id="tradeName" name="tradeName" required minLength={2} defaultValue={company.tradeName} className={inputClass} /></Field>
+          <Field label="E-mail da loja (cobrança e avisos)" id="email"><input id="email" name="email" type="email" defaultValue={company.email ?? ""} className={inputClass} /></Field>
+        </div>
+      </Section>
+      <p className="text-sm text-slate-600">WhatsApp se configura só na aba WhatsApp. <a href="/configuracoes?secao=whatsapp" className="font-bold text-orange-700">Configurar em Configurações &gt; WhatsApp →</a></p>
+      <Advanced title="Dados de cadastro" summary="Razão social, CPF/CNPJ e endereço de cadastro — só você vê, nunca é publicado">
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Field label={t("settings.panel.company.legalName")} id="legalName"><input id="legalName" name="legalName" minLength={2} defaultValue={company.legalName ?? ""} className={inputClass} /></Field>
+          <Field label={t("settings.panel.company.document")} id="document"><input id="document" name="document" defaultValue={company.document ?? ""} inputMode="numeric" placeholder={t("settings.panel.company.documentPlaceholder")} className={inputClass} /></Field>
+        </div>
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <Field label={t("settings.panel.company.zip")} id="postalCode"><input id="postalCode" name="postalCode" defaultValue={company.postalCode ?? ""} className={inputClass} /></Field>
         <Field label={t("settings.panel.company.street")} id="street" className="lg:col-span-2"><input id="street" name="street" defaultValue={company.street ?? ""} className={inputClass} /></Field>
         <Field label={t("settings.panel.company.number")} id="number"><input id="number" name="number" defaultValue={company.number ?? ""} className={inputClass} /></Field>
         <Field label={t("settings.panel.company.city")} id="city" className="lg:col-span-2"><input id="city" name="city" defaultValue={company.city ?? ""} className={inputClass} /></Field>
         <Field label={t("settings.panel.company.state")} id="state"><input id="state" name="state" maxLength={2} defaultValue={company.state ?? ""} className={inputClass} /></Field>
-      </div>
+        </div>
+      </Advanced>
       <div>
-        <h3 className="text-xs font-bold text-slate-800">Endereço que o cliente vê no link público</h3>
+        <h3 className="text-sm font-extrabold text-slate-900">Endereço que o cliente vê no link público</h3>
         <p className="mb-2 mt-1 text-[11px] leading-4 text-slate-500">É o endereço de retirada/localização mostrado na vitrine e no acompanhamento do pedido. Deixe vazio para não mostrar endereço ao cliente — o endereço de cadastro acima nunca é publicado sozinho.</p>
         <input id="publicLocationAddress" name="publicLocationAddress" maxLength={300} defaultValue={company.publicOrderConfig?.publicLocationAddress ?? ""} placeholder="Rua, número, bairro, cidade" className={inputClass} />
       </div>
@@ -278,9 +280,7 @@ function SegmentForm({ company, onDraftChange }: { company: CompanySettings; onD
         <p className="mb-3 mt-1 text-[11px] leading-4 text-slate-500">O segmento muda menu, tela inicial e vocabulário desta loja. Trocar de área não apaga nenhum dado: produtos, clientes, vendas, caixa e financeiro continuam intactos.</p>
         <SegmentPicker value={segment} onChange={changeSegment} />
       </div>
-      <div>
-        <h3 className="text-xs font-bold text-slate-800">Módulos desta loja</h3>
-        <p className="mb-3 mt-1 text-[11px] leading-4 text-slate-500">Desligar um módulo só esconde a tela do menu. O histórico continua no financeiro e nos relatórios, e você pode religar quando quiser.</p>
+      <Advanced title="Módulos desta loja" summary={`${modules.size} de ${MODULE_KEYS.length} ligados — desligar só esconde a tela do menu, o histórico continua`}>
         <div className="grid gap-2 sm:grid-cols-2">
           {MODULE_KEYS.map((key) => (
             <label key={key} className="flex cursor-pointer items-center justify-between gap-3 rounded-xl border border-slate-200 px-3.5 py-3">
@@ -293,7 +293,7 @@ function SegmentForm({ company, onDraftChange }: { company: CompanySettings; onD
             </label>
           ))}
         </div>
-      </div>
+      </Advanced>
     </div>
   );
 }
@@ -346,11 +346,10 @@ function OrdersForm({ company }: { company: CompanySettings }) {
         <input id="scheduledOrderDailyCapacity" name="scheduledOrderDailyCapacity" type="number" inputMode="numeric" min={1} max={10000} defaultValue={conflict?.publicLink ?? company.scheduledOrderDailyCapacity ?? ""} className={inputClass} />
       </Field>
       <p className="-mt-3 text-[11px] text-slate-500">Ao atingir a capacidade, o sistema avisa — não bloqueia o pedido.</p>
-      <SettingsGroup title="Impressão">
+      <Advanced title="Impressão" summary="Comanda da cozinha e ficha da encomenda">
         <Toggle name="kitchenAutoPrint" title="Imprimir comanda da cozinha automaticamente" description="Ao lançar um pedido, a comanda sai direto na impressora." defaultChecked={company.kitchenAutoPrint ?? true} />
         <Toggle name="scheduledOrderAutoPrint" title="Imprimir ficha da encomenda automaticamente" description="Ao criar ou confirmar uma encomenda, a ficha sai direto." defaultChecked={company.scheduledOrderAutoPrint ?? true} />
         <Toggle name="scheduledOrderShowBalance" title="Mostrar saldo a receber na ficha" description="Total menos o sinal já pago, impresso na ficha da encomenda." defaultChecked={Boolean(company.scheduledOrderShowBalance)} />
-      </SettingsGroup>
       <div className="grid gap-4 sm:grid-cols-2">
         <Field label="Papel da comanda da cozinha" id="kitchenPrintFormat">
           <select id="kitchenPrintFormat" name="kitchenPrintFormat" defaultValue={company.kitchenPrintFormat ?? "THERMAL_80"} className={inputClass}><option value="THERMAL_80">Térmica 80mm</option><option value="A4">A4</option></select>
@@ -359,6 +358,7 @@ function OrdersForm({ company }: { company: CompanySettings }) {
           <select id="scheduledOrderPrintFormat" name="scheduledOrderPrintFormat" defaultValue={company.scheduledOrderPrintFormat ?? "THERMAL_80"} className={inputClass}><option value="THERMAL_80">Térmica 80mm</option><option value="A4">A4</option></select>
         </Field>
       </div>
+      </Advanced>
     </div>
   );
 }
@@ -366,21 +366,41 @@ function OrdersForm({ company }: { company: CompanySettings }) {
 function PreferencesForm({ preferences }: { preferences: import("@/features/settings/hooks/useSettings").RegionalPreferences }) {
   const t = useT();
   const { locale } = useI18n();
-  return <div className="space-y-5">
-    <div className="grid gap-4 sm:grid-cols-2">
-      <Field label={t("settings.regional.language")} id="locale"><select id="locale" name="locale" defaultValue={preferences?.locale ?? locale} className={inputClass}>{supportedLocales.map((item) => <option key={item} value={item}>{localeLabels[item].label}</option>)}</select></Field>
-      <Field label={t("settings.regional.country")} id="country"><select id="country" name="country" defaultValue={preferences?.country ?? "BR"} className={inputClass}>{REGION_CODES.map((code) => <option key={code} value={code}>{regionName(code, locale)}</option>)}</select></Field>
-      <Field label={t("settings.regional.currency")} id="preferredCurrency"><select id="preferredCurrency" name="preferredCurrency" defaultValue={preferences?.preferredCurrency ?? "BRL"} className={inputClass}>{CURRENCY_CODES.map((code) => <option key={code} value={code}>{code} — {currencyName(code, locale)}</option>)}</select></Field>
-      <Field label={t("settings.regional.timezone")} id="timezone"><select id="timezone" name="timezone" defaultValue={preferences?.timezone ?? "America/Sao_Paulo"} className={inputClass}>{TIME_ZONE_OPTIONS.map((zone) => <option key={zone} value={zone}>{zone}</option>)}</select></Field>
-    </div>
-    <p className="rounded-xl border border-orange-100 bg-orange-50 p-3 text-[10px] leading-4 text-orange-700">{t("settings.regional.note")} {t("settings.regional.languageHint")}</p>
-    <p className="text-[10px] text-slate-400">{t("settings.regional.description")}</p>
+  const current = [localeLabels[(preferences?.locale ?? locale) as Locale]?.label, regionName(preferences?.country ?? "BR", locale), preferences?.preferredCurrency ?? "BRL", preferences?.timezone ?? "America/Sao_Paulo"].join(" · ");
+  return <div className="space-y-4">
+    <p className="text-sm text-slate-600">Padrão da sua conta: <strong className="text-slate-900">{current}</strong></p>
+    <Advanced title="Alterar idioma, país, moeda e fuso" summary="Quase nunca precisa mudar">
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Field label={t("settings.regional.language")} id="locale"><select id="locale" name="locale" defaultValue={preferences?.locale ?? locale} className={inputClass}>{supportedLocales.map((item) => <option key={item} value={item}>{localeLabels[item].label}</option>)}</select></Field>
+        <Field label={t("settings.regional.country")} id="country"><select id="country" name="country" defaultValue={preferences?.country ?? "BR"} className={inputClass}>{REGION_CODES.map((code) => <option key={code} value={code}>{regionName(code, locale)}</option>)}</select></Field>
+        <Field label={t("settings.regional.currency")} id="preferredCurrency"><select id="preferredCurrency" name="preferredCurrency" defaultValue={preferences?.preferredCurrency ?? "BRL"} className={inputClass}>{CURRENCY_CODES.map((code) => <option key={code} value={code}>{code} — {currencyName(code, locale)}</option>)}</select></Field>
+        <Field label={t("settings.regional.timezone")} id="timezone"><select id="timezone" name="timezone" defaultValue={preferences?.timezone ?? "America/Sao_Paulo"} className={inputClass}>{TIME_ZONE_OPTIONS.map((zone) => <option key={zone} value={zone}>{zone}</option>)}</select></Field>
+      </div>
+    </Advanced>
   </div>;
 }
 
 function SalesForm({ company }: { company: CompanySettings }) { const t = useT(); return <div className="space-y-5"><div className="grid gap-4 sm:grid-cols-2"><Field label={t("settings.panel.sales.defaultPayment")} id="defaultPayment"><select id="defaultPayment" name="defaultPayment" defaultValue={company.defaultPayment} className={inputClass}><option value="PIX">PIX</option><option value="CASH">Dinheiro</option><option value="DEBIT_CARD">Cartão de débito</option><option value="CREDIT_CARD">Cartão de crédito</option><option value="BOLETO">Boleto</option></select></Field><Field label={t("settings.panel.sales.maxDiscount")} id="maximumDiscount"><input id="maximumDiscount" name="maximumDiscount" type="number" min={0} max={100} step="0.5" defaultValue={company.maximumDiscount} className={inputClass} /></Field></div><SettingsGroup title={t("settings.panel.sales.rulesApplied")}><Toggle name="requireCustomer" title={t("settings.panel.sales.requireCustomerTitle")} description={t("settings.panel.sales.requireCustomerHint")} defaultChecked={company.requireCustomer} /><Toggle name="allowPendingSales" title={t("settings.panel.sales.allowPendingSalesTitle")} description={t("settings.panel.notifications.receivablesNote")} defaultChecked={company.allowPendingSales} /><Toggle name="allowNegativeStock" title={t("settings.panel.sales.allowNegativeStockTitle")} description="Permite vender/pedir mais do que o disponível (desligado: bloqueia a operação)." defaultChecked={company.allowNegativeStock} /></SettingsGroup></div>; }
-function NotificationsForm({ company }: { company: CompanySettings }) { const t = useT(); return <div className="space-y-5"><SettingsGroup title={t("settings.panel.notifications.systemTitle")}><Toggle name="lowStockNotification" title={t("settings.panel.notifications.lowStockTitle")} description={t("settings.panel.notifications.lowStockHint")} defaultChecked={company.lowStockNotification} /><Toggle name="overdueAccountNotification" title={t("settings.panel.notifications.overdueTitle")} description={t("settings.panel.notifications.overdueHint")} defaultChecked={company.overdueAccountNotification} /><Toggle name="saleNotification" title={t("settings.panel.notifications.newSalesTitle")} description={t("settings.panel.notifications.digestHint")} defaultChecked={company.saleNotification} /></SettingsGroup><SettingsGroup title={t("settings.panel.notifications.monthlyTitle")}><Toggle name="monthlyReportEnabled" title={t("settings.panel.notifications.monthlyToggle")} description={t("settings.panel.notifications.monthlyHint")} defaultChecked={company.monthlyReportEnabled} /><Field label={t("settings.panel.notifications.monthlyEmail")} id="monthlyReportEmail"><input id="monthlyReportEmail" name="monthlyReportEmail" type="email" defaultValue={company.monthlyReportEmail ?? ""} placeholder={t("settings.panel.notifications.monthlyEmailPlaceholder")} className={inputClass} /></Field></SettingsGroup><div className="grid gap-4 sm:grid-cols-2"><Field label={t("settings.panel.notifications.summaryEmail")} id="summaryEmail"><input id="summaryEmail" name="summaryEmail" type="email" defaultValue={company.summaryEmail ?? ""} className={inputClass} /></Field><Field label={t("settings.panel.notifications.frequencyTitle")} id="summaryFrequency"><select id="summaryFrequency" name="summaryFrequency" defaultValue={company.summaryFrequency} className={inputClass}><option value="daily">{t("settings.panel.notifications.daily")}</option><option value="weekly">{t("settings.panel.notifications.weekly")}</option><option value="disabled">{t("settings.panel.notifications.disabled")}</option></select></Field></div><p className="text-[10px] leading-4 text-slate-400">Os e-mails desta aba são destinatários extras opcionais. Sem preencher, resumo e relatório vão para o e-mail da loja (aba Loja) e para os donos. {t("settings.panel.notifications.notes")}</p></div>; }
-const emptyJobs: JobStatusData = { emails: { queued: 0, sent: 0, failed: 0 }, recentRuns: [] };
+function NotificationsForm({ company }: { company: CompanySettings }) {
+  const t = useT();
+  return <div className="space-y-5">
+    <SettingsGroup title={t("settings.panel.notifications.systemTitle")}>
+      <Toggle name="lowStockNotification" title={t("settings.panel.notifications.lowStockTitle")} description={t("settings.panel.notifications.lowStockHint")} defaultChecked={company.lowStockNotification} />
+      <Toggle name="overdueAccountNotification" title={t("settings.panel.notifications.overdueTitle")} description={t("settings.panel.notifications.overdueHint")} defaultChecked={company.overdueAccountNotification} />
+      <Toggle name="saleNotification" title={t("settings.panel.notifications.newSalesTitle")} description={t("settings.panel.notifications.digestHint")} defaultChecked={company.saleNotification} />
+    </SettingsGroup>
+    <Advanced title="Resumos por e-mail" summary="Resumo do dia e relatório do mês — sem preencher, vão para o e-mail da loja">
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Field label={t("settings.panel.notifications.summaryEmail")} id="summaryEmail"><input id="summaryEmail" name="summaryEmail" type="email" defaultValue={company.summaryEmail ?? ""} placeholder="Usar o e-mail da loja" className={inputClass} /></Field>
+        <Field label={t("settings.panel.notifications.frequencyTitle")} id="summaryFrequency"><select id="summaryFrequency" name="summaryFrequency" defaultValue={company.summaryFrequency} className={inputClass}><option value="daily">{t("settings.panel.notifications.daily")}</option><option value="weekly">{t("settings.panel.notifications.weekly")}</option><option value="disabled">{t("settings.panel.notifications.disabled")}</option></select></Field>
+      </div>
+      <SettingsGroup title={t("settings.panel.notifications.monthlyTitle")}>
+        <Toggle name="monthlyReportEnabled" title={t("settings.panel.notifications.monthlyToggle")} description={t("settings.panel.notifications.monthlyHint")} defaultChecked={company.monthlyReportEnabled} />
+      </SettingsGroup>
+      <Field label={t("settings.panel.notifications.monthlyEmail")} id="monthlyReportEmail"><input id="monthlyReportEmail" name="monthlyReportEmail" type="email" defaultValue={company.monthlyReportEmail ?? ""} placeholder={t("settings.panel.notifications.monthlyEmailPlaceholder")} className={inputClass} /></Field>
+    </Advanced>
+  </div>;
+}
 
 function SecurityForm({ company }: { company: CompanySettings }) {
   const { formatDateTime } = useFormatters();
@@ -389,11 +409,8 @@ function SecurityForm({ company }: { company: CompanySettings }) {
   const changePasswordMutation = useChangePassword();
   const deleteSessionMutation = useDeleteSession();
   const revokeOthersMutation = useRevokeOtherSessions();
-  const runJobMutation = useRunJob();
-  const busy = changePasswordMutation.isPending || deleteSessionMutation.isPending || revokeOthersMutation.isPending || runJobMutation.isPending;
+  const busy = changePasswordMutation.isPending || deleteSessionMutation.isPending || revokeOthersMutation.isPending;
   const sessions = overview?.sessions ?? [];
-  const audit = overview?.audit ?? [];
-  const jobs = overview?.jobs ?? emptyJobs;
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [confirmation, setConfirmation] = useState("");
@@ -412,32 +429,40 @@ function SecurityForm({ company }: { company: CompanySettings }) {
     try { const result = await revokeOthersMutation.mutateAsync(); setFeedback(t("settings.panel.security.endOthersDone", { count: result.revoked })); }
     catch (cause) { setFeedback(cause instanceof Error ? cause.message : t("settings.panel.security.endOthersFailed")); }
   }
-  async function runJob(path: "email" | "summaries") {
-    try { setFeedback(""); await runJobMutation.mutateAsync({ path }); setFeedback(path === "email" ? t("settings.panel.jobs.queueProcessed") : "Resumo e alertas processados."); }
-    catch (cause) { setFeedback(cause instanceof Error ? cause.message : t("settings.panel.errors.run")); }
-  }
   return <div className="space-y-5">
-    <div className="grid gap-4 sm:grid-cols-2"><Field label={t("settings.panel.security.sessionTimeout")} id="sessionTimeout"><input id="sessionTimeout" name="sessionTimeout" type="number" min={5} max={480} step={5} defaultValue={company.sessionTimeout} className={inputClass} /></Field><Field label={t("settings.panel.security.lockoutAttempts")} id="loginAttempts"><input id="loginAttempts" name="loginAttempts" type="number" min={3} max={10} defaultValue={company.loginAttempts} className={inputClass} /></Field></div>
-    <div className="rounded-xl border border-green-200 bg-green-50 p-3 text-[10px] leading-4 text-green-800">{t("settings.panel.security.policyNote")}</div>
     <SettingsGroup title={t("settings.panel.security.confirmations")}>
       <Toggle name="requirePasswordForRecords" title={t("settings.panel.security.recordsTitle")} description={t("settings.panel.security.recordsHint")} defaultChecked={company.requirePasswordForRecords} />
       <Toggle name="requirePasswordForSaleReturns" title={t("settings.panel.security.returnsTitle")} description={t("settings.panel.security.returnsHint")} defaultChecked={company.requirePasswordForSaleReturns} />
     </SettingsGroup>
+    <Advanced title="Avançado" summary="Tempo de sessão e bloqueio de login — padrão seguro, raramente precisa mudar">
+      <div className="grid gap-4 sm:grid-cols-2"><Field label={t("settings.panel.security.sessionTimeout")} id="sessionTimeout"><input id="sessionTimeout" name="sessionTimeout" type="number" min={5} max={480} step={5} defaultValue={company.sessionTimeout} className={inputClass} /></Field><Field label={t("settings.panel.security.lockoutAttempts")} id="loginAttempts"><input id="loginAttempts" name="loginAttempts" type="number" min={3} max={10} defaultValue={company.loginAttempts} className={inputClass} /></Field></div>
+      <p className="text-xs leading-5 text-slate-500">{t("settings.panel.security.policyNote")}</p>
+    </Advanced>
 
     <section className="rounded-xl border border-slate-200 p-4"><div className="flex items-center gap-2"><KeyRound className="size-4 text-orange-600" /><h3 className="text-xs font-bold text-slate-800">{t("settings.panel.security.passwordTitle")}</h3></div><div className="mt-4 grid gap-4 sm:grid-cols-3"><Field label={t("settings.panel.security.currentPassword")} id="currentPassword"><input id="currentPassword" type="password" autoComplete="current-password" value={currentPassword} onChange={(event) => setCurrentPassword(event.target.value)} className={inputClass} /></Field><Field label={t("settings.panel.security.newPasswordLabel")} id="newPassword"><input id="newPassword" type="password" autoComplete="new-password" value={newPassword} onChange={(event) => setNewPassword(event.target.value)} className={inputClass} /></Field><Field label={t("settings.panel.security.confirmPassword")} id="passwordConfirmation"><input id="passwordConfirmation" type="password" autoComplete="new-password" value={confirmation} onChange={(event) => setConfirmation(event.target.value)} className={inputClass} /></Field></div><button type="button" disabled={busy || !currentPassword || !newPassword} onClick={() => void changePassword()} className="mt-3 h-10 rounded-xl bg-orange-600 px-4 text-xs font-bold text-white disabled:opacity-50">{t("settings.panel.security.passwordAction")}</button></section>
     <section className="rounded-xl border border-slate-200 p-4"><div className="flex flex-wrap items-center justify-between gap-3"><div className="flex items-center gap-2"><Monitor className="size-4 text-orange-600" /><div><h3 className="text-xs font-bold text-slate-800">{t("settings.panel.security.sessions")}</h3><p className="text-[10px] text-slate-400">{t("settings.panel.security.sessionsHint")}</p></div></div><button type="button" disabled={busy || sessions.length < 2} onClick={() => void revokeOthers()} className="h-9 rounded-xl border border-slate-200 px-3 text-[10px] font-bold text-slate-600 disabled:opacity-40">{t("settings.panel.security.endOthers")}</button></div><div className="mt-3 divide-y divide-slate-100">{sessions.map((session) => <div key={session.id} className="flex items-center justify-between gap-3 py-3"><div className="min-w-0"><p className="truncate text-xs font-bold text-slate-700">{session.deviceName || session.userAgent || t("settings.panel.security.unknownBrowser")}</p><p className="mt-1 text-[10px] text-slate-400">{session.ipAddress || t("settings.panel.security.unknownIp")} · início {formatDateTime(session.createdAt)} · expira {formatDateTime(session.expiresAt)}</p></div>{session.current ? <span className="rounded-full bg-green-50 px-2 py-1 text-[9px] font-bold text-green-700">{t("settings.panel.security.currentSession")}</span> : <button type="button" disabled={busy} onClick={() => void revokeSession(session.id)} className="text-[10px] font-bold text-red-600">{t("settings.panel.security.end")}</button>}</div>)}</div></section>
-    <section className="rounded-xl border border-slate-200 p-4"><div className="flex flex-wrap items-center justify-between gap-3"><div className="flex items-center gap-2"><Activity className="size-4 text-orange-600" /><div><h3 className="text-xs font-bold text-slate-800">{t("settings.panel.jobs.title")}</h3><p className="text-[10px] text-slate-400">Fila, reenvios e resumos desta empresa.</p></div></div><div className="flex gap-2"><button type="button" disabled={busy} onClick={() => void runJob("email")} className="flex h-9 items-center gap-1.5 rounded-xl border border-slate-200 px-3 text-[10px] font-bold text-slate-600 disabled:opacity-40"><RefreshCw className="size-3" /> Processar fila</button><button type="button" disabled={busy} onClick={() => void runJob("summaries")} className="h-9 rounded-xl bg-orange-600 px-3 text-[10px] font-bold text-white disabled:opacity-40">{t("settings.panel.notifications.generate")}</button></div></div><div className="mt-4 grid grid-cols-3 gap-2"><JobMetric label={t("settings.panel.security.queue")} value={jobs.emails.queued} tone="amber" /><JobMetric label={t("settings.panel.security.sent")} value={jobs.emails.sent} tone="green" /><JobMetric label={t("settings.panel.security.failed")} value={jobs.emails.failed} tone="red" /></div><div className="mt-3 divide-y divide-slate-100">{jobs.recentRuns.slice(0, 5).map((run) => <div key={run.id} className="flex items-center justify-between gap-3 py-2.5"><div><p className="text-[10px] font-bold text-slate-700">{run.name === "EMAIL_DELIVERY" ? "Entrega de e-mails" : "Resumo e alertas"}</p><p className="text-[9px] text-slate-400">{run.processed} item(ns) · {formatDateTime(run.startedAt)}</p></div><span className={`rounded-full px-2 py-1 text-[9px] font-bold ${jobStatusClass(run.status)}`}>{jobStatusLabel(run.status, t)}</span></div>)}{!jobs.recentRuns.length && <p className="py-3 text-[10px] text-slate-400">{t("settings.panel.jobs.empty")}</p>}</div></section>
-    <section className="rounded-xl border border-slate-200 p-4"><h3 className="text-xs font-bold text-slate-800">{t("settings.panel.audit.title")}</h3><div className="mt-3 divide-y divide-slate-100">{audit.slice(0, 8).map((entry) => <div key={entry.id} className="flex justify-between gap-3 py-2.5"><div><p className="text-[10px] font-bold text-slate-700">{auditLabel(entry.action, t)}</p><p className="text-[9px] text-slate-400">{entry.userName} · {entry.entityType}</p></div><time className="text-[9px] text-slate-400">{formatDateTime(entry.createdAt)}</time></div>)}{!audit.length && <p className="py-3 text-[10px] text-slate-400">{t("settings.panel.audit.empty")}</p>}</div></section>
     {feedback && <div role="status" className="rounded-xl border border-yellow-200 bg-yellow-50 p-3 text-[10px] font-semibold text-yellow-800">{feedback}</div>}
   </div>;
 }
-function JobMetric({ label, value, tone }: { label: string; value: number; tone: "amber" | "green" | "red" }) { const colors = { amber: "bg-amber-50 text-amber-700", green: "bg-green-50 text-green-700", red: "bg-red-50 text-red-700" }; return <div className={`rounded-xl p-3 ${colors[tone]}`}><p className="text-lg font-black">{value}</p><p className="text-[9px] font-bold uppercase tracking-wide">{label}</p></div>; }
-function jobStatusLabel(status: string, t: (key: string) => string) { return ({ COMPLETED: t("settings.panel.jobs.statuses.COMPLETED"), FAILED: t("settings.panel.jobs.statuses.FAILED"), SKIPPED: t("settings.panel.jobs.statuses.SKIPPED"), RUNNING: t("settings.panel.jobs.statuses.RUNNING") } as Record<string, string>)[status] ?? status; }
-function jobStatusClass(status: string) { return status === "COMPLETED" ? "bg-green-50 text-green-700" : status === "FAILED" ? "bg-red-50 text-red-700" : status === "RUNNING" ? "bg-yellow-50 text-yellow-700" : "bg-slate-100 text-slate-600"; }
+// Sanfona padrão das Configurações: o raro/padrão fica recolhido com
+// resumo no cabeçalho; os campos continuam no formulário e salvam igual.
+function Advanced({ title, summary, children }: { title: string; summary?: string; children: ReactNode }) {
+  return <details className="group rounded-xl border border-slate-200">
+    <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 [&::-webkit-details-marker]:hidden">
+      <span><span className="block text-sm font-bold text-slate-800">{title}</span>{summary && <span className="text-xs text-slate-500">{summary}</span>}</span>
+      <span aria-hidden className="text-slate-400 transition group-open:rotate-180">▾</span>
+    </summary>
+    <div className="space-y-4 border-t border-slate-100 px-4 py-4">{children}</div>
+  </details>;
+}
+function Section({ title, hint, children }: { title: string; hint?: string; children: ReactNode }) {
+  return <section className="space-y-4">
+    <div><h3 className="text-sm font-extrabold text-slate-900">{title}</h3>{hint && <p className="mt-0.5 text-xs leading-5 text-slate-500">{hint}</p>}</div>
+    {children}
+  </section>;
+}
 
-function auditLabel(action: string, t: (key: string) => string) { return ({ LOGIN_SUCCESS: "Login realizado", LOGIN_FAILURE: "Tentativa de login inválida", PASSWORD_CHANGED: t("settings.panel.security.passwordChanged"), SESSION_REVOKED: t("settings.panel.security.sessionEnded"), COMPANY_UPDATED: "Empresa atualizada", EMPLOYEE_CREATED: "Funcionário criado", EMPLOYEE_ROLE_CHANGED: "Papel alterado", EMPLOYEE_STATUS_CHANGED: "Acesso alterado", SUBSCRIPTION_REQUESTED: "Solicitação de assinatura", CASH_REGISTER_OPENED: "Caixa aberto", CASH_REGISTER_CLOSED: "Caixa fechado", CASH_MOVEMENT_RECORDED: "Movimentação de caixa", SUPPLIER_CREATED: "Fornecedor criado", SUPPLIER_UPDATED: "Fornecedor atualizado", PURCHASE_CREATED: "Compra criada", PURCHASE_RECEIVED: "Compra recebida", PURCHASE_CANCELLED: "Compra cancelada", CATEGORY_CREATED: "Categoria criada", CATEGORY_UPDATED: "Categoria atualizada", SERVICE_CREATED: "Serviço criado", SERVICE_UPDATED: "Serviço atualizado", BUSINESS_GROUP_CREATED: "Grupo de lojas criado", UNIT_CREATED: "Nova loja criada", STOCK_TRANSFERRED: "Estoque transferido entre lojas", FINANCIAL_PAYMENT_RECORDED: "Pagamento financeiro registrado" } as Record<string, string>)[action] ?? action; }
-
-const inputClass = "h-11 w-full rounded-xl border border-slate-200 bg-white px-3.5 text-sm text-slate-950 outline-none focus:border-orange-400 focus:ring-4 focus:ring-orange-100 disabled:bg-slate-50 disabled:text-slate-400";
+const inputClass = "h-11 w-full rounded-xl border border-slate-200 bg-white px-3.5 text-base text-slate-950 outline-none focus:border-orange-400 focus:ring-4 focus:ring-orange-100 disabled:bg-slate-50 disabled:text-slate-400";
 function Field({ label, id, children, className = "" }: { label: string; id: string; children: ReactNode; className?: string }) { return <div className={className}><label htmlFor={id} className="mb-1.5 block text-xs font-bold text-slate-700">{label}</label>{children}</div>; }
 function SettingsGroup({ title, children }: { title: string; children: ReactNode }) { return <fieldset className="overflow-hidden rounded-xl border border-slate-200"><legend className="sr-only">{title}</legend><div className="border-b border-slate-200 bg-slate-50 px-4 py-2.5 text-[10px] font-bold uppercase tracking-wider text-slate-500">{title}</div><div className="divide-y divide-slate-100">{children}</div></fieldset>; }
 function Toggle({ name, title, description, defaultChecked }: { name: string; title: string; description: string; defaultChecked: boolean }) { return <label className="flex cursor-pointer items-center justify-between gap-4 px-4 py-3"><span><span className="block text-xs font-bold text-slate-700">{title}</span><span className="text-[10px] text-slate-400">{description}</span></span><span className="relative shrink-0"><input type="checkbox" name={name} defaultChecked={defaultChecked} className="peer sr-only" /><span className="block h-6 w-11 rounded-full bg-slate-200 peer-checked:bg-orange-600" /><span className="absolute left-1 top-1 size-4 rounded-full bg-white shadow-sm transition peer-checked:translate-x-5" /></span></label>; }

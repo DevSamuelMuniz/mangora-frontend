@@ -603,7 +603,7 @@ export default function ScheduledOrdersBoard() {
                             </button>
                           )}
                         </div>
-                        <details open={!publicPending} className="group mt-4 rounded-xl border border-slate-200 bg-white">
+                        <details className="group mt-4 rounded-xl border border-slate-200 bg-white">
                           <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 rounded-xl px-3 py-2 text-sm font-bold text-slate-700 focus-visible:outline-2 focus-visible:outline-orange-600">
                             <span>{t("scheduledOrders.checklist")} <span className="ml-1 tabular-nums text-slate-500">{checklist.filter((item) => item.done).length}/{checklist.length}</span></span>
                             <ChevronDown className="size-4 transition-transform group-open:rotate-180" aria-hidden />

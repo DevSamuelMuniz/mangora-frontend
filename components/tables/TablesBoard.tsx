@@ -215,7 +215,9 @@ export default function TablesBoard() {
         </p>
       )}
 
-      <section aria-label="Impressão automática da comanda" className="mt-5 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+      <details className="group mt-5 rounded-2xl border border-slate-200 bg-white shadow-sm">
+        <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 [&::-webkit-details-marker]:hidden"><span className="flex items-center gap-2 text-sm font-black text-slate-950"><Printer className="size-4 text-orange-600" /> Comanda de cozinha automática <span className="font-bold text-slate-500">· {autoPrint ? "ligada" : "desligada"}</span></span><span aria-hidden className="text-slate-400 transition group-open:rotate-180">▾</span></summary>
+      <section aria-label="Impressão automática da comanda" className="border-t border-slate-100 p-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h2 className="flex items-center gap-2 text-sm font-black text-slate-950">
@@ -253,9 +255,11 @@ export default function TablesBoard() {
           ))}
         </div>
       </section>
+      </details>
 
-      <section aria-label="Cadastrar mesas" className="mt-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
-        <h2 className="text-sm font-black text-slate-950">Cadastrar mesas</h2>
+      <details open={!list.length} className="group mt-4 rounded-2xl border border-slate-200 bg-white shadow-sm">
+        <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 [&::-webkit-details-marker]:hidden"><span className="text-sm font-black text-slate-950">Cadastrar mesas</span><span aria-hidden className="text-slate-400 transition group-open:rotate-180">▾</span></summary>
+      <section aria-label="Cadastrar mesas" className="border-t border-slate-100 p-4">
         <div className="mt-3 flex flex-wrap items-end gap-3">
           <label className="text-xs font-bold text-slate-700">
             Quantidade de mesas
@@ -309,6 +313,7 @@ export default function TablesBoard() {
           </button>
         </div>
       </section>
+      </details>
 
       {isLoading && <p className="mt-6 text-sm text-slate-400">Carregando mesas…</p>}
 

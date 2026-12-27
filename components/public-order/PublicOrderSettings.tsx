@@ -10,7 +10,6 @@ import {
   ExternalLink,
   Link2,
   LoaderCircle,
-  MessageCircle,
   Plus,
   Save,
   Trash2,
@@ -49,7 +48,7 @@ import type {
  */
 
 const inputClass =
-  "h-11 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm font-semibold text-slate-900 outline-none focus:border-orange-500 focus:ring-4 focus:ring-orange-100";
+  "h-11 w-full rounded-xl border border-slate-200 bg-white px-3 text-base font-semibold text-slate-900 outline-none focus:border-orange-500 focus:ring-4 focus:ring-orange-100";
 const labelClass = "block text-sm font-bold text-slate-700";
 
 type Draft = {
@@ -90,7 +89,7 @@ function draftFrom(
 export default function PublicOrderSettings() {
   const t = useT();
   const { data: company } = useCompanySettings();
-  const [settingsOpen,setSettingsOpen]=useState(true);
+  const [settingsOpen,setSettingsOpen]=useState(false);
   if (!company) return null;
   // Link público só Business+: sem entitlement, card vira cadeado com CTA de
   // upgrade e a configuração preservada visível (nada é apagado nem editável).
@@ -120,7 +119,7 @@ export default function PublicOrderSettings() {
             <p className="mt-2 break-all rounded-xl bg-slate-50 p-3 text-sm font-semibold text-slate-700">{publicOrderUrl(brand.url, company.slug)}</p>
             <p className="mt-2 text-sm text-slate-600">
               {t(config?.enabled ? "publicOrder.owner.enabled" : "publicOrder.owner.disabled")}
-              {(config?.whatsappNumber || company.phone) && <> · {config?.whatsappNumber || company.phone}</>}
+              
             </p>
           </div>
         </div>
@@ -166,7 +165,6 @@ function PublicOrderSettingsForm({
   // Sem WhatsApp válido (config ou telefone da loja), o cliente fica sem
   // falar com a loja depois do pedido: ligar o link exige o número. Loja
   // já ligada sem número não é desligada — só recebe o aviso.
-  const whatsappLocked = resolvePlanFeatures(company)?.whatsapp === false;
   const whatsappDigits = (company.phoneConflict?.publicLink || company.phone || "").replace(/\D/g, "");
   const whatsappValid = /^\d{10,15}$/.test(whatsappDigits);
   const whatsappMissing = draft.enabled && !whatsappValid;
@@ -288,7 +286,6 @@ function PublicOrderSettingsForm({
       </div>
       {settingsOpen && (
       <div id="public-order-settings-editor" className="border-t border-slate-200 bg-slate-50/50 px-4 py-5 sm:px-6">
-        <p className="mb-3 max-w-3xl text-sm leading-5 text-slate-600">{t("publicOrder.owner.catalogNote")}</p>
         <fieldset disabled={busy} className="min-w-0 space-y-4">
           <div className="grid min-w-0 items-start gap-4 xl:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)]">
             <div className="min-w-0 space-y-4">
@@ -305,15 +302,10 @@ function PublicOrderSettingsForm({
                 <input id="public-slug" value={draft.slug} onChange={(event) => setDraft({ ...draft, slug: event.target.value })} onBlur={() => setDraft({ ...draft, slug })} aria-invalid={!slugValid} aria-describedby="public-slug-hint" className={`${inputClass} mt-2`} />
                 <p id="public-slug-hint" className={`mt-1.5 text-xs leading-5 ${slugValid ? "text-slate-600" : "text-red-700"}`}>{t(slugValid ? "publicOrder.owner.slugHint" : "publicOrder.owner.slugInvalid")}</p>
               </section>
-              <section className="min-w-0 rounded-2xl border border-slate-200 bg-white p-4 sm:p-5">
-                <h3 className="flex items-center gap-2 text-base font-extrabold text-slate-950"><MessageCircle className="size-5 text-emerald-700" />WhatsApp da loja</h3>
-                <p className="mt-1 text-sm leading-5 text-slate-600">{company.phoneConflict?.publicLink || company.phone || "Nenhum número informado ainda."}</p>
-                <p className="mt-1 text-xs leading-5 text-slate-500">É o número que o cliente usa depois do pedido. Número, envio automático e mensagem de boas-vindas ficam juntos na aba WhatsApp.</p>
-                <a href="/configuracoes?secao=whatsapp" className="mt-3 inline-flex min-h-11 items-center rounded-xl border border-emerald-200 bg-emerald-50 px-3 text-sm font-bold text-emerald-800 hover:bg-emerald-100">Abrir aba WhatsApp →</a>
-                {whatsappMissing && (
-                  <p role="alert" className="mt-3 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs font-bold leading-5 text-amber-900">{t("publicOrder.owner.whatsappRequired")}</p>
-                )}
-              </section>
+              <p className="px-1 text-sm text-slate-600">WhatsApp se configura só na aba WhatsApp. <a href="/configuracoes?secao=whatsapp" className="font-bold text-orange-700">Configurar em Configurações &gt; WhatsApp →</a></p>
+              {whatsappMissing && (
+                <p role="alert" className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs font-bold leading-5 text-amber-900">{t("publicOrder.owner.whatsappRequired")}</p>
+              )}
             </div>
         <section aria-labelledby="public-config-title" className="min-w-0 rounded-2xl border border-slate-200 bg-white p-4 sm:p-5">
           <h3 id="public-config-title" className="text-base font-extrabold text-slate-950">{t("publicOrder.owner.behaviorTitle")}</h3>
@@ -373,10 +365,10 @@ function PublicOrderSettingsForm({
           </section>
           </div>
       <div className="grid min-w-0 gap-4 xl:grid-cols-2">
-        <fieldset className="min-w-0 rounded-2xl border border-slate-200 bg-white p-4 sm:p-5">
-          <legend className="px-2 text-base font-extrabold text-slate-950">
-            {t("publicOrder.owner.addonsTitle")}
-          </legend>
+        <details className="group min-w-0 rounded-2xl border border-slate-200 bg-white">
+          <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 [&::-webkit-details-marker]:hidden"><span><span className="block text-base font-extrabold text-slate-950">{t("publicOrder.owner.addonsTitle")}</span><span className="text-xs text-slate-500">{draft.addons.length ? `${draft.addons.length} configurado(s)` : "Nenhum"}</span></span><span aria-hidden className="text-slate-400 transition group-open:rotate-180">▾</span></summary>
+          <fieldset className="min-w-0 border-t border-slate-100 p-4 sm:p-5">
+          <legend className="sr-only">{t("publicOrder.owner.addonsTitle")}</legend>
           <p className="text-sm leading-5 text-slate-600">
             {t("publicOrder.owner.addonsHint")}
           </p>
@@ -447,12 +439,13 @@ function PublicOrderSettingsForm({
           >
             <Plus className="size-4" /> {t("publicOrder.owner.addAddon")}
           </button>
-        </fieldset>
+          </fieldset>
+        </details>
 
-        <fieldset className="min-w-0 rounded-2xl border border-slate-200 bg-white p-4 sm:p-5">
-          <legend className="px-2 text-base font-extrabold text-slate-950">
-            {t("publicOrder.owner.optionsTitle")}
-          </legend>
+        <details className="group min-w-0 rounded-2xl border border-slate-200 bg-white">
+          <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 [&::-webkit-details-marker]:hidden"><span><span className="block text-base font-extrabold text-slate-950">{t("publicOrder.owner.optionsTitle")}</span><span className="text-xs text-slate-500">{draft.itemOptions.length ? `${draft.itemOptions.length} configurada(s)` : "Nenhuma"}</span></span><span aria-hidden className="text-slate-400 transition group-open:rotate-180">▾</span></summary>
+          <fieldset className="min-w-0 border-t border-slate-100 p-4 sm:p-5">
+          <legend className="sr-only">{t("publicOrder.owner.optionsTitle")}</legend>
           <p className="text-sm leading-5 text-slate-600">
             {t("publicOrder.owner.optionsHint")}
           </p>
@@ -550,9 +543,13 @@ function PublicOrderSettingsForm({
           >
             <Plus className="size-4" /> {t("publicOrder.owner.addOption")}
           </button>
-        </fieldset>
+          </fieldset>
+        </details>
       </div>
 
+          <details className="group min-w-0 rounded-2xl border border-slate-200 bg-white">
+            <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 [&::-webkit-details-marker]:hidden"><span><span className="block text-base font-extrabold text-slate-950">Catálogo e perguntas do cliente</span><span className="text-xs text-slate-500">O que aparece no link e o que o cliente responde ao pedir</span></span><span aria-hidden className="text-slate-400 transition group-open:rotate-180">▾</span></summary>
+            <div className="border-t border-slate-100 p-4 sm:p-5">
           <PublicOrderBuilderSettings visibleItemIds={draft.visibleItemIds} questions={draft.questions}
             cakeDetailItemIds={draft.cakeDetailItemIds} scheduleMode={draft.scheduleMode} fulfillmentOptions={draft.fulfillmentOptions}
             onVisibleChange={visibleItemIds=>setDraft(current=>({...current,visibleItemIds}))}
@@ -560,6 +557,8 @@ function PublicOrderSettingsForm({
             onCakeDetailChange={cakeDetailItemIds=>setDraft(current=>({...current,cakeDetailItemIds}))}
             onScheduleModeChange={scheduleMode=>setDraft(current=>({...current,scheduleMode}))}
             onFulfillmentOptionsChange={fulfillmentOptions=>setDraft(current=>({...current,fulfillmentOptions}))}/>
+            </div>
+          </details>
         </fieldset>
         {!questionsValid && <p role="alert" className="mt-3 text-sm font-bold text-red-700">{t("publicOrder.builder.invalidQuestions")}</p>}
         {saveError && <p role="alert" className="mt-4 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-800">{saveError}</p>}
@@ -567,7 +566,7 @@ function PublicOrderSettingsForm({
 
       </div>
       )}
-      {(settingsOpen||dirty)&&<>        <div aria-hidden="true" className="h-28 sm:h-20"/>
+      {dirty&&<>        <div aria-hidden="true" className="h-28 sm:h-20"/>
         <footer aria-label={t("publicOrder.builder.saveBar")} className="fixed inset-x-0 bottom-0 z-[80] flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 bg-white px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-[0_-6px_24px_rgba(25,60,45,0.09)] sm:px-6 lg:left-64">
           <span role="status" className="text-sm font-semibold text-slate-600">{busy?t("publicOrder.owner.saving"):dirty&&(!slugValid||!numericValid||!questionsValid||!catalogValid)?t("publicOrder.builder.saveInvalid"):dirty ? t("publicOrder.owner.unsaved") : t("publicOrder.owner.upToDate")}</span>
           <div className={`grid w-full gap-2 sm:flex sm:w-auto ${dirty?"grid-cols-2":"grid-cols-1"}`}>

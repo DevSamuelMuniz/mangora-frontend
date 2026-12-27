@@ -165,11 +165,11 @@ export default function WhatsappAutoSettings() {
 
       {data?.lastError && !connected && (
         <p role="alert" className="mt-3 rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-xs font-bold leading-5 text-red-800">
-          {data.lastError}
+          {t("publicOrder.owner.whatsappAutoErrorStatus")}. Tente conectar de novo; se continuar, fale com o suporte.
         </p>
       )}
 
-      {data && (data.pendingMessages > 0 || data.failedMessages > 0) && (
+      {data && data.failedMessages > 0 && (
         <p className="mt-2 text-xs leading-5 text-slate-600">
           {t("publicOrder.owner.whatsappAutoQueue")
             .replace("{pending}", String(data.pendingMessages))
