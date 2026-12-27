@@ -31,6 +31,7 @@ import {
 } from "@/lib/public-order";
 import { useToast } from "@/components/ui/toast";
 import PublicOrderBuilderSettings from "./PublicOrderBuilderSettings";
+import WhatsappAutoSettings from "./WhatsappAutoSettings";
 import { normalizePublicQuestions, questionConfigurationValid, questionConditionsValid } from "@/lib/public-order-questions";
 import type {
   PublicOrderAddon,
@@ -283,6 +284,7 @@ function PublicOrderSettingsForm({
                 <p className="mt-3 break-words rounded-xl bg-slate-50 p-3 text-sm leading-6 text-slate-700">{greeting}</p>
                 <button type="button" disabled={!publishedEnabled} onClick={() => void copy(greeting, "greeting")} className="mt-3 flex min-h-11 cursor-pointer items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-3 text-sm font-bold text-emerald-800 hover:bg-emerald-100 disabled:opacity-50">{copied === "greeting" ? <Check className="size-4" /> : <Copy className="size-4" />} {t("publicOrder.owner.greetingCopy")}</button>
               </section>
+              <WhatsappAutoSettings />
             </div>
         <section aria-labelledby="public-config-title" className="min-w-0 rounded-2xl border border-slate-200 bg-white p-4 sm:p-5">
           <h3 id="public-config-title" className="text-base font-extrabold text-slate-950">{t("publicOrder.owner.behaviorTitle")}</h3>
