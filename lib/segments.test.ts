@@ -44,8 +44,8 @@ describe("resolveModules", () => {
     expect(beauty.has("orders")).toBe(true);
     expect(beauty.has("purchases")).toBe(true);
     expect(beauty.has("labels")).toBe(true);
-    expect(beauty.has("transfers")).toBe(false);
-    expect(beauty.has("lots")).toBe(false);
+    expect(beauty.has("transfers")).toBe(true);
+    expect(beauty.has("lots")).toBe(true);
   });
 
   it("matriz uniforme 27/12: base genérica ligada nos 5 segmentos", () => {
@@ -61,7 +61,7 @@ describe("resolveModules", () => {
       expect(modules.has("kitchen")).toBe(false);
       expect(modules.has("pizzaBuilder")).toBe(false);
     }
-    // Transfers/lots onde já eram padrão.
+    // Transfers/lots em todos os segmentos, mesma matriz do backend.
     expect(resolveModules("MARKET").has("transfers")).toBe(true);
     expect(resolveModules("MARKET").has("lots")).toBe(true);
     expect(resolveModules("FASHION").has("transfers")).toBe(true);
