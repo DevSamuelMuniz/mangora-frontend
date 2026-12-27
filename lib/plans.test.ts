@@ -41,6 +41,21 @@ describe("subscriptionPlans (catálogo canônico)", () => {
         expect(premium?.features).toContain("Até 5 lojas, R$ 249/mês por loja");
     });
 
+    it("link público e WhatsApp só Business para cima; Start diz explicitamente que não tem", () => {
+        const start = subscriptionPlans.find((plan) => plan.id === "start");
+        expect(start?.features.some((f) => f.startsWith("Sem link público"))).toBe(true);
+        expect(start?.features.some((f) => f.startsWith("Link público de pedido"))).toBe(false);
+        for (const plan of subscriptionPlans.filter((p) => p.id !== "start")) {
+            expect(plan.features.some((f) => f.startsWith("Link público de pedido")), plan.id).toBe(true);
+            expect(plan.features.some((f) => f.startsWith("WhatsApp:")), plan.id).toBe(true);
+            expect(plan.features.some((f) => f.startsWith("Aviso ao dono")), plan.id).toBe(true);
+        }
+        // Encomendas internas em todos os planos.
+        for (const plan of subscriptionPlans) {
+            expect(plan.features.some((f) => f.startsWith("Encomendas")), plan.id).toBe(true);
+        }
+    });
+
     it("Start, Business e Premium começam com 7 dias grátis sem cartão", () => {
         for (const plan of subscriptionPlans.filter((p) => p.id !== "enterprise")) {
             expect(plan.features[0]).toBe("7 dias grátis sem cartão");
