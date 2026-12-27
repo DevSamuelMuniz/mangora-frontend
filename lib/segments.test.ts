@@ -41,9 +41,30 @@ describe("resolveModules", () => {
   it("sem modules na API, deriva do preset do segmento", () => {
     const beauty = resolveModules("BEAUTY");
     expect(beauty.has("services")).toBe(true);
-    expect(beauty.has("orders")).toBe(false);
+    expect(beauty.has("orders")).toBe(true);
+    expect(beauty.has("purchases")).toBe(true);
+    expect(beauty.has("labels")).toBe(true);
     expect(beauty.has("transfers")).toBe(false);
     expect(beauty.has("lots")).toBe(false);
+  });
+
+  it("matriz uniforme 27/12: base genérica ligada nos 5 segmentos", () => {
+    const generic = ["pos", "orders", "services", "inventory", "purchases", "labels", "employees", "reports", "scheduledOrders"] as const;
+    for (const segment of ["RESTAURANT", "BEAUTY", "TECHNICAL_SERVICE", "FASHION", "MARKET"] as const) {
+      const modules = resolveModules(segment);
+      for (const key of generic) expect(modules.has(key), `${segment}/${key}`).toBe(true);
+    }
+    // Mesas/KDS/montador só restaurante por padrão.
+    for (const segment of ["BEAUTY", "TECHNICAL_SERVICE", "FASHION", "MARKET"] as const) {
+      const modules = resolveModules(segment);
+      expect(modules.has("tables")).toBe(false);
+      expect(modules.has("kitchen")).toBe(false);
+      expect(modules.has("pizzaBuilder")).toBe(false);
+    }
+    // Transfers/lots onde já eram padrão.
+    expect(resolveModules("MARKET").has("transfers")).toBe(true);
+    expect(resolveModules("MARKET").has("lots")).toBe(true);
+    expect(resolveModules("FASHION").has("transfers")).toBe(true);
   });
 
   it("mercado mantém todos os módulos (loja de regressão)", () => {
@@ -51,6 +72,9 @@ describe("resolveModules", () => {
     expect(market.has("orders")).toBe(true);
     expect(market.has("lots")).toBe(true);
     expect(market.has("transfers")).toBe(true);
+    expect(market.has("scheduledOrders")).toBe(true);
+    expect(market.has("services")).toBe(true);
+    expect(market.has("labels")).toBe(true);
     expect(market.has("pizzaBuilder")).toBe(false);
     expect(market.has("kitchen")).toBe(false);
     expect(market.has("tables")).toBe(false);
@@ -106,7 +130,8 @@ describe("resolveModules", () => {
 describe("menu por segmento", () => {
   it("módulo oculto some do menu; núcleo sempre aparece", () => {
     const beauty = resolveModules("BEAUTY");
-    expect(isNavItemVisible("orders", beauty)).toBe(false);
+    expect(isNavItemVisible("orders", beauty)).toBe(true);
+    expect(isNavItemVisible("tables", beauty)).toBe(false);
     expect(isNavItemVisible("batches", beauty)).toBe(false);
     expect(isNavItemVisible("services", beauty)).toBe(true);
     expect(isNavItemVisible("customers", beauty)).toBe(true);
@@ -130,13 +155,12 @@ describe("menu por segmento", () => {
     expect(getSegmentPreset("MARKET").primaryAction.href).toBe("/pdv");
   });
 
-  it("encomendas: preset ligado só no restaurante, ligável nos demais, vocabulário por segmento", () => {
-    expect(resolveModules("RESTAURANT").has("scheduledOrders")).toBe(true);
-    for (const segment of ["BEAUTY", "TECHNICAL_SERVICE", "FASHION", "MARKET"] as const) {
-      expect(resolveModules(segment).has("scheduledOrders")).toBe(false);
-      expect(isNavItemVisible("scheduledOrders", resolveModules(segment))).toBe(false);
-      // Ligável manualmente pelo dono em qualquer segmento.
-      expect(resolveModules(segment, { scheduledOrders: true }).has("scheduledOrders")).toBe(true);
+  it("encomendas: preset ligado em todos os segmentos, vocabulário por segmento", () => {
+    for (const segment of ["RESTAURANT", "BEAUTY", "TECHNICAL_SERVICE", "FASHION", "MARKET"] as const) {
+      expect(resolveModules(segment).has("scheduledOrders")).toBe(true);
+      expect(isNavItemVisible("scheduledOrders", resolveModules(segment))).toBe(true);
+      // Desligável manualmente pelo dono em qualquer segmento.
+      expect(resolveModules(segment, { scheduledOrders: false }).has("scheduledOrders")).toBe(false);
     }
     expect(scheduledOrdersLabel("RESTAURANT")).toBe("Encomendas");
     expect(scheduledOrdersLabel("FASHION")).toBe("Encomendas");
