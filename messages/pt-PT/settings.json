@@ -41,7 +41,9 @@
       "security": "Segurança",
       "securityDescription": "Sessão e acesso",
       "jobs": "Processamento assíncrono",
-      "jobsDescription": "Fila, reenvios e resumos desta empresa."
+      "jobsDescription": "Fila, reenvios e resumos desta empresa.",
+      "publicLink": "Link público",
+      "publicLinkDescription": "Pedido e orçamento pelo link"
     },
     "company": {
       "address": "Endereço da empresa",

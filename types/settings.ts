@@ -1,4 +1,4 @@
-export type SettingsTab = "company" | "preferences" | "sales" | "notifications" | "security";
+export type SettingsTab = "company" | "preferences" | "sales" | "notifications" | "security" | "publicLink";
 
 /** Formato do papel da comanda de cozinha. */
 export type KitchenPrintFormat = "THERMAL_80" | "A4";

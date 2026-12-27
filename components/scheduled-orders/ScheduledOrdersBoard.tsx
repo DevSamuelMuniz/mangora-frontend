@@ -40,7 +40,6 @@ import { normalizeSegment, scheduledOrdersLabel } from "@/lib/segments";
 import { useKitchenTicketPrinter } from "@/components/printing/KitchenTicket";
 import { useToast } from "@/components/ui/toast";
 import ScheduledOrderForm from "@/components/scheduled-orders/ScheduledOrderForm";
-import PublicOrderSettings from "@/components/public-order/PublicOrderSettings";
 import ScheduledOrderItemsSummary from "./ScheduledOrderItemsSummary";
 import ModalDialog from "@/components/ui/ModalDialog";
 import PublicQuoteAnswers from "@/components/public-order/PublicQuoteAnswers";
@@ -344,7 +343,6 @@ export default function ScheduledOrdersBoard() {
         </div>
       </details>
 
-      <PublicOrderSettings />
 
       {formOrder !== undefined && (
         <ScheduledOrderForm

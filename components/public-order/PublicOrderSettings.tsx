@@ -41,7 +41,7 @@ import type {
 } from "@/types/public-order";
 
 /**
- * Configuração do link público pelo dono (na tela de encomendas):
+ * Configuração do link público pelo dono (Configurações > Link público):
  * ligar/desligar, slug editável, copiar link, boas-vindas, sinal %,
  * capacidade, adicionais e opções/sabores editáveis, texto do desvio
  * personalizado, WhatsApp da loja e saudação pronta para o WhatsApp

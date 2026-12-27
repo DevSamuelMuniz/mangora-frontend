@@ -34,7 +34,8 @@
     "systemAdmin": "System admin",
     "kitchen": "Kitchen",
     "tables": "Tables",
-    "scheduledOrders": "Pre-orders"
+    "scheduledOrders": "Pre-orders",
+    "publicLink": "Public link"
   },
   "admin": "Administration",
   "operationTabs": {

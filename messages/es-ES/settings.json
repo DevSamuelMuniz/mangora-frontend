@@ -41,7 +41,9 @@
       "security": "Seguridad",
       "securityDescription": "Sesión y acceso",
       "jobs": "Procesamiento en segundo plano",
-      "jobsDescription": "Cola, reenvíos y resúmenes de esta empresa."
+      "jobsDescription": "Cola, reenvíos y resúmenes de esta empresa.",
+      "publicLink": "Enlace público",
+      "publicLinkDescription": "Pedidos y presupuestos por enlace"
     },
     "company": {
       "address": "Dirección de la empresa",
