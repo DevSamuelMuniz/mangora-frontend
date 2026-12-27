@@ -30,8 +30,8 @@
     "submitConfirmations": "Salvar confirmações",
     "saved": "Configurações salvas e aplicadas à empresa atual.",
     "tabs": {
-      "company": "Empresa",
-      "companyDescription": "Dados cadastrais",
+      "company": "Loja",
+      "companyDescription": "Nome, contato e endereço",
       "preferences": "Preferências",
       "preferencesDescription": "Idioma e operação",
       "sales": "Vendas",
@@ -43,7 +43,13 @@
       "jobs": "Processamento assíncrono",
       "jobsDescription": "Fila, reenvios e resumos desta empresa.",
       "publicLink": "Link público",
-      "publicLinkDescription": "Pedido e orçamento pelo link"
+      "publicLinkDescription": "Pedido e orçamento pelo link",
+      "segment": "Área e módulos",
+      "segmentDescription": "Segmento e telas do menu",
+      "whatsapp": "WhatsApp",
+      "whatsappDescription": "Número da loja e envio automático",
+      "orders": "Pedidos e encomendas",
+      "ordersDescription": "Capacidade e impressão"
     },
     "company": {
       "address": "Endereço da empresa",

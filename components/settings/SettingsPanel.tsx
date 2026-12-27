@@ -11,7 +11,10 @@ import { FormEvent, useCallback, useEffect, useId, useRef, useState, type ReactN
 import SettingsSaveBar from "@/components/ui/SettingsSaveBar";
 import ModalDialog from "@/components/ui/ModalDialog";
 import { settingsFormSnapshot } from "@/lib/settings-draft";
-import { Activity, Bell, Building2, KeyRound, Link2, LoaderCircle, Monitor, RefreshCw, ShieldCheck, ShoppingCart, SlidersHorizontal, type LucideIcon } from "lucide-react";
+import { Activity, Bell, Building2, CalendarClock, KeyRound, LayoutGrid, Link2, LoaderCircle, MessageCircle, Monitor, RefreshCw, ShieldCheck, ShoppingCart, SlidersHorizontal, type LucideIcon } from "lucide-react";
+import WhatsappAutoSettings from "@/components/public-order/WhatsappAutoSettings";
+import { brand } from "@/lib/brand";
+import { publicOrderUrl, whatsappGreetingText } from "@/lib/public-order";
 import PublicOrderSettings from "@/components/public-order/PublicOrderSettings";
 import type { CompanySettings, SettingsTab } from "@/types/settings";
 
@@ -31,14 +34,19 @@ import {
   type JobStatusData,
 } from "@/features/settings/hooks/useSettings";
 
+// Abas nomeadas pelo que o dono procura. Cada dado tem uma aba só:
+// telefone/WhatsApp mora em "WhatsApp", capacidade em "Pedidos e
+// encomendas", endereço público em "Loja" — o resto só aponta pra cá.
 const tabs: { id: SettingsTab; labelKey: string; descriptionKey: string; icon: LucideIcon }[] = [
   { id: "company", labelKey: "company", descriptionKey: "companyDescription", icon: Building2 },
-  { id: "preferences", labelKey: "preferences", descriptionKey: "preferencesDescription", icon: SlidersHorizontal },
+  { id: "segment", labelKey: "segment", descriptionKey: "segmentDescription", icon: LayoutGrid },
+  { id: "publicLink", labelKey: "publicLink", descriptionKey: "publicLinkDescription", icon: Link2 },
+  { id: "whatsapp", labelKey: "whatsapp", descriptionKey: "whatsappDescription", icon: MessageCircle },
+  { id: "orders", labelKey: "orders", descriptionKey: "ordersDescription", icon: CalendarClock },
   { id: "sales", labelKey: "sales", descriptionKey: "salesDescription", icon: ShoppingCart },
   { id: "notifications", labelKey: "notifications", descriptionKey: "notificationsDescription", icon: Bell },
   { id: "security", labelKey: "security", descriptionKey: "securityDescription", icon: ShieldCheck },
-  // Link público tem tela própria (achável em todo segmento), fora de Encomendas.
-  { id: "publicLink", labelKey: "publicLink", descriptionKey: "publicLinkDescription", icon: Link2 },
+  { id: "preferences", labelKey: "preferences", descriptionKey: "preferencesDescription", icon: SlidersHorizontal },
 ];
 
 export default function SettingsPanel({ initialTab = "company" }: { initialTab?: SettingsTab }) {
@@ -109,10 +117,20 @@ export default function SettingsPanel({ initialTab = "company" }: { initialTab?:
     if (activeTab === "company") {
       payload = {
         legalName: data.get("legalName"), tradeName: data.get("tradeName"), document: data.get("document"),
-        email: data.get("email"), phone: data.get("phone"),
+        email: data.get("email"),
         postalCode: data.get("postalCode"), street: data.get("street"), number: data.get("number"),
         city: data.get("city"), state: data.get("state"),
+        // Endereço que o cliente vê mora aqui (Loja); as chaves legadas
+        // de telefone/capacidade nunca voltam no JSON.
+        publicOrderConfig: {
+          ...(company?.publicOrderConfig ?? {}),
+          whatsappNumber: null, capacityPerDay: null,
+          publicLocationAddress: String(data.get("publicLocationAddress") ?? "").trim() || null,
+        },
       };
+    }
+    else if (activeTab === "segment") {
+      payload = {};
       // segment/modules no PATCH são só do OWNER: só entram no payload
       // quando o dono realmente alterou, como mapa parcial de módulos.
       if (data.get("segmentTouched") === "1") payload.segment = data.get("segment");
@@ -121,6 +139,15 @@ export default function SettingsPanel({ initialTab = "company" }: { initialTab?:
         try { payload.modules = JSON.parse(modulesPayload) as Record<string, boolean>; } catch { /* payload inválido não é enviado */ }
       }
     }
+    else if (activeTab === "whatsapp") payload = { phone: String(data.get("phone") ?? "").replace(/\D/g, "") };
+    else if (activeTab === "orders") payload = {
+      scheduledOrderDailyCapacity: String(data.get("scheduledOrderDailyCapacity") ?? "").trim() ? Number(data.get("scheduledOrderDailyCapacity")) : null,
+      kitchenAutoPrint: data.get("kitchenAutoPrint") === "on",
+      kitchenPrintFormat: data.get("kitchenPrintFormat"),
+      scheduledOrderAutoPrint: data.get("scheduledOrderAutoPrint") === "on",
+      scheduledOrderPrintFormat: data.get("scheduledOrderPrintFormat"),
+      scheduledOrderShowBalance: data.get("scheduledOrderShowBalance") === "on",
+    };
     else if (activeTab === "preferences") {
       try {
         setActionError(""); setSuccess("");
@@ -171,10 +198,15 @@ export default function SettingsPanel({ initialTab = "company" }: { initialTab?:
   return <section>
     <div><p className="text-[11px] font-bold uppercase tracking-[0.14em] text-orange-600">{t("settings.panel.eyebrow")}</p><h1 className="mt-1 text-2xl font-black text-slate-950 sm:text-3xl">{t("settings.panel.title")}</h1><p className="mt-1 text-xs text-slate-500">{t("settings.panel.subtitle")}</p></div>
     {errorMessage && !company ? <div role="alert" className="mt-5 rounded-xl border border-red-200 bg-red-50 p-4 text-xs font-semibold text-red-700">{errorMessage}</div> : company && <div className="mt-5 grid items-start gap-4 lg:grid-cols-[240px_1fr]">
-      <nav aria-label={t("settings.panel.navigation")} className="overflow-x-auto rounded-2xl border border-slate-200 bg-white p-2 shadow-sm lg:sticky lg:top-20"><div className="flex min-w-max gap-1 lg:min-w-0 lg:flex-col">{tabs.map((item) => { const Icon = item.icon; const active = activeTab === item.id; return <button key={item.id} type="button" disabled={saving} aria-pressed={active} onClick={() => { if (active || saving) return; if (dirtyRef.current) setPendingTab(item.id); else openTab(item.id); }} className={`flex min-w-44 items-center gap-3 rounded-xl px-3 py-2.5 text-left lg:min-w-0 ${active ? "bg-orange-50 text-orange-700" : "text-slate-600 hover:bg-slate-50"}`}><div className={`flex size-8 items-center justify-center rounded-lg ${active ? "bg-orange-100" : "bg-slate-100 text-slate-400"}`}><Icon className="size-4" /></div><div><p className="text-xs font-bold">{t(`settings.panel.tabs.${item.labelKey}`)}</p><p className="text-[9px] text-slate-400">{t(`settings.panel.tabs.${item.descriptionKey}`)}</p></div></button>; })}</div></nav>
+      <nav aria-label={t("settings.panel.navigation")} className="overflow-x-auto rounded-2xl border border-slate-200 bg-white p-2 shadow-sm lg:sticky lg:top-20"><div className="flex min-w-max gap-1 lg:min-w-0 lg:flex-col">{tabs.map((item) => { const Icon = item.icon; const active = activeTab === item.id; return <button key={item.id} type="button" disabled={saving} aria-pressed={active} onClick={() => { if (active || saving) return; if (dirtyRef.current) setPendingTab(item.id); else openTab(item.id); }} className={`flex min-w-44 items-center gap-3 rounded-xl px-3 py-2.5 text-left lg:min-w-0 ${active ? "bg-orange-50 text-orange-700" : "text-slate-600 hover:bg-slate-50"}`}><div className={`flex size-8 items-center justify-center rounded-lg ${active ? "bg-orange-100" : "bg-slate-100 text-slate-400"}`}><Icon className="size-4" /></div><div><p className="text-xs font-bold">{t(`settings.panel.tabs.${item.labelKey}`)}</p><p className="text-[9px] text-slate-400">{t(`settings.panel.tabs.${item.descriptionKey}`)}</p></div></button>; })}</div><div className="mt-2 flex gap-1 border-t border-slate-100 pt-2 lg:flex-col">
+        <a href="/funcionarios" className="rounded-xl px-3 py-2 text-xs font-bold text-slate-600 hover:bg-slate-50">Equipe e permissões →</a>
+        <a href="/unidades" className="rounded-xl px-3 py-2 text-xs font-bold text-slate-600 hover:bg-slate-50">Minhas lojas →</a>
+        <a href="/assinatura" className="rounded-xl px-3 py-2 text-xs font-bold text-slate-600 hover:bg-slate-50">Assinatura e plano →</a>
+      </div></nav>
       <div className="min-w-0 space-y-4 pb-4">{activeTab === "publicLink" ? <PublicOrderSettings /> : <>{activeTab === "security" && <><OperationPinSettings /><AccountSecurity embedded /></>}
-      {activeTab === "preferences" && !preferencesQuery.data ? <div className="rounded-2xl border border-slate-200 bg-white p-5 text-sm">{preferencesQuery.error ? <Alert tone="error">{preferencesQuery.error.message}<button type="button" onClick={() => void preferencesQuery.refetch()} className="underline">{t("common.actions.refresh")}</button></Alert> : <p role="status">{t("settings.panel.loading")}</p>}</div> : <form id={formId} key={`${company.id}:${activeTab}:${formVersion}`} ref={bindForm} onChange={syncDraft} onSubmit={handleSubmit} onInvalid={() => setActionError(t("settings.panel.saveBar.invalid"))} className="space-y-4" aria-busy={saving}><fieldset disabled={saving} className="min-w-0 space-y-4"><div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"><div className="flex items-center gap-3 border-b border-slate-100 pb-4"><div className="flex size-9 items-center justify-center rounded-xl bg-orange-50 text-orange-600"><ActiveIcon className="size-4" /></div><div><h2 className="text-sm font-bold text-slate-950">{t(`settings.panel.tabs.${tab.labelKey}`)}</h2><p className="text-[10px] text-slate-400">{t(`settings.panel.tabs.${tab.descriptionKey}`)}</p></div></div><div className="mt-4">{activeTab === "company" && <CompanyForm company={company} onDraftChange={syncDraft} />}{activeTab === "preferences" && <PreferencesForm preferences={preferencesQuery.data!} />}{activeTab === "sales" && <SalesForm company={company} />}{activeTab === "notifications" && <NotificationsForm company={company} />}{activeTab === "security" && <SecurityForm company={company} />}</div></div>
+      {activeTab === "preferences" && !preferencesQuery.data ? <div className="rounded-2xl border border-slate-200 bg-white p-5 text-sm">{preferencesQuery.error ? <Alert tone="error">{preferencesQuery.error.message}<button type="button" onClick={() => void preferencesQuery.refetch()} className="underline">{t("common.actions.refresh")}</button></Alert> : <p role="status">{t("settings.panel.loading")}</p>}</div> : <form id={formId} key={`${company.id}:${activeTab}:${formVersion}`} ref={bindForm} onChange={syncDraft} onSubmit={handleSubmit} onInvalid={() => setActionError(t("settings.panel.saveBar.invalid"))} className="space-y-4" aria-busy={saving}><fieldset disabled={saving} className="min-w-0 space-y-4"><div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"><div className="flex items-center gap-3 border-b border-slate-100 pb-4"><div className="flex size-9 items-center justify-center rounded-xl bg-orange-50 text-orange-600"><ActiveIcon className="size-4" /></div><div><h2 className="text-sm font-bold text-slate-950">{t(`settings.panel.tabs.${tab.labelKey}`)}</h2><p className="text-[10px] text-slate-400">{t(`settings.panel.tabs.${tab.descriptionKey}`)}</p></div></div><div className="mt-4">{activeTab === "company" && <CompanyForm company={company} />}{activeTab === "segment" && <SegmentForm company={company} onDraftChange={syncDraft} />}{activeTab === "whatsapp" && <WhatsappForm company={company} />}{activeTab === "orders" && <OrdersForm company={company} />}{activeTab === "preferences" && <PreferencesForm preferences={preferencesQuery.data!} />}{activeTab === "sales" && <SalesForm company={company} />}{activeTab === "notifications" && <NotificationsForm company={company} />}{activeTab === "security" && <SecurityForm company={company} />}</div></div>
       </fieldset></form>}
+      {activeTab === "whatsapp" && <><WhatsappAutoSettings /><WhatsappGreeting company={company} /></>}
       <SettingsSaveBar formId={formId} dirty={dirty} saving={saving} disabled={activeTab === "preferences" && !preferencesQuery.data} status={activeTab === "preferences" && !preferencesQuery.data ? t("settings.panel.loading") : dirty ? t("settings.panel.saveBar.dirty") : t("settings.panel.saveBar.clean")} success={success} error={errorMessage} submitLabel={t("settings.panel.submit")} savingLabel={t("settings.panel.saving")} />
       </>}
       </div>
@@ -189,75 +221,71 @@ export default function SettingsPanel({ initialTab = "company" }: { initialTab?:
   </section>;
 }
 
-function CompanyForm({ company, onDraftChange }: { company: CompanySettings; onDraftChange: () => void }) {
+function CompanyForm({ company }: { company: CompanySettings }) {
   const t = useT();
+  return (
+    <div className="space-y-5">
+      <p className="text-[11px] leading-4 text-slate-500">Nome que o cliente vê, dados de cadastro e endereços desta loja. O telefone/WhatsApp fica na aba WhatsApp, num lugar só.</p>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Field label={t("settings.panel.company.tradeName")} id="tradeName"><input id="tradeName" name="tradeName" required minLength={2} defaultValue={company.tradeName} className={inputClass} /></Field>
+        <Field label={t("settings.panel.company.legalName")} id="legalName"><input id="legalName" name="legalName" minLength={2} defaultValue={company.legalName ?? ""} className={inputClass} /></Field>
+        <Field label={t("settings.panel.company.document")} id="document"><input id="document" name="document" defaultValue={company.document ?? ""} inputMode="numeric" placeholder={t("settings.panel.company.documentPlaceholder")} className={inputClass} /></Field>
+        <Field label="E-mail da loja (cobrança e avisos)" id="email"><input id="email" name="email" type="email" defaultValue={company.email ?? ""} className={inputClass} /></Field>
+      </div>
+      <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50 px-4 py-3">
+        <p className="text-xs text-slate-600"><span className="font-bold text-slate-800">WhatsApp da loja:</span> {company.phoneConflict?.publicLink || company.phone || "não informado"}</p>
+        <a href="/configuracoes?secao=whatsapp" className="text-xs font-bold text-orange-700 hover:text-orange-900">Editar na aba WhatsApp →</a>
+      </div>
+      <h3 className="border-t border-slate-100 pt-5 text-xs font-bold text-slate-800">Endereço de cadastro (só você vê)</h3>
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <Field label={t("settings.panel.company.zip")} id="postalCode"><input id="postalCode" name="postalCode" defaultValue={company.postalCode ?? ""} className={inputClass} /></Field>
+        <Field label={t("settings.panel.company.street")} id="street" className="lg:col-span-2"><input id="street" name="street" defaultValue={company.street ?? ""} className={inputClass} /></Field>
+        <Field label={t("settings.panel.company.number")} id="number"><input id="number" name="number" defaultValue={company.number ?? ""} className={inputClass} /></Field>
+        <Field label={t("settings.panel.company.city")} id="city" className="lg:col-span-2"><input id="city" name="city" defaultValue={company.city ?? ""} className={inputClass} /></Field>
+        <Field label={t("settings.panel.company.state")} id="state"><input id="state" name="state" maxLength={2} defaultValue={company.state ?? ""} className={inputClass} /></Field>
+      </div>
+      <div>
+        <h3 className="text-xs font-bold text-slate-800">Endereço que o cliente vê no link público</h3>
+        <p className="mb-2 mt-1 text-[11px] leading-4 text-slate-500">É o endereço de retirada/localização mostrado na vitrine e no acompanhamento do pedido. Deixe vazio para não mostrar endereço ao cliente — o endereço de cadastro acima nunca é publicado sozinho.</p>
+        <input id="publicLocationAddress" name="publicLocationAddress" maxLength={300} defaultValue={company.publicOrderConfig?.publicLocationAddress ?? ""} placeholder="Rua, número, bairro, cidade" className={inputClass} />
+      </div>
+    </div>
+  );
+}
+
+function SegmentForm({ company, onDraftChange }: { company: CompanySettings; onDraftChange: () => void }) {
   const [segment, setSegment] = useState<SegmentKey>(() => normalizeSegment(company.presetSegment ?? company.segment));
   const [segmentTouched, setSegmentTouched] = useState(false);
   const [initialModules] = useState<Set<ModuleKey>>(() => resolveModules(normalizeSegment(company.presetSegment ?? company.segment), company.modules));
   const [modules, setModules] = useState<Set<ModuleKey>>(() => new Set(initialModules));
   const [modulesTouched, setModulesTouched] = useState(false);
-
   function changeSegment(next: SegmentKey) {
     if (next === segment) return; setSegment(next);
     setSegmentTouched(true);
-    // Trocar de área aplica o preset do novo segmento; o dono ajusta depois.
     setModules(resolveModules(next));
     setModulesTouched(true); onDraftChange();
   }
-
   function toggleModule(key: ModuleKey, enabled: boolean) {
-    setModules((current) => {
-      const next = new Set(current);
-      if (enabled) next.add(key);
-      else next.delete(key);
-      return next;
-    });
+    setModules((current) => { const next = new Set(current); if (enabled) next.add(key); else next.delete(key); return next; });
     setModulesTouched(true); onDraftChange();
   }
-
   return (
     <div className="space-y-5">
-      {/* segment/modules só são enviados quando alterados (PATCH só OWNER).
-          modules vai como mapa parcial: só as chaves que mudaram; ao trocar
-          de segmento, o mapa completo do novo preset é enviado. */}
       <input type="hidden" name="segment" value={segment} />
       <input type="hidden" name="segmentTouched" value={segmentTouched ? "1" : "0"} />
-      <input
-        type="hidden"
-        name="modulesPayload"
-        value={modulesTouched ? JSON.stringify(Object.fromEntries(MODULE_KEYS.filter((key) => segmentTouched || modules.has(key) !== initialModules.has(key)).map((key) => [key, modules.has(key)]))) : ""}
-      />
-      {/* Só tradeName é obrigatório: razão social, contato e endereço são
-          opcionais no backend e loja criada vazia precisa conseguir salvar
-          segmento/módulos sem preencher endereço antes. */}
-      <div className="grid gap-4 sm:grid-cols-2">
-        <Field label={t("settings.panel.company.legalName")} id="legalName"><input id="legalName" name="legalName" minLength={2} defaultValue={company.legalName ?? ""} className={inputClass} /></Field>
-        <Field label={t("settings.panel.company.tradeName")} id="tradeName"><input id="tradeName" name="tradeName" required minLength={2} defaultValue={company.tradeName} className={inputClass} /></Field>
-        <Field label={t("settings.panel.company.document")} id="document"><input id="document" name="document" defaultValue={company.document ?? ""} inputMode="numeric" placeholder={t("settings.panel.company.documentPlaceholder")} className={inputClass} /></Field>
-        <Field label={t("settings.panel.company.email")} id="email"><input id="email" name="email" type="email" defaultValue={company.email ?? ""} className={inputClass} /></Field>
-        <Field label={t("settings.panel.company.phone")} id="phone"><input id="phone" name="phone" defaultValue={company.phone ?? ""} className={inputClass} /></Field>
-      </div>
-
+      <input type="hidden" name="modulesPayload" value={modulesTouched ? JSON.stringify(Object.fromEntries(MODULE_KEYS.filter((key) => segmentTouched || modules.has(key) !== initialModules.has(key)).map((key) => [key, modules.has(key)]))) : ""} />
       <div>
-        <h3 className="border-t border-slate-100 pt-5 text-xs font-bold text-slate-800">Área do negócio</h3>
-        <p className="mb-3 mt-1 text-[11px] leading-4 text-slate-500">
-          O segmento muda menu, tela inicial e vocabulário desta loja. Trocar de área não apaga nenhum dado: produtos, clientes, vendas, caixa e financeiro continuam intactos.
-        </p>
+        <h3 className="text-xs font-bold text-slate-800">Área do negócio</h3>
+        <p className="mb-3 mt-1 text-[11px] leading-4 text-slate-500">O segmento muda menu, tela inicial e vocabulário desta loja. Trocar de área não apaga nenhum dado: produtos, clientes, vendas, caixa e financeiro continuam intactos.</p>
         <SegmentPicker value={segment} onChange={changeSegment} />
       </div>
-
       <div>
         <h3 className="text-xs font-bold text-slate-800">Módulos desta loja</h3>
-        <p className="mb-3 mt-1 text-[11px] leading-4 text-slate-500">
-          Desligar um módulo só esconde a tela do menu. O histórico continua no financeiro e nos relatórios, e você pode religar quando quiser.
-        </p>
+        <p className="mb-3 mt-1 text-[11px] leading-4 text-slate-500">Desligar um módulo só esconde a tela do menu. O histórico continua no financeiro e nos relatórios, e você pode religar quando quiser.</p>
         <div className="grid gap-2 sm:grid-cols-2">
           {MODULE_KEYS.map((key) => (
             <label key={key} className="flex cursor-pointer items-center justify-between gap-3 rounded-xl border border-slate-200 px-3.5 py-3">
-              <span>
-                <span className="block text-xs font-bold text-slate-700">{MODULE_LABELS[key].label}</span>
-                <span className="text-[10px] text-slate-400">{MODULE_LABELS[key].hint}</span>
-              </span>
+              <span><span className="block text-xs font-bold text-slate-700">{MODULE_LABELS[key].label}</span><span className="text-[10px] text-slate-400">{MODULE_LABELS[key].hint}</span></span>
               <span className="relative shrink-0">
                 <input type="checkbox" name={`module:${key}`} checked={modules.has(key)} onChange={(event) => toggleModule(key, event.target.checked)} className="peer sr-only" />
                 <span className="block h-6 w-11 rounded-full bg-slate-200 peer-checked:bg-orange-600" />
@@ -267,18 +295,75 @@ function CompanyForm({ company, onDraftChange }: { company: CompanySettings; onD
           ))}
         </div>
       </div>
+    </div>
+  );
+}
 
-      <h3 className="border-t border-slate-100 pt-5 text-xs font-bold text-slate-800">{t("settings.panel.company.address")}</h3>
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <Field label={t("settings.panel.company.zip")} id="postalCode"><input id="postalCode" name="postalCode" defaultValue={company.postalCode ?? ""} className={inputClass} /></Field>
-        <Field label={t("settings.panel.company.street")} id="street" className="lg:col-span-2"><input id="street" name="street" defaultValue={company.street ?? ""} className={inputClass} /></Field>
-        <Field label={t("settings.panel.company.number")} id="number"><input id="number" name="number" defaultValue={company.number ?? ""} className={inputClass} /></Field>
-        <Field label={t("settings.panel.company.city")} id="city" className="lg:col-span-2"><input id="city" name="city" defaultValue={company.city ?? ""} className={inputClass} /></Field>
-        <Field label={t("settings.panel.company.state")} id="state"><input id="state" name="state" maxLength={2} defaultValue={company.state ?? ""} className={inputClass} /></Field>
+function WhatsappForm({ company }: { company: CompanySettings }) {
+  const conflict = company.phoneConflict;
+  const effective = conflict?.publicLink || company.phone || "";
+  return (
+    <div className="space-y-4">
+      <p className="text-[11px] leading-4 text-slate-500">Um número só para a loja inteira: é ele que o cliente usa para falar com você depois do pedido pelo link, e é para ele que o resumo cai quando o envio automático está conectado em outro aparelho.</p>
+      {conflict && (
+        <p role="alert" className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs font-semibold leading-5 text-amber-900">
+          Encontramos dois números diferentes cadastrados: {conflict.registered || "—"} no cadastro da loja e {conflict.publicLink} no link público. O campo abaixo já vem com o do link público, que é o que o cliente usa hoje. Confira, ajuste se precisar e salve: fica um número só.
+        </p>
+      )}
+      <Field label="WhatsApp da loja (com DDD)" id="phone">
+        <input id="phone" name="phone" type="tel" inputMode="tel" defaultValue={effective} placeholder="(81) 99999-9999" className={inputClass} />
+      </Field>
+      <p className="text-[11px] leading-4 text-slate-500">O <strong>número conectado</strong> no envio automático abaixo é outra coisa: é o aparelho pareado por QR code que manda o resumo sozinho. Ele pode ser o mesmo número da loja ou um número separado só para isso.</p>
+    </div>
+  );
+}
+
+function WhatsappGreeting({ company }: { company: CompanySettings }) {
+  const [copied, setCopied] = useState(false);
+  const greeting = whatsappGreetingText(company.tradeName, publicOrderUrl(brand.url, company.slug));
+  return (
+    <section className="rounded-2xl border border-slate-200 bg-white p-4 sm:p-5">
+      <h3 className="text-base font-extrabold text-slate-950">Mensagem pronta de boas-vindas</h3>
+      <p className="mt-1 text-sm leading-5 text-slate-600">Cole no WhatsApp Business da loja como mensagem de saudação: quem chamar recebe o link para pedir.</p>
+      <p className="mt-3 break-words rounded-xl bg-slate-50 p-3 text-sm leading-6 text-slate-700">{greeting}</p>
+      <button type="button" onClick={() => { void navigator.clipboard.writeText(greeting).then(() => { setCopied(true); window.setTimeout(() => setCopied(false), 2500); }); }} className="mt-3 flex min-h-11 cursor-pointer items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-3 text-sm font-bold text-emerald-800 hover:bg-emerald-100">
+        {copied ? "Copiada!" : "Copiar mensagem"}
+      </button>
+    </section>
+  );
+}
+
+function OrdersForm({ company }: { company: CompanySettings }) {
+  const conflict = company.capacityConflict;
+  return (
+    <div className="space-y-5">
+      <p className="text-[11px] leading-4 text-slate-500">Capacidade e impressão de pedidos e encomendas, num lugar só. Vale para a agenda interna e para o link público.</p>
+      {conflict && (
+        <p role="alert" className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs font-semibold leading-5 text-amber-900">
+          Encontramos duas capacidades diferentes: {conflict.registered ?? "sem limite"} na agenda e {conflict.publicLink} no link público. O campo abaixo vem com a do link público. Confira e salve: fica um valor só.
+        </p>
+      )}
+      <Field label="Capacidade por dia (vazio = sem limite)" id="scheduledOrderDailyCapacity">
+        <input id="scheduledOrderDailyCapacity" name="scheduledOrderDailyCapacity" type="number" inputMode="numeric" min={1} max={10000} defaultValue={conflict?.publicLink ?? company.scheduledOrderDailyCapacity ?? ""} className={inputClass} />
+      </Field>
+      <p className="-mt-3 text-[11px] text-slate-500">Ao atingir a capacidade, o sistema avisa — não bloqueia o pedido.</p>
+      <SettingsGroup title="Impressão">
+        <Toggle name="kitchenAutoPrint" title="Imprimir comanda da cozinha automaticamente" description="Ao lançar um pedido, a comanda sai direto na impressora." defaultChecked={company.kitchenAutoPrint ?? true} />
+        <Toggle name="scheduledOrderAutoPrint" title="Imprimir ficha da encomenda automaticamente" description="Ao criar ou confirmar uma encomenda, a ficha sai direto." defaultChecked={company.scheduledOrderAutoPrint ?? true} />
+        <Toggle name="scheduledOrderShowBalance" title="Mostrar saldo a receber na ficha" description="Total menos o sinal já pago, impresso na ficha da encomenda." defaultChecked={Boolean(company.scheduledOrderShowBalance)} />
+      </SettingsGroup>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Field label="Papel da comanda da cozinha" id="kitchenPrintFormat">
+          <select id="kitchenPrintFormat" name="kitchenPrintFormat" defaultValue={company.kitchenPrintFormat ?? "THERMAL_80"} className={inputClass}><option value="THERMAL_80">Térmica 80mm</option><option value="A4">A4</option></select>
+        </Field>
+        <Field label="Papel da ficha da encomenda" id="scheduledOrderPrintFormat">
+          <select id="scheduledOrderPrintFormat" name="scheduledOrderPrintFormat" defaultValue={company.scheduledOrderPrintFormat ?? "THERMAL_80"} className={inputClass}><option value="THERMAL_80">Térmica 80mm</option><option value="A4">A4</option></select>
+        </Field>
       </div>
     </div>
   );
 }
+
 function PreferencesForm({ preferences }: { preferences: import("@/features/settings/hooks/useSettings").RegionalPreferences }) {
   const t = useT();
   const { locale } = useI18n();
@@ -295,7 +380,7 @@ function PreferencesForm({ preferences }: { preferences: import("@/features/sett
 }
 
 function SalesForm({ company }: { company: CompanySettings }) { const t = useT(); return <div className="space-y-5"><div className="grid gap-4 sm:grid-cols-2"><Field label={t("settings.panel.sales.defaultPayment")} id="defaultPayment"><select id="defaultPayment" name="defaultPayment" defaultValue={company.defaultPayment} className={inputClass}><option value="PIX">PIX</option><option value="CASH">Dinheiro</option><option value="DEBIT_CARD">Cartão de débito</option><option value="CREDIT_CARD">Cartão de crédito</option><option value="BOLETO">Boleto</option></select></Field><Field label={t("settings.panel.sales.maxDiscount")} id="maximumDiscount"><input id="maximumDiscount" name="maximumDiscount" type="number" min={0} max={100} step="0.5" defaultValue={company.maximumDiscount} className={inputClass} /></Field></div><SettingsGroup title={t("settings.panel.sales.rulesApplied")}><Toggle name="requireCustomer" title={t("settings.panel.sales.requireCustomerTitle")} description={t("settings.panel.sales.requireCustomerHint")} defaultChecked={company.requireCustomer} /><Toggle name="allowPendingSales" title={t("settings.panel.sales.allowPendingSalesTitle")} description={t("settings.panel.notifications.receivablesNote")} defaultChecked={company.allowPendingSales} /><Toggle name="allowNegativeStock" title={t("settings.panel.sales.allowNegativeStockTitle")} description="Permite vender/pedir mais do que o disponível (desligado: bloqueia a operação)." defaultChecked={company.allowNegativeStock} /></SettingsGroup></div>; }
-function NotificationsForm({ company }: { company: CompanySettings }) { const t = useT(); return <div className="space-y-5"><SettingsGroup title={t("settings.panel.notifications.systemTitle")}><Toggle name="lowStockNotification" title={t("settings.panel.notifications.lowStockTitle")} description={t("settings.panel.notifications.lowStockHint")} defaultChecked={company.lowStockNotification} /><Toggle name="overdueAccountNotification" title={t("settings.panel.notifications.overdueTitle")} description={t("settings.panel.notifications.overdueHint")} defaultChecked={company.overdueAccountNotification} /><Toggle name="saleNotification" title={t("settings.panel.notifications.newSalesTitle")} description={t("settings.panel.notifications.digestHint")} defaultChecked={company.saleNotification} /></SettingsGroup><SettingsGroup title={t("settings.panel.notifications.monthlyTitle")}><Toggle name="monthlyReportEnabled" title={t("settings.panel.notifications.monthlyToggle")} description={t("settings.panel.notifications.monthlyHint")} defaultChecked={company.monthlyReportEnabled} /><Field label={t("settings.panel.notifications.monthlyEmail")} id="monthlyReportEmail"><input id="monthlyReportEmail" name="monthlyReportEmail" type="email" defaultValue={company.monthlyReportEmail ?? ""} placeholder={t("settings.panel.notifications.monthlyEmailPlaceholder")} className={inputClass} /></Field></SettingsGroup><div className="grid gap-4 sm:grid-cols-2"><Field label={t("settings.panel.notifications.summaryEmail")} id="summaryEmail"><input id="summaryEmail" name="summaryEmail" type="email" defaultValue={company.summaryEmail ?? ""} className={inputClass} /></Field><Field label={t("settings.panel.notifications.frequencyTitle")} id="summaryFrequency"><select id="summaryFrequency" name="summaryFrequency" defaultValue={company.summaryFrequency} className={inputClass}><option value="daily">{t("settings.panel.notifications.daily")}</option><option value="weekly">{t("settings.panel.notifications.weekly")}</option><option value="disabled">{t("settings.panel.notifications.disabled")}</option></select></Field></div><p className="text-[10px] text-slate-400">{t("settings.panel.notifications.notes")}</p></div>; }
+function NotificationsForm({ company }: { company: CompanySettings }) { const t = useT(); return <div className="space-y-5"><SettingsGroup title={t("settings.panel.notifications.systemTitle")}><Toggle name="lowStockNotification" title={t("settings.panel.notifications.lowStockTitle")} description={t("settings.panel.notifications.lowStockHint")} defaultChecked={company.lowStockNotification} /><Toggle name="overdueAccountNotification" title={t("settings.panel.notifications.overdueTitle")} description={t("settings.panel.notifications.overdueHint")} defaultChecked={company.overdueAccountNotification} /><Toggle name="saleNotification" title={t("settings.panel.notifications.newSalesTitle")} description={t("settings.panel.notifications.digestHint")} defaultChecked={company.saleNotification} /></SettingsGroup><SettingsGroup title={t("settings.panel.notifications.monthlyTitle")}><Toggle name="monthlyReportEnabled" title={t("settings.panel.notifications.monthlyToggle")} description={t("settings.panel.notifications.monthlyHint")} defaultChecked={company.monthlyReportEnabled} /><Field label={t("settings.panel.notifications.monthlyEmail")} id="monthlyReportEmail"><input id="monthlyReportEmail" name="monthlyReportEmail" type="email" defaultValue={company.monthlyReportEmail ?? ""} placeholder={t("settings.panel.notifications.monthlyEmailPlaceholder")} className={inputClass} /></Field></SettingsGroup><div className="grid gap-4 sm:grid-cols-2"><Field label={t("settings.panel.notifications.summaryEmail")} id="summaryEmail"><input id="summaryEmail" name="summaryEmail" type="email" defaultValue={company.summaryEmail ?? ""} className={inputClass} /></Field><Field label={t("settings.panel.notifications.frequencyTitle")} id="summaryFrequency"><select id="summaryFrequency" name="summaryFrequency" defaultValue={company.summaryFrequency} className={inputClass}><option value="daily">{t("settings.panel.notifications.daily")}</option><option value="weekly">{t("settings.panel.notifications.weekly")}</option><option value="disabled">{t("settings.panel.notifications.disabled")}</option></select></Field></div><p className="text-[10px] leading-4 text-slate-400">Os e-mails desta aba são destinatários extras opcionais. Sem preencher, resumo e relatório vão para o e-mail da loja (aba Loja) e para os donos. {t("settings.panel.notifications.notes")}</p></div>; }
 const emptyJobs: JobStatusData = { emails: { queued: 0, sent: 0, failed: 0 }, recentRuns: [] };
 
 function SecurityForm({ company }: { company: CompanySettings }) {

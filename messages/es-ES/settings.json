@@ -30,8 +30,8 @@
     "submitConfirmations": "Guardar confirmaciones",
     "saved": "Configuración guardada y aplicada a la empresa actual.",
     "tabs": {
-      "company": "Empresa",
-      "companyDescription": "Datos registrales",
+      "company": "Tienda",
+      "companyDescription": "Nombre, contacto y dirección",
       "preferences": "Preferencias",
       "preferencesDescription": "Idioma y operación",
       "sales": "Ventas",
@@ -43,7 +43,13 @@
       "jobs": "Procesamiento en segundo plano",
       "jobsDescription": "Cola, reenvíos y resúmenes de esta empresa.",
       "publicLink": "Enlace público",
-      "publicLinkDescription": "Pedidos y presupuestos por enlace"
+      "publicLinkDescription": "Pedidos y presupuestos por enlace",
+      "segment": "Área y módulos",
+      "segmentDescription": "Segmento y pantallas del menú",
+      "whatsapp": "WhatsApp",
+      "whatsappDescription": "Número de la tienda y envío automático",
+      "orders": "Pedidos y encargos",
+      "ordersDescription": "Capacidad e impresión"
     },
     "company": {
       "address": "Dirección de la empresa",

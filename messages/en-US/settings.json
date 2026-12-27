@@ -30,8 +30,8 @@
     "submitConfirmations": "Save confirmations",
     "saved": "Settings saved and applied to the current company.",
     "tabs": {
-      "company": "Company",
-      "companyDescription": "Registration data",
+      "company": "Store",
+      "companyDescription": "Name, contact and address",
       "preferences": "Preferences",
       "preferencesDescription": "Language and operation",
       "sales": "Sales",
@@ -43,7 +43,13 @@
       "jobs": "Background processing",
       "jobsDescription": "Queue, retries and digests for this company.",
       "publicLink": "Public link",
-      "publicLinkDescription": "Orders and quotes via link"
+      "publicLinkDescription": "Orders and quotes via link",
+      "segment": "Area & modules",
+      "segmentDescription": "Segment and menu screens",
+      "whatsapp": "WhatsApp",
+      "whatsappDescription": "Store number and automatic sending",
+      "orders": "Orders & bookings",
+      "ordersDescription": "Capacity and printing"
     },
     "company": {
       "address": "Company address",
