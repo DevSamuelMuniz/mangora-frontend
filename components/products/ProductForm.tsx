@@ -26,6 +26,8 @@ import { useCompanySettings } from "@/features/settings/hooks/useSettings";
 import { normalizeSegment, resolveModules } from "@/lib/segments";
 import { BUILDER_KINDS, BUILDER_KIND_META } from "@/lib/item-builder";
 import type { BuilderKind } from "@/types/item-builder";
+import RegistrationAssistant from "@/components/registration-assistant/RegistrationAssistant";
+import { fillUncontrolledForm } from "@/lib/registration-assistant";
 
 /**
  * Código interno gerado quando o dono deixa vazio: o backend exige um
@@ -64,6 +66,7 @@ export default function ProductForm({ productId }: { productId?: string }) {
   const [uploadingImage, setUploadingImage] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
   const imageInputRef = useRef<HTMLInputElement>(null);
+  const formRef = useRef<HTMLFormElement>(null);
 
   // Ao carregar/trocar o produto em edição, a foto atual vira o ponto de
   // partida (ajuste de estado durante a renderização, padrão do React).
@@ -166,6 +169,7 @@ export default function ProductForm({ productId }: { productId?: string }) {
           : null,
       }),
       barcode: optional("barcode"),
+      ...(Number(formData.get("unitCost")) > 0 ? { unitCost: Number(formData.get("unitCost")) } : {}),
       description: optional("description"),
       imageUrl: imageUrl.trim() || null,
       ...(!productId && { stock }),
@@ -217,7 +221,24 @@ export default function ProductForm({ productId }: { productId?: string }) {
         </div>
       </div>
 
-      <form key={product?.id ?? "new"} onSubmit={handleSubmit} className="mt-5 space-y-4">
+      <div className="mt-5">
+        <RegistrationAssistant
+          kind="product"
+          categories={categories.map((category) => category.name)}
+          onApply={(fields) => {
+            if (!formRef.current) return Object.keys(fields);
+            const notApplied = fillUncontrolledForm(formRef.current, fields, {
+              name: "name", price: "price", category: "categoryId", stock: "stock",
+              minimumStock: "minimumStock", barcode: "barcode",
+              description: "description", unitCost: "unitCost",
+            });
+            if (fields.stock !== undefined || fields.unitCost !== undefined) setMoreOpen(true);
+            return notApplied;
+          }}
+        />
+      </div>
+
+      <form ref={formRef} key={product?.id ?? "new"} onSubmit={handleSubmit} className="mt-5 space-y-4">
         {/* Essencial: o que o dono preenche sempre. */}
         <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
           <div className="flex items-center gap-3 border-b border-slate-100 pb-4">
@@ -319,6 +340,9 @@ export default function ProductForm({ productId }: { productId?: string }) {
               <Field label={t("forms.details.internalCode")} id="sku">
                 <input id="sku" name="sku" type="text" maxLength={64} defaultValue={product?.sku} placeholder={t("forms.details.internalCodePlaceholder")} className={inputClassName} />
                 <p className="mt-1 text-[11px] text-slate-500">{t("forms.details.internalCodeHint")}</p>
+              </Field>
+              <Field label={t("registrationAssistant.fields.unitCost")} id="unitCost">
+                <input id="unitCost" name="unitCost" type="number" min="0" step="0.01" defaultValue={product?.unitCost ?? ""} placeholder="0,00" className={inputClassName} />
               </Field>
               <Field label={t("products.form.fields.barcode")} id="barcode">
                 <input id="barcode" name="barcode" type="text" maxLength={64} defaultValue={product?.barcode ?? ""} placeholder={t("products.form.fields.barcodePlaceholder")} className={inputClassName} />

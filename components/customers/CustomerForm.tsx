@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useT } from "@/i18n/provider";
 import { useRouter } from "next/navigation";
-import { FormEvent, type ReactNode, useState } from "react";
+import { FormEvent, type ReactNode, useRef, useState } from "react";
 import {
   ArrowLeft,
   Building2,
@@ -17,6 +17,8 @@ import {
 
 import type { CustomerInput, CustomerType } from "@/types/customer";
 import { useCustomerForm, useSaveCustomer } from "@/features/customers/hooks/useCustomers";
+import RegistrationAssistant from "@/components/registration-assistant/RegistrationAssistant";
+import { fillUncontrolledForm } from "@/lib/registration-assistant";
 
 const states = ["AC", "AL", "AP", "AM", "BA", "CE", "DF", "ES", "GO", "MA", "MT", "MS", "MG", "PA", "PB", "PR", "PE", "PI", "RJ", "RN", "RS", "RO", "RR", "SC", "SP", "SE", "TO"];
 
@@ -30,6 +32,7 @@ export default function CustomerForm({ customerId }: { customerId?: string }) {
   const [customerType, setCustomerType] = useState<CustomerType>("INDIVIDUAL");
   const [error, setError] = useState("");
   const [moreOpen, setMoreOpen] = useState(false);
+  const formRef = useRef<HTMLFormElement>(null);
 
   // Estado derivado: aplica o tipo do cliente carregado (modo edição) no primeiro render com dados.
   const [typeApplied, setTypeApplied] = useState(false);
@@ -113,7 +116,30 @@ export default function CustomerForm({ customerId }: { customerId?: string }) {
         <div><p className="text-[11px] font-bold uppercase tracking-[0.14em] text-orange-600">Relacionamento</p><h1 className="mt-1 text-2xl font-black tracking-tight text-slate-950 sm:text-3xl">{editing ? t("customers.form.titleEdit") : t("customers.form.titleNew")}</h1><p className="mt-1 text-xs text-slate-500">{editing ? t("customers.form.subtitleEdit") : t("customers.form.subtitleNew")}</p></div>
       </div>
 
-      <form key={customer?.id ?? "new"} onSubmit={handleSubmit} className="mt-5 space-y-4">
+      <div className="mt-5">
+        <RegistrationAssistant
+          kind="customer"
+          onApply={(fields) => {
+            if (fields.type === "COMPANY" || fields.type === "INDIVIDUAL") {
+              setCustomerType(fields.type);
+            }
+            if (!formRef.current) return Object.keys(fields);
+            const { type: _type, ...rest } = fields;
+            void _type;
+            const notApplied = fillUncontrolledForm(formRef.current, rest, {
+              name: "name", phone: "phone", email: "email", document: "document",
+              street: "street", number: "number", district: "district",
+              city: "city", state: "state", postalCode: "postalCode", notes: "notes",
+            });
+            if (Object.keys(rest).some((field) => !["name", "phone"].includes(field))) {
+              setMoreOpen(true);
+            }
+            return notApplied;
+          }}
+        />
+      </div>
+
+      <form ref={formRef} key={customer?.id ?? "new"} onSubmit={handleSubmit} className="mt-5 space-y-4">
         <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
           <SectionTitle icon={UserPlus} title="Dados principais" description={t("customers.form.sections.mainHint")} />
           <div className="mt-4 grid gap-4 sm:grid-cols-2">

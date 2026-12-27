@@ -23,6 +23,7 @@ export type Product = {
   /** Quando a API entregar: base da seção Mais vendidos do PDV. */
   salesCount?: number;
   imageUrl: string | null;
+  unitCost?: number | null;
   createdAt: string;
   updatedAt: string;
 };
@@ -42,6 +43,7 @@ export type ProductInput = {
   sellableInPos?: boolean;
   builderKind?: "PIZZA" | "BURGER" | "SUSHI" | "LUNCH" | "GENERIC" | null;
   imageUrl: string | null;
+  unitCost?: number;
 };
 
 export type ProductCost = {

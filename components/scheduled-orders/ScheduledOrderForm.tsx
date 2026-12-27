@@ -14,6 +14,7 @@ import type {
   ScheduledOrderInput,
   ScheduledOrderStatus,
 } from "@/types/scheduled-order";
+import RegistrationAssistant from "@/components/registration-assistant/RegistrationAssistant";
 
 type ItemDraft = {
   productId: string | null;
@@ -203,6 +204,51 @@ export default function ScheduledOrderForm({
           <X className="size-4" />
         </button>
       </div>
+
+      {!initial && (
+        <div className="mt-4">
+          <RegistrationAssistant
+            kind="scheduled-order"
+            onApply={(fields) => {
+              const notApplied: string[] = [];
+              if (typeof fields.customerName === "string") {
+                setCustomerName(fields.customerName);
+                setCustomerId(null);
+              }
+              if (typeof fields.customerPhone === "string") setCustomerPhone(fields.customerPhone);
+              if (typeof fields.scheduledFor === "string") setScheduledFor(fields.scheduledFor);
+              if (fields.fulfillment === "DELIVERY" || fields.fulfillment === "PICKUP") {
+                setFulfillment(fields.fulfillment);
+              }
+              if (typeof fields.deliveryAddress === "string") setDeliveryAddress(fields.deliveryAddress);
+              if (fields.depositPaid !== undefined) setDeposit(String(fields.depositPaid));
+              if (typeof fields.notes === "string") setNotes(fields.notes);
+              const rawItems = Array.isArray(fields.items)
+                ? (fields.items as { description: string; quantity: number; unitPrice?: number }[])
+                : [];
+              if (rawItems.length) {
+                setItems(rawItems.map((item) => ({
+                  productId: null,
+                  description: item.description,
+                  variation: "",
+                  quantity: String(item.quantity),
+                  unitPrice: item.unitPrice !== undefined ? String(item.unitPrice) : "",
+                  notes: "",
+                })));
+                const itemsTotal = rawItems.reduce(
+                  (sum, item) => sum + item.quantity * (item.unitPrice ?? 0), 0,
+                );
+                if (typeof fields.total === "number" && Math.abs(fields.total - itemsTotal) > 0.01) {
+                  notApplied.push("total");
+                }
+              } else if (fields.total !== undefined) {
+                notApplied.push("total");
+              }
+              return notApplied;
+            }}
+          />
+        </div>
+      )}
 
       <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         <div className="relative">
