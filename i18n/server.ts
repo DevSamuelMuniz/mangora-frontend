@@ -8,7 +8,7 @@ import { geoFromHeaders, isSupportedCurrency, isTimezone } from "@/lib/regional/
 import { isLocale, LOCALE_COOKIE, resolveLocale, type Locale } from "./config";
 import { createTranslator, fallbackChain, mergeMessages, type Messages } from "./runtime";
 
-const NAMESPACES = ["common", "navigation", "validations", "statuses", "paymentMethods", "errors", "settings", "dashboard", "sales", "pdv", "products", "stock", "customers", "suppliers", "finance", "reports", "employees", "units", "bank", "operations", "workspace", "forms", "orders", "billing", "publicUi", "landing", "site", "publicPages", "systemAdmin", "aiManager", "pageMeta", "accountSecurity", "modules", "categories", "services", "purchases", "labels", "scheduledOrders", "publicOrder"] as const;
+const NAMESPACES = ["common", "navigation", "validations", "statuses", "paymentMethods", "errors", "settings", "dashboard", "sales", "pdv", "products", "stock", "customers", "suppliers", "finance", "reports", "employees", "units", "bank", "operations", "workspace", "forms", "orders", "billing", "publicUi", "landing", "site", "publicPages", "systemAdmin", "aiManager", "pageMeta", "accountSecurity", "modules", "categories", "services", "purchases", "labels", "scheduledOrders", "publicOrder", "registrationAssistant"] as const;
 type Namespace = (typeof NAMESPACES)[number];
 
 const localeLoaders: Record<Locale, Record<Namespace, () => Promise<{ default: Messages }>>> = {
@@ -52,6 +52,7 @@ const localeLoaders: Record<Locale, Record<Namespace, () => Promise<{ default: M
     labels: () => import("../messages/pt-BR/labels.json") as Promise<{ default: Messages }>,
     scheduledOrders: () => import("../messages/pt-BR/scheduled-orders.json") as Promise<{ default: Messages }>,
     publicOrder: () => import("../messages/pt-BR/public-order.json") as Promise<{ default: Messages }>,
+    registrationAssistant: () => import("../messages/pt-BR/registration-assistant.json") as Promise<{ default: Messages }>,
   },
   "en-US": {
     common: () => import("../messages/en-US/common.json") as Promise<{ default: Messages }>,
@@ -93,6 +94,7 @@ const localeLoaders: Record<Locale, Record<Namespace, () => Promise<{ default: M
     labels: () => import("../messages/en-US/labels.json") as Promise<{ default: Messages }>,
     scheduledOrders: () => import("../messages/en-US/scheduled-orders.json") as Promise<{ default: Messages }>,
     publicOrder: () => import("../messages/en-US/public-order.json") as Promise<{ default: Messages }>,
+    registrationAssistant: () => import("../messages/en-US/registration-assistant.json") as Promise<{ default: Messages }>,
   },
   "es-ES": {
     common: () => import("../messages/es-ES/common.json") as Promise<{ default: Messages }>,
@@ -134,6 +136,7 @@ const localeLoaders: Record<Locale, Record<Namespace, () => Promise<{ default: M
     labels: () => import("../messages/es-ES/labels.json") as Promise<{ default: Messages }>,
     scheduledOrders: () => import("../messages/es-ES/scheduled-orders.json") as Promise<{ default: Messages }>,
     publicOrder: () => import("../messages/es-ES/public-order.json") as Promise<{ default: Messages }>,
+    registrationAssistant: () => import("../messages/es-ES/registration-assistant.json") as Promise<{ default: Messages }>,
   },
   "pt-PT": {
     common: () => import("../messages/pt-PT/common.json") as Promise<{ default: Messages }>,
@@ -175,6 +178,7 @@ const localeLoaders: Record<Locale, Record<Namespace, () => Promise<{ default: M
     labels: () => import("../messages/pt-PT/labels.json") as Promise<{ default: Messages }>,
     scheduledOrders: () => import("../messages/pt-PT/scheduled-orders.json") as Promise<{ default: Messages }>,
     publicOrder: () => import("../messages/pt-PT/public-order.json") as Promise<{ default: Messages }>,
+    registrationAssistant: () => import("../messages/pt-PT/registration-assistant.json") as Promise<{ default: Messages }>,
   },
 };
 
