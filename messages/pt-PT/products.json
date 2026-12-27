@@ -93,7 +93,7 @@
     "fields": {
       "name": "Nome do produto",
       "namePlaceholder": "Ex.: T-shirt preta básica",
-      "sku": "SKU",
+      "sku": "Código interno",
       "skuPlaceholder": "Ex.: CAM-001",
       "category": "Categoria",
       "categoryPlaceholder": "Selecione uma categoria",

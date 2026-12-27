@@ -4,9 +4,9 @@
   "intake": {
     "back": "Voltar ao estoque", "eyebrow": "Reposição", "title": "Entrada rápida", "subtitle": "Adicione produtos e quantidades ao estoque com registro no histórico.",
     "importCsv": "Importar planilha", "mode": { "existing": "Produto existente", "new": "Cadastrar novo produto" },
-    "product": "Buscar produto", "searchPlaceholder": "Digite nome, SKU ou leia o código de barras...", "noProducts": "Nenhum produto cadastrado.", "changeProduct": "Trocar",
-    "currentStock": "{count} un. no estoque", "entryDetails": "Dados da entrada", "fields": { "name": "Nome do produto", "sku": "SKU", "category": "Categoria", "salePrice": "Preço de venda", "barcode": "Código de barras (opcional)", "minimumStock": "Estoque mínimo", "quantity": "Quantidade que entrou", "unitCost": "Custo unitário (opcional)", "supplier": "Fornecedor (opcional)", "notes": "Observações (opcional)", "optional": "Opcional" },
-    "quantityError": "Informe uma quantidade inteira maior que zero.", "productError": "Selecione um produto para continuar.", "newProductError": "Preencha nome, SKU, categoria e um preço de venda válido.", "failed": "Não foi possível registrar a entrada.", "success": "Entrada de estoque registrada.",
+    "product": "Buscar produto", "searchPlaceholder": "Digite o nome, o código ou leia o código de barras...", "noProducts": "Nenhum produto cadastrado.", "changeProduct": "Trocar",
+    "currentStock": "{count} un. no estoque", "entryDetails": "Dados da entrada", "fields": { "name": "Nome do produto", "sku": "Código interno", "category": "Categoria", "salePrice": "Preço de venda", "barcode": "Código de barras (opcional)", "minimumStock": "Estoque mínimo", "quantity": "Quantidade que entrou", "unitCost": "Custo unitário (opcional)", "supplier": "Fornecedor (opcional)", "notes": "Observações (opcional)", "optional": "Opcional" },
+    "quantityError": "Informe uma quantidade inteira maior que zero.", "productError": "Selecione um produto para continuar.", "newProductError": "Preencha nome, código, categoria e um preço de venda válido.", "failed": "Não foi possível registrar a entrada.", "success": "Entrada de estoque registrada.",
     "preview": "Saldo após a entrada", "previewHint": "Confira a quantidade antes de salvar.", "noSelection": "Selecione um produto", "unitsAfter": "unidades disponíveis após salvar", "historyNote": "A entrada será registrada no histórico com quantidade, custo, observações e usuário responsável.", "cancel": "Cancelar", "save": "Registrar entrada"
   },
   "actions": {
@@ -20,7 +20,7 @@
   },
   "search": {
     "label": "Buscar no estoque",
-    "placeholder": "Buscar por nome ou SKU..."
+    "placeholder": "Buscar por nome ou código..."
   },
   "filters": {
     "category": "Categoria",
@@ -51,8 +51,8 @@
     "value": "Valor",
     "action": "Ação",
     "availableShort": "disp.",
-    "physicalShort": "físico",
-    "reservedShort": "reserv."
+    "physicalShort": "na loja",
+    "reservedShort": "separado p/ pedidos"
   },
   "movements": {
     "title": "Movimentações recentes",
@@ -204,7 +204,7 @@
     "loadFailed": "Não foi possível carregar.",
     "retry": "Tentar novamente",
     "close": "Fechar",
-    "started": "Contagem criada em rascunho (INV-{code}). Abra-a para contar os produtos.",
+    "started": "Contagem criada em rascunho ({code}). Abra-a para contar os produtos.",
     "completed": "Contagem concluída — divergências ajustaram o estoque com movimento justificado.",
     "cancelled": "Contagem cancelada.",
     "editorHint": "Conte cada produto e registre o valor encontrado. A diferença vira um ajuste de estoque com justificativa.",
@@ -244,7 +244,7 @@
       "cancel": "Cancelar",
       "create": "Criar contagem"
     },
-    "countFallback": "Contagem INV-{code}",
+    "countFallback": "Contagem {code}",
     "draftsCount": "Contagens em andamento",
     "draftHint": "Contagens que ainda podem ser abertas e finalizadas.",
     "completedCount": "Contagens concluídas",
@@ -252,14 +252,14 @@
   },
   "batches": {
     "eyebrow": "Estoque · Custo & validade",
-    "title": "Lotes e custo FIFO",
+    "title": "Lotes e custo",
     "subtitle": "Cadastre lotes com custo e validade; produtos FIFO baixam por lote na venda.",
     "product": "Produto com controle de estoque",
     "selectProduct": "Selecione um produto...",
-    "fifoActive": "Custo FIFO ativo",
+    "fifoActive": "Custo por lote ativo",
     "averageActive": "Usando custo médio",
     "fifoHint": "As vendas baixam dos lotes por validade e o custo é registrado por lote.",
-    "averageHint": "Ative o FIFO para controlar validade e custo por lote nas vendas.",
+    "averageHint": "Ative o custo por lote para controlar validade e custo nas vendas.",
     "activateFifo": "Ativar custo FIFO",
     "batchesOf": "Lotes de {name}",
     "summaryQuantity": "Unidades nos lotes",

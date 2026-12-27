@@ -197,7 +197,7 @@ export default function SalesCatalog({ financialHistory = false }: { financialHi
           ) : visibleSales.length ? (
             <>
               <div className="overflow-x-auto">
-                <table className="w-full min-w-[940px] border-collapse text-left">
+                <table className="mangora-card-table w-full min-w-[940px] border-collapse text-left">
                   <thead className="border-b border-slate-200 bg-slate-50 text-[10px] font-bold uppercase tracking-[0.12em] text-slate-500">
                     <tr><th className="px-5 py-3">{t("sales.table.sale")}</th><th className="px-4 py-3">{t("sales.table.customer")}</th><th className="px-4 py-3">{t("sales.table.date")}</th><th className="px-4 py-3">{t("sales.details.payment")}</th><th className="px-4 py-3">{t("sales.table.value")}</th><th className="px-4 py-3">Status</th><th className="w-16 px-4 py-3 text-center">{t("sales.table.actions")}</th></tr>
                   </thead>

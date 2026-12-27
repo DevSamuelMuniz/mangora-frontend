@@ -93,7 +93,7 @@
     "fields": {
       "name": "Nombre del producto",
       "namePlaceholder": "Ej.: Camiseta básica negra",
-      "sku": "SKU",
+      "sku": "Código interno",
       "skuPlaceholder": "Ej.: CAM-001",
       "category": "Categoría",
       "categoryPlaceholder": "Selecciona una categoría",
