@@ -65,7 +65,7 @@ export default function NewOrderForm() {
   const [notes, setNotes] = useState("");
   const [scheduledDate, setScheduledDate] = useState(localDateValue());
   const [scheduledTime, setScheduledTime] = useState("12:30");
-  const [deliveryStreet: deliveryStreetValue, setDeliveryStreet] = useState("");
+  const [deliveryStreet, setDeliveryStreet] = useState("");
   const [deliveryFeeInput, setDeliveryFeeInput] = useState("");
   const [changeForInput, setChangeForInput] = useState("");
 
