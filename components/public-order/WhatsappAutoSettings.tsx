@@ -31,6 +31,7 @@ type WhatsappAutoStatus = {
   qr: string | null;
   pendingMessages: number;
   failedMessages: number;
+  customerConfirmationEnabled?: boolean;
 };
 
 export default function WhatsappAutoSettings() {
@@ -105,6 +106,27 @@ export default function WhatsappAutoSettings() {
         setData(status);
         if (path === "disconnect") setAccepted(false);
       }
+    } catch (cause) {
+      toast.error(cause instanceof Error ? cause.message : t("publicOrder.owner.whatsappAutoError"));
+      void refresh();
+    } finally {
+      if (mounted.current) setBusy(false);
+    }
+  }
+
+  async function toggleCustomerConfirmation(enabled: boolean) {
+    if (busy || !data) return;
+    setBusy(true);
+    setData({ ...data, customerConfirmationEnabled: enabled });
+    try {
+      const status = await apiRequest<WhatsappAutoStatus>(
+        "/companies/current/whatsapp-auto/settings",
+        {
+          method: "POST",
+          body: JSON.stringify({ customerConfirmationEnabled: enabled }),
+        },
+      );
+      if (mounted.current) setData(status);
     } catch (cause) {
       toast.error(cause instanceof Error ? cause.message : t("publicOrder.owner.whatsappAutoError"));
       void refresh();
@@ -249,6 +271,26 @@ export default function WhatsappAutoSettings() {
             )}
           </button>
         </>
+      )}
+
+      {data?.available && data.planAllowed && (
+        <label className="mt-4 flex min-h-11 cursor-pointer items-start gap-3 rounded-xl border border-slate-200 bg-slate-50 p-3">
+          <input
+            type="checkbox"
+            checked={data.customerConfirmationEnabled !== false}
+            disabled={busy}
+            onChange={(event) => void toggleCustomerConfirmation(event.target.checked)}
+            className="mt-1 size-4 shrink-0 accent-emerald-700"
+          />
+          <span>
+            <span className="block text-sm font-bold text-slate-900">
+              {t("publicOrder.owner.whatsappAutoCustomerConfirmation")}
+            </span>
+            <span className="mt-0.5 block text-xs leading-5 text-slate-600">
+              {t("publicOrder.owner.whatsappAutoCustomerConfirmationHint")}
+            </span>
+          </span>
+        </label>
       )}
 
       {data?.available && connected && (
