@@ -1,4 +1,19 @@
 {
+  "resources": {
+    "title": "Server usage",
+    "rss": "Process memory",
+    "heap": "Node heap",
+    "network": "Outbound traffic",
+    "writes": "WhatsApp write volume",
+    "queue": "Peak write queue",
+    "reconnects": "Reconnects",
+    "errors": "Session errors",
+    "alert": "Alert threshold reached",
+    "unavailable": "No reading",
+    "enabled": "Enabled",
+    "paused": "Paused",
+    "note": "Value / alert threshold. Memory at last reading, other metrics over up to 5 minutes ({count} samples). Network includes internal traffic. Check your allowance in Render."
+  },
   "nav": {
     "overview": "Overview",
     "companies": "Companies",

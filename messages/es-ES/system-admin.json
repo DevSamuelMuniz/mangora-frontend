@@ -1,4 +1,19 @@
 {
+  "resources": {
+    "title": "Consumo del servidor",
+    "rss": "Memoria del proceso",
+    "heap": "Heap de Node",
+    "network": "Tráfico saliente",
+    "writes": "Datos escritos por WhatsApp",
+    "queue": "Pico de la cola de escritura",
+    "reconnects": "Reconexiones",
+    "errors": "Errores de sesión",
+    "alert": "Umbral de alerta alcanzado",
+    "unavailable": "Sin medición",
+    "enabled": "Habilitado",
+    "paused": "En pausa",
+    "note": "Valor / umbral de alerta. Memoria en la última lectura y demás métricas en hasta 5 minutos ({count} muestras). La red incluye tráfico interno. Consulta tu cuota en Render."
+  },
   "nav": {
     "overview": "Visión general",
     "companies": "Empresas",

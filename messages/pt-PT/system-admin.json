@@ -1,4 +1,19 @@
 {
+  "resources": {
+    "title": "Consumo do servidor",
+    "rss": "Memória do processo",
+    "heap": "Heap do Node",
+    "network": "Saída de rede",
+    "writes": "Dados gravados pelo WhatsApp",
+    "queue": "Pico da fila de gravações",
+    "reconnects": "Reconexões",
+    "errors": "Falhas de sessão",
+    "alert": "Limite de alerta atingido",
+    "unavailable": "Sem medição",
+    "enabled": "Ativado",
+    "paused": "Pausado",
+    "note": "Valor / limite de alerta. Memória na última leitura e demais métricas em até 5 minutos ({count} amostras). A rede inclui tráfego interno. Consulte a quota no Render."
+  },
   "nav": {
     "overview": "Visão geral",
     "companies": "Empresas",
