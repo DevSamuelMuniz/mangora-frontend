@@ -1,0 +1,77 @@
+/* Shared by the six marketing themes. Theme files continue to own their palettes. */
+.lp2.lp2-refined { padding-bottom: 0; }
+.lp2-refined :is(#por-dentro, #recursos, #segmentos, #planos, #como-funciona, #video, #duvidas) { scroll-margin-top: 90px; }
+.lp2-refined .lp2-section { padding-block: clamp(42px, 6vw, 96px); }
+.lp2-refined .lp2-section-heading { margin-bottom: clamp(24px, 4vw, 46px); }
+.lp2-refined .lp2-refined-hero { padding-block: clamp(36px, 5vw, 80px); }
+.lp2-refined .lp2-entry-actions { row-gap: 10px; }
+.lp2-refined .lp2-entry-actions a { min-height: 44px; }
+.lp2-refined .lp2-entry-actions .lp2-text-link { display: inline-flex; align-items: center; gap: 8px; }
+.lp2-refined .lp2-hero__product { min-width: 0; }
+
+.lp2-sale-demo, .lp2-segment-examples { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+.lp2-sale-demo {
+  align-items: center;
+  padding: clamp(16px, 4vw, 36px);
+  margin-bottom: 28px;
+  border: 1px solid #d8e0d4;
+  border-radius: 20px;
+  background: #f2f7ec;
+  color: #173d2b;
+}
+.lp2-sale-demo__copy h3 { font-size: clamp(1.45rem, 3.2vw, 2.25rem); line-height: 1.1; }
+.lp2-sale-demo__copy p { margin: 8px 0 14px; }
+.lp2-sale-demo__data { background: #fff; border-radius: 14px; padding: 14px; }
+.lp2-sale-demo__data dl > div { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 9px 0; border-bottom: 1px solid #e3e9df; }
+.lp2-sale-demo__data :is(dt, p) { display: flex; align-items: center; gap: 7px; }
+.lp2-sale-demo__data dd { flex-shrink: 0; font-weight: 750; font-variant-numeric: tabular-nums; }
+.lp2-sale-demo__data p { margin-top: 10px; font-size: .825rem; min-height: 2.8em; }
+.lp2-sale-demo__data svg, .lp2-segment-examples svg { width: 17px; height: 17px; flex-shrink: 0; }
+.lp2-segment-examples article { padding: 20px; border: 1px solid #d8e0d4; border-radius: 16px; background: #fff; color: #173d2b; }
+.lp2-segment-examples h3 { margin-top: 9px; font-size: 1.25rem; }
+.lp2-segment-examples p { margin: 6px 0 12px; }
+.lp2-refined .lp2-segments__more { display: flex; flex-wrap: wrap; gap: 8px 18px; margin-top: 16px; }
+.lp2-refined .lp2-segments__more li { padding: 0; min-height: unset; border: 0; }
+
+.lp2-pricing__common { display: flex; align-items: flex-start; gap: 8px; margin: 0 0 18px; }
+.lp2-refined .lp2-plan { position: relative; }
+.lp2-refined .lp2-plan__description { min-height: 0; margin-block: 7px; }
+.lp2-refined .lp2-plan__price { min-height: 0; margin-bottom: 14px; }
+.lp2-refined .lp2-plan .lp2-plan__highlights { display: block; margin: 0 0 14px; }
+.lp2-refined .lp2-plan__highlights li { padding-block: 6px; }
+.lp2-refined .lp2-plan .lp2-plan__trial { margin: 9px 0 0; }
+.lp2-plan-comparison { margin-block: 18px; padding: 8px 16px; border: 1px solid #b0b5a9; border-radius: 12px; }
+.lp2-plan-comparison summary, .lp2-video--compact summary { cursor: pointer; font-weight: 750; padding-block: 9px; }
+.lp2-plan-comparison > div { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 20px; padding: 10px 0; }
+.lp2-plan-comparison li { margin: 5px 0; font-size: .875rem; }
+.lp2-refined .lp2-video--compact { padding-block: 32px; }
+.lp2-refined .lp2-video--compact h2 { font-size: clamp(1.45rem, 3vw, 2.3rem); }
+.lp2-video--compact details { margin-top: 8px; }
+.lp2-video--compact video { max-width: 760px; margin-top: 10px; }
+
+@media (max-width: 767px) {
+  .lp2-refined .lp2-header__inner { gap: 8px; }
+  .lp2-refined .lp2-header__actions { gap: 8px; margin-inline-start: auto; }
+  .lp2-refined .lp2-header__cta {
+    position: static;
+    inset: auto;
+    min-height: 44px;
+    padding: 8px 10px;
+    white-space: nowrap;
+    font-size: .75rem;
+    box-shadow: none;
+  }
+  .lp2-refined .lp2-mobile-menu summary { width: 44px; min-height: 44px; }
+  .lp2-refined .lp2-refined-hero { padding: 23px 0 32px; }
+  .lp2-refined .lp2-refined-hero :is(.lp2-hero__grid,.ny-hero__grid,.xmas-hero__grid) { gap: 18px; }
+  .lp2-refined .lp2-refined-hero h1 { font-size: clamp(1.95rem, 8vw, 3.2rem); line-height: 1.05; margin-block: 6px 0; }
+  .lp2-refined .lp2-refined-hero :is(.lp2-lead,.ny-lead,.xmas-lead) { margin-top: 10px; font-size: .94rem; line-height: 1.55; }
+  .lp2-refined .lp2-entry-actions { margin-top: 12px; column-gap: 12px; }
+  .lp2-refined .lp2-refined-hero :is(.lp2-hero__micro,.ny-micro,.xmas-micro) { margin-top: 9px; }
+  .lp2-refined .lp2-refined-hero .lp2-product img { max-height: 225px; object-fit: cover; object-position: top; }
+  .lp2-sale-demo, .lp2-segment-examples, .lp2-plan-comparison > div { grid-template-columns: 1fr; gap: 14px; }
+  .lp2-refined .lp2-plans { gap: 16px; }
+}
+@media (max-width: 360px) {
+  .lp2-refined .lp2-header__actions > .lp2-login { display: none; }
+}

@@ -34,6 +34,7 @@ describe("public SEO", () => {
     expect(response.headers.get("X-Robots-Tag")).toBeNull();
     const localized = proxy(new NextRequest("https://www.mangora.com.br/en/sobre"));
     expect(localized.headers.get("x-middleware-request-x-mangora-public-locale")).toBe("en-US");
+    expect(localized.headers.get("x-middleware-rewrite")).toBeNull();
   });
   it("prevents private pages from being indexed", () => {
     expect(proxy(new NextRequest("https://www.mangora.com.br/en/vendas")).headers.get("X-Robots-Tag")).toBe("noindex, nofollow");

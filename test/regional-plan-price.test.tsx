@@ -11,7 +11,7 @@ vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: () => undefined
 afterEach(cleanup);
 
 function renderPrice(props: React.ComponentProps<typeof RegionalPlanPrice>) {
-  return render(<I18nProvider locale="pt-BR" messages={{ "landing.campaign.pricePeriod": "por {months} meses", "landing.campaign.regular": "Depois, {price}/mês", "landing.campaign.unavailable": "indisponível" }}><RegionalPlanPrice {...props} /></I18nProvider>);
+  return render(<I18nProvider locale="pt-BR" messages={{ landing: { campaign: { pricePeriod: "por {months} meses", regular: "Depois, {price}/mês", unavailable: "indisponível" } } }}><RegionalPlanPrice {...props} /></I18nProvider>);
 }
 
 describe("preço visível do catálogo na landing", () => {
@@ -39,9 +39,10 @@ describe("preço visível do catálogo na landing", () => {
     expect(container.querySelector(".lp2-plan__month")).toBeNull();
   });
 
-  it("em campanha sem resposta da API, risca o original e mostra o desconto do catálogo", () => {
+  it("em campanha sem resposta da API, mostra o desconto do catálogo e o preço posterior uma vez", () => {
     const { container } = renderPrice({ planCode: "BUSINESS", fallback: formatCatalogPrice(12900), fallbackAmountCents: 12900, promotion: { percent: 25, months: 3 } });
-    expect(container.querySelector("del")?.textContent).toMatch(/R\$\s?129/);
+    expect(container.textContent?.match(/R\$\s?129/g)).toHaveLength(1);
+    expect(screen.getByText(/Depois, R\$\s?129/)).toBeTruthy();
     expect(screen.getByText(/R\$\s?96,75/)).toBeTruthy();
     expect(container.textContent).toMatch(/25% OFF/);
     expect(screen.queryByText("indisponível")).toBeNull();

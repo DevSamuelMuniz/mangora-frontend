@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { headers } from "next/headers";
 import {
   Bricolage_Grotesque,
   Geist,
@@ -35,7 +36,7 @@ const manrope = Manrope({
   subsets: ["latin"],
 });
 
-const GA_ID = process.env.NEXT_PUBLIC_GA_ID;
+
 
 export async function generateMetadata(): Promise<Metadata> {
   const { locale, t } = await getTranslator();
@@ -96,19 +97,22 @@ export default async function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  const locale = await getLocale();
-  const messages = await loadMessages(locale);
-  const regional = await getRegionalPreferences();
+  const [locale, requestHeaders, regional] = await Promise.all([getLocale(), headers(), getRegionalPreferences()]);
+  const publicLanding = requestHeaders.get("x-mangora-public-landing") === "1";
+  const messages = await loadMessages(locale, publicLanding ? ["common", "landing", "forms", "workspace"] : undefined);
+  const measurementId = (process.env.MANGORA_GA_ID || process.env.NEXT_PUBLIC_GA_ID || "").trim();
+  const gaId = /^G-[A-Z0-9]+$/.test(measurementId) ? measurementId : null;
   return (
     <html
       lang={locale}
+      data-mangora-ga={gaId ?? undefined}
       className={`${geistSans.variable} ${geistMono.variable} ${bricolage.variable} ${manrope.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col">
-        {GA_ID && (
+        {gaId && (
           <>
             <Script
-              src={`https://www.googletagmanager.com/gtag/js?id=${GA_ID}`}
+              src={`https://www.googletagmanager.com/gtag/js?id=${gaId}`}
               strategy="afterInteractive"
             />
 
@@ -116,12 +120,12 @@ export default async function RootLayout({
               {`
                 window.dataLayer = window.dataLayer || [];
 
-                function gtag(){
-                  dataLayer.push(arguments);
-                }
+                window.gtag = function gtag(){
+                  window.dataLayer.push(arguments);
+                };
 
                 gtag('js', new Date());
-                gtag('config', '${GA_ID}');
+                gtag('config', '${gaId}');
               `}
             </Script>
           </>

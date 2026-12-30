@@ -6,6 +6,7 @@ import { useId, useState } from "react";
 import { ArrowRight, LayoutDashboard, ShoppingBag, ReceiptText, Boxes, CircleDollarSign, Users } from "lucide-react";
 import { track } from "@/lib/analytics";
 import { useI18n, useFormatters } from "@/i18n/provider";
+import LandingSaleDemo from "./LandingSaleDemo";
 import type { LandingCopy } from "@/lib/marketing/landing-content";
 
 const icons = [LayoutDashboard, ShoppingBag, ReceiptText, Boxes, CircleDollarSign, Users];
@@ -23,6 +24,7 @@ export default function ProductDemo({ copy }: { copy: LandingCopy["demo"] }) {
   return <section id="por-dentro" className="lp2-section lp2-demo">
     <div className="lp2-container">
       <div className="lp2-section-heading"><p className="lp2-eyebrow">{copy.tag}</p><h2>{copy.title}</h2><p>{copy.description}</p></div>
+      <LandingSaleDemo />
       <div className="lp2-demo__tabs" role="group" aria-label={copy.label}>{copy.modules.map((label, index) => {
         const Icon = icons[index];
         return <button type="button" key={label} aria-pressed={selected === index} aria-controls={panelId} onClick={() => { if (selected !== index) { setSelected(index); track("product_demo_viewed", { module: ["overview", "sales", "pdv", "stock", "finance", "customers"][index] }); } }}><Icon aria-hidden="true" className="size-4" />{label}</button>;

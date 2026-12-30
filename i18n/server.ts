@@ -183,13 +183,13 @@ const localeLoaders: Record<Locale, Record<Namespace, () => Promise<{ default: M
 };
 
 /** Carrega só os namespaces do locale atual, aplicando o fallback (pt-PT → pt-BR). */
-export async function loadMessages(locale: Locale): Promise<Messages> {
+export async function loadMessages(locale: Locale, namespaces: readonly Namespace[] = NAMESPACES): Promise<Messages> {
   const chain = fallbackChain(locale);
   let messages: Messages = {};
   for (const item of [...chain].reverse()) {
     const loaders = localeLoaders[item];
     const layer: Messages = {};
-    for (const namespace of NAMESPACES) {
+    for (const namespace of namespaces) {
       const loaded = await loaders[namespace]();
       layer[namespace] = loaded.default;
     }
