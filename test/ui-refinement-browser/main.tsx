@@ -23,9 +23,11 @@ import UnitQueryProvider from "@/components/providers/UnitQueryProvider";
 import { ToastProvider } from "@/components/ui/toast";
 import { OperationPasswordProvider } from "@/components/ui/OperationPasswordProvider";
 import { PrintScopeProvider } from "@/lib/printing/scope";
+import { isSalesChannelTab, SALES_CHANNELS, WORKSPACE_HOME, workspaceForPath } from "@/lib/workspaces";
 import Sidebar from "@/components/dashboard/Sidebar";
 import DashboardHeader from "@/components/dashboard/DashboardHeader";
 import MetricCard from "@/components/dashboard/MetricCard";
+import SalesOperations from "@/components/dashboard/SalesOperations";
 import SalesChart from "@/components/dashboard/SalesChart";
 import ProductCatalog from "@/components/products/ProductCatalog";
 import SettingsPanel from "@/components/settings/SettingsPanel";
@@ -33,17 +35,33 @@ import PdvScreen from "@/components/pdv/PdvScreen";
 import ModalDialog from "@/components/ui/ModalDialog";
 import type { AuthSession } from "@/lib/auth/types";
 import "../../app/globals.css";
-const session = { user: { id: "demo", name: "Marina Costa", email: "marina@example.test" }, membership: { id: "membership-demo", role: "OWNER" }, company: { id: "unit-demo", tradeName: "Mercado da Vila", segment: "MARKET", subscriptionPlan: "BUSINESS", accessBlocked: false }, security: {} } as AuthSession;
+const sourceSession = { user: { id: "demo", name: "Marina Costa", email: "marina@example.test" }, membership: { id: "membership-demo", role: "OWNER" }, company: { id: "unit-demo", tradeName: "Mercado da Vila", segment: "MARKET", subscriptionPlan: "BUSINESS", accessBlocked: false }, security: {} } as AuthSession;
+const scopedFixture = document.cookie.split("; ").find((value) => value.startsWith("qa-unit="));
+const session: AuthSession = scopedFixture === "qa-unit=unit-cake" ? {
+  ...sourceSession,
+  membership: { id: "membership-cake", role: "SELLER" },
+  company: {
+    ...sourceSession.company,
+    id: "unit-cake",
+    tradeName: "Confeitaria",
+    segment: "RESTAURANT",
+    modules: { pos: false, orders: false, scheduledOrders: false },
+    subscriptionPlan: "START",
+  },
+} : sourceSession;
 const chart = { label: "7 dias", description: "Dados demonstrativos", revenue: 7840, variation: 8.2, data: ["Seg", "Ter", "Qua", "Qui", "Sex", "Sáb", "Dom"].map((label,index) => ({ label, value: [720,1080,960,1320,1160,1680,920][index] })) };
 function App() {
+  const workspace = workspaceForPath(location.pathname);
+  const section = new URLSearchParams(location.search).get("secao");
   const [open,setOpen]=useState(false);
   const [simple,setSimple]=useState(false);
   const [dialog,setDialog]=useState(false);
   if (location.pathname === "/pdv") return <PdvScreen session={session} />;
-  return <div className="mangora-app min-h-screen"><Sidebar open={open} onClose={() => setOpen(false)} session={session} simpleMode={simple} />
-    <div className="mangora-workspace lg:pl-64"><DashboardHeader onOpenSidebar={() => setOpen(true)} session={session} simpleMode={simple} onSimpleModeChange={setSimple} />
+  return <div className="mangora-app min-h-screen"><Sidebar workspace={workspace} open={open} onClose={() => setOpen(false)} session={session} simpleMode={simple} />
+    <div className="mangora-workspace lg:pl-64"><DashboardHeader workspace={workspace} onOpenSidebar={() => setOpen(true)} session={session} simpleMode={simple} onSimpleModeChange={setSimple} />
       <main className="mangora-content px-4 py-5 sm:px-6 lg:px-8"><div className="mx-auto max-w-[1600px]">
-        {location.pathname === "/produtos" ? <ProductCatalog /> : location.pathname === "/configuracoes" ? <SettingsPanel /> : <>
+        {location.pathname === WORKSPACE_HOME.sales && <SalesOperations company={session.company} role={session.membership.role} />}
+        {location.pathname === "/produtos" ? <ProductCatalog /> : location.pathname === "/configuracoes" ? <SettingsPanel showSalesChannels /> : location.pathname === SALES_CHANNELS ? <SettingsPanel initialTab={isSalesChannelTab(section) ? section : "publicLink"} commercial /> : <>
           <div className="mangora-dashboard-intro flex flex-wrap items-end justify-between gap-3"><div><h1 className="text-3xl font-bold text-slate-950">Bom dia, Marina.</h1><p className="mt-2 text-sm text-slate-500">Acompanhe as vendas e a operação do seu mercado.</p></div><button type="button" onClick={() => setDialog(true)} className="h-11 rounded-xl border border-slate-200 bg-white px-4 text-xs font-semibold text-slate-700">Revisar formulário</button></div>
           <div className="my-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-4"><MetricCard title="Faturamento" value="R$ 1.840,00" description="Receita de hoje" variation="8,2%" trend="up" icon={CircleDollarSign} /><MetricCard title="Vendas" value="24" description="Vendas concluídas" icon={ShoppingBag} /><MetricCard title="Ticket médio" value="R$ 76,67" description="Valor médio por venda" icon={TrendingUp} /><MetricCard title="Clientes ativos" value="128" description="Clientes cadastrados" icon={Users} /></div>
           <SalesChart charts={{ "7d":chart,"30d":chart,"90d":chart }} />
@@ -61,4 +79,4 @@ const publicFixture:PublicStorePageData={
   addons:[]
 };
 const queryClient=new QueryClient({ defaultOptions:{queries:{retry:false}} });
-createRoot(document.getElementById("root")!).render(<QueryClientProvider client={queryClient}><I18nProvider locale="pt-BR" messages={{common,dashboard,navigation,settings,products,pdv,forms,labels,workspace,landing,units,publicOrder}}><ToastProvider><OperationPasswordProvider><PrintScopeProvider companyId="unit-demo">{location.pathname === "/qa-public-order" ? <PublicOrderPage data={publicFixture}/> : location.pathname === "/qa-public-settings" ? <div className="mangora-app min-h-screen lg:pl-64"><PublicOrderSettings/></div> : location.pathname === "/qa-store-transition" ? <UnitQueryProvider scope={{userId:session.user.id,companyId:session.company.id}} tradeName={session.company.tradeName}><App /></UnitQueryProvider> : <App />}</PrintScopeProvider></OperationPasswordProvider></ToastProvider></I18nProvider></QueryClientProvider>);
+createRoot(document.getElementById("root")!).render(<QueryClientProvider client={queryClient}><I18nProvider locale="pt-BR" messages={{common,dashboard,navigation,settings,products,pdv,forms,labels,workspace,landing,units,publicOrder}}><ToastProvider><OperationPasswordProvider><PrintScopeProvider companyId="unit-demo">{location.pathname === "/qa-public-order" ? <PublicOrderPage data={publicFixture}/> : location.pathname === "/qa-public-settings" ? <div className="mangora-app min-h-screen lg:pl-64"><PublicOrderSettings/></div> : (location.pathname === "/qa-store-transition" || scopedFixture) ? <UnitQueryProvider scope={{userId:session.user.id,companyId:session.company.id}} tradeName={session.company.tradeName}><App /></UnitQueryProvider> : <App />}</PrintScopeProvider></OperationPasswordProvider></ToastProvider></I18nProvider></QueryClientProvider>);

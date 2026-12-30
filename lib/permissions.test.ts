@@ -30,8 +30,21 @@ describe("can", () => {
         expect(can("EMPLOYEE", "employees:manage")).toBe(false);
     });
 
+    it.each([
+        ["OWNER", true, true, true],
+        ["ADMIN", true, true, true],
+        ["MANAGER", true, true, true],
+        ["CASHIER", true, true, false],
+        ["SELLER", true, false, true],
+        ["EMPLOYEE", false, false, false],
+    ] as const)("%s segue as permissões de venda, caixa e clientes", (role, sales, cash, customers) => {
+        expect(can(role, "sales:operate")).toBe(sales);
+        expect(can(role, "cash:operate")).toBe(cash);
+        expect(can(role, "customers:write")).toBe(customers);
+    });
+
     it("a matriz cobre todas as permissões definidas", () => {
-        const permissions: Permission[] = ["company:configure", "subscription:manage", "employees:manage", "financial:history"];
+        const permissions: Permission[] = ["company:configure", "subscription:manage", "employees:manage", "financial:history", "sales:operate", "cash:operate", "customers:write"];
         for (const permission of permissions) {
             expect(typeof can("OWNER", permission)).toBe("boolean");
         }

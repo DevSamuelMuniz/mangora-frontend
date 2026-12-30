@@ -9,6 +9,8 @@ import type { AuthSession } from "@/lib/auth/types";
 import { normalizeSegment, resolveModules, scheduledOrdersLabel } from "@/lib/segments";
 import { isOperationPath, operationLinks, restaurantOperationArea, type RestaurantOperationKey } from "@/lib/restaurant-operation";
 
+import { SALES_CHANNELS, WORKSPACE_HOME } from "@/lib/workspaces";
+
 const icons = { orders: ClipboardList, tables: UtensilsCrossed, scheduledOrders: CalendarClock, kitchen: ClipboardList, sales: ShoppingBag, cash: Banknote, pos: Barcode };
 
 export default function RestaurantOperationTabs({ session }: { session: AuthSession }) {
@@ -17,7 +19,7 @@ export default function RestaurantOperationTabs({ session }: { session: AuthSess
   const locale = useLocale();
   const { data: settings } = useCompanySettings();
   const segment = normalizeSegment(settings?.presetSegment ?? settings?.segment ?? session.company.presetSegment ?? session.company.segment);
-  if (segment !== "RESTAURANT") return null;
+  if (segment !== "RESTAURANT" || pathname === WORKSPACE_HOME.sales || pathname === SALES_CHANNELS) return null;
   const area = restaurantOperationArea(pathname);
   if (!area) return null;
   const modules = resolveModules(segment, settings?.modules ?? session.company.modules);

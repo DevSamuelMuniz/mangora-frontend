@@ -266,6 +266,7 @@
     }
   },
   "owner": {
+    "shareWhatsApp": "Compartir por WhatsApp",
     "publicLocationAddress": "Dirección pública de la tienda para el mapa (opcional)",
     "publicLocationPlaceholder": "Calle, número, ciudad, provincia",
     "publicLocationHint": "Rellena solo si quieres publicar esta dirección en el escaparate y el seguimiento. Déjalo vacío para no divulgarla. No indiques una dirección privada.",

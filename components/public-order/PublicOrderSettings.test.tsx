@@ -1,6 +1,7 @@
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import I18nProvider from "@/i18n/provider";
+import navigation from "@/messages/pt-BR/navigation.json";
 import publicOrder from "@/messages/pt-BR/public-order.json";
 import PublicOrderSettings from "./PublicOrderSettings";
 const productId="11111111-1111-4111-8111-111111111111";
@@ -30,7 +31,7 @@ vi.mock("@/components/ui/toast", () => ({
 }));
 
 function renderSettings() {
-  render(<I18nProvider locale="pt-BR" messages={{ publicOrder }}><PublicOrderSettings /></I18nProvider>);
+  render(<I18nProvider locale="pt-BR" messages={{ publicOrder, navigation }}><PublicOrderSettings /></I18nProvider>);
   // Editor nasce recolhido (UX 27/12): abre pelo botão, como o dono faz.
   const configure = screen.queryByRole("button", { name: "Configurar link" });
   if (configure) fireEvent.click(configure);
@@ -83,8 +84,9 @@ describe("PublicOrderSettings", () => {
       expect(screen.getByText(publicOrder.owner.whatsappRequired)).toBeTruthy();
       expect((screen.getByRole("button", { name: publicOrder.owner.save }) as HTMLButtonElement).disabled).toBe(true);
       // Número mora na aba WhatsApp (fonte única): aqui só o atalho.
-      expect(screen.getByRole("link", { name: /Configurações > WhatsApp/ }).getAttribute("href")).toBe("/configuracoes?secao=whatsapp");
+      expect(screen.getByRole("link", { name: navigation.workspaces.configureWhatsApp }).getAttribute("href")).toBe("/vendas/canais?secao=whatsapp");
       expect(screen.queryByLabelText(publicOrder.owner.whatsappNumber)).toBeNull();
+      expect(screen.queryByRole("link", { name: publicOrder.owner.shareWhatsApp })).toBeNull();
     } finally {
       mocks.company = { id: "store-1", slug: "loja-publicada", tradeName: "Minha Loja", publicOrderConfig: { enabled: true } };
     }
@@ -98,6 +100,8 @@ describe("PublicOrderSettings", () => {
     fireEvent.change(screen.getByLabelText(publicOrder.owner.slug), { target: { value: "novo-slug" } });
     expect(screen.getByText("Alterações não salvas")).toBeTruthy();
     expect(openLink.getAttribute("href")).toBe("https://www.mangora.com.br/pedido/loja-publicada");
+    const share = screen.getByRole("link", { name: publicOrder.owner.shareWhatsApp });
+    expect(new URL(share.getAttribute("href")!).searchParams.get("text")).toBe(openLink.getAttribute("href"));
     fireEvent.click(screen.getByRole("button", { name: "Configurar link" }));
     fireEvent.click(screen.getByRole("button", { name: "Configurar link" }));
     expect((screen.getByLabelText(publicOrder.owner.slug) as HTMLInputElement).value).toBe("novo-slug");
@@ -107,7 +111,7 @@ describe("PublicOrderSettings", () => {
     renderSettings();
     expect(screen.queryByLabelText(publicOrder.owner.publicLocationAddress)).toBeNull();
     expect(screen.getByRole("link", { name: /editar na aba Loja/ }).getAttribute("href")).toBe("/configuracoes?secao=company");
-    expect(screen.getByRole("link", { name: /editar em Pedidos e encomendas/ }).getAttribute("href")).toBe("/configuracoes?secao=orders");
+    expect(screen.getByRole("link", { name: navigation.workspaces.configureOrders }).getAttribute("href")).toBe("/vendas/canais?secao=orders");
   });
 
   it("valida números e salva as configurações apenas com ação explícita", async () => {

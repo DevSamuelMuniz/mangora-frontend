@@ -1,4 +1,5 @@
 import type { MembershipRole } from "@/lib/auth/types";
+import { can } from "@/lib/permissions";
 import { isNavItemVisible, type ModuleKey } from "@/lib/segments";
 
 export const RESTAURANT_ORDER_KEYS = ["orders", "tables", "scheduledOrders"] as const;
@@ -18,12 +19,16 @@ const links: Record<RestaurantOperationKey, OperationLink> = {
 };
 
 export function canAccessCash(role: MembershipRole): boolean {
-  return ["OWNER", "ADMIN", "MANAGER", "CASHIER"].includes(role);
+  return can(role, "cash:operate");
 }
 
 export function operationLinks(area: RestaurantOperationArea, modules: Set<ModuleKey>, role: MembershipRole): OperationLink[] {
   const keys = area === "orders" ? RESTAURANT_ORDER_KEYS : RESTAURANT_SALES_KEYS;
-  return keys.filter((key) => isNavItemVisible(key, modules) && (key !== "cash" || canAccessCash(role))).map((key) => links[key]);
+  return keys.filter((key) =>
+    isNavItemVisible(key, modules) &&
+    (key !== "cash" || canAccessCash(role)) &&
+    (key !== "pos" || can(role, "sales:operate")),
+  ).map((key) => links[key]);
 }
 
 export function isOperationPath(pathname: string, href: string): boolean {

@@ -1,5 +1,7 @@
 "use client";
 
+import WorkspaceLink from "@/components/dashboard/WorkspaceLink";
+import { isSalesChannelTab, salesChannelHref } from "@/lib/workspaces";
 import OperationPinSettings from "@/components/settings/OperationPinSettings";
 import SegmentPicker from "@/components/segments/SegmentPicker";
 import { MODULE_KEYS, MODULE_LABELS, normalizeSegment, resolveModules, type ModuleKey, type SegmentKey } from "@/lib/segments";
@@ -10,6 +12,7 @@ import { useFormatters } from "@/i18n/provider";
 import { FormEvent, useCallback, useEffect, useId, useRef, useState, type ReactNode } from "react";
 import SettingsSaveBar from "@/components/ui/SettingsSaveBar";
 import ModalDialog from "@/components/ui/ModalDialog";
+import { useWorkspaceDraftGuard } from "@/lib/hooks/useWorkspaceDraftGuard";
 import { settingsFormSnapshot } from "@/lib/settings-draft";
 import { Bell, Building2, CalendarClock, KeyRound, LayoutGrid, Link2, LoaderCircle, MessageCircle, Monitor, ShieldCheck, ShoppingCart, SlidersHorizontal, type LucideIcon } from "lucide-react";
 import WhatsappAutoSettings from "@/components/public-order/WhatsappAutoSettings";
@@ -38,10 +41,10 @@ import {
 // Ordem pela frequência do dono, não pela ordem do código: o que ele
 // mexe toda semana primeiro; área/módulos, segurança e preferências
 // (padrão que quase nunca muda) por último.
-const tabs: { id: SettingsTab; labelKey: string; descriptionKey: string; icon: LucideIcon }[] = [
+const settingsTabs: { id: SettingsTab; labelKey: string; descriptionKey: string; icon: LucideIcon }[] = [
   { id: "company", labelKey: "company", descriptionKey: "companyDescription", icon: Building2 },
-  { id: "whatsapp", labelKey: "whatsapp", descriptionKey: "whatsappDescription", icon: MessageCircle },
   { id: "publicLink", labelKey: "publicLink", descriptionKey: "publicLinkDescription", icon: Link2 },
+  { id: "whatsapp", labelKey: "whatsapp", descriptionKey: "whatsappDescription", icon: MessageCircle },
   { id: "orders", labelKey: "orders", descriptionKey: "ordersDescription", icon: CalendarClock },
   { id: "sales", labelKey: "sales", descriptionKey: "salesDescription", icon: ShoppingCart },
   { id: "notifications", labelKey: "notifications", descriptionKey: "notificationsDescription", icon: Bell },
@@ -50,9 +53,18 @@ const tabs: { id: SettingsTab; labelKey: string; descriptionKey: string; icon: L
   { id: "preferences", labelKey: "preferences", descriptionKey: "preferencesDescription", icon: SlidersHorizontal },
 ];
 
-export default function SettingsPanel({ initialTab = "company" }: { initialTab?: SettingsTab }) {
+const commercialTabs = settingsTabs.filter(({ id }) => isSalesChannelTab(id));
+const generalTabs = settingsTabs.filter(({ id }) => !isSalesChannelTab(id));
+
+export default function SettingsPanel({ initialTab = "company", commercial = false, showSalesChannels = false }: {
+  initialTab?: SettingsTab;
+  commercial?: boolean;
+  showSalesChannels?: boolean;
+}) {
   const t = useT();
+  const tabs = commercial ? commercialTabs : generalTabs;
   const [activeTab, setActiveTab] = useState<SettingsTab>(initialTab);
+  const channelsAvailable = !commercial && showSalesChannels;
   const { data: company = null, isLoading: loading, error: loadError } = useCompanySettings();
   const saveMutation = useSaveCompanySettings();
   const preferencesMutation = useUpdatePreferences(); const saving = saveMutation.isPending || preferencesMutation.isPending;
@@ -68,6 +80,7 @@ export default function SettingsPanel({ initialTab = "company" }: { initialTab?:
   const baselineRef = useRef("");
   const submittingRef = useRef(false);
   const dirtyRef = useRef(false);
+  useWorkspaceDraftGuard(dirty, saving, dirtyRef);
   const bindForm = useCallback((form: HTMLFormElement | null) => {
     formRef.current = form;
     if (form) { baselineRef.current = settingsFormSnapshot(form); dirtyRef.current = false; setDirty(false); }
@@ -98,13 +111,7 @@ export default function SettingsPanel({ initialTab = "company" }: { initialTab?:
     const root = document.documentElement;
     const previous = root.style.scrollPaddingBottom;
     root.style.scrollPaddingBottom = "calc(10rem + env(safe-area-inset-bottom))";
-    const onUnload = (event: BeforeUnloadEvent) => {
-      if (!dirtyRef.current) return;
-      event.preventDefault();
-      event.returnValue = "";
-    };
-    window.addEventListener("beforeunload", onUnload);
-    return () => { root.style.scrollPaddingBottom = previous; window.removeEventListener("beforeunload", onUnload); };
+    return () => { root.style.scrollPaddingBottom = previous; };
   }, []);
 
   const errorMessage = actionError || (loadError instanceof Error ? loadError.message : "");
@@ -197,11 +204,36 @@ export default function SettingsPanel({ initialTab = "company" }: { initialTab?:
   if (loading) return <div className="flex min-h-72 items-center justify-center gap-2 text-sm text-slate-500"><LoaderCircle className="size-4 animate-spin" />{t("settings.panel.loading")}</div>;
 
   return <section>
-    <div><p className="text-[11px] font-bold uppercase tracking-[0.14em] text-orange-600">{t("settings.panel.eyebrow")}</p><h1 className="mt-1 text-2xl font-black text-slate-950 sm:text-3xl">{t("settings.panel.title")}</h1><p className="mt-1 text-xs text-slate-500">{t("settings.panel.subtitle")}</p></div>
+    <div>
+      <h1 className="text-2xl font-black text-slate-950 sm:text-3xl">{t(commercial ? "navigation.workspaces.channels" : "settings.panel.title")}</h1>
+      <p className="mt-1 text-xs text-slate-500">{t(commercial ? "navigation.workspaces.channelsDescription" : "settings.panel.subtitle")}</p>
+    </div>
     {errorMessage && !company ? <div role="alert" className="mt-5 rounded-xl border border-red-200 bg-red-50 p-4 text-xs font-semibold text-red-700">{errorMessage}</div> : company && <div className="mt-5 grid items-start gap-4 lg:grid-cols-[240px_1fr]">
-      <nav aria-label={t("settings.panel.navigation")} className="overflow-x-auto rounded-2xl border border-slate-200 bg-white p-2 shadow-sm lg:sticky lg:top-20"><div className="flex min-w-max gap-1 lg:min-w-0 lg:flex-col">{tabs.map((item) => { const Icon = item.icon; const active = activeTab === item.id; return <button key={item.id} type="button" disabled={saving} aria-pressed={active} onClick={() => { if (active || saving) return; if (dirtyRef.current) setPendingTab(item.id); else openTab(item.id); }} className={`flex min-w-44 items-center gap-3 rounded-xl px-3 py-2.5 text-left lg:min-w-0 ${active ? "bg-orange-50 text-orange-700" : "text-slate-600 hover:bg-slate-50"}`}><div className={`flex size-8 items-center justify-center rounded-lg ${active ? "bg-orange-100" : "bg-slate-100 text-slate-400"}`}><Icon className="size-4" /></div><div><p className="text-xs font-bold">{t(`settings.panel.tabs.${item.labelKey}`)}</p><p className="text-[9px] text-slate-400">{t(`settings.panel.tabs.${item.descriptionKey}`)}</p></div></button>; })}</div></nav>
+      <nav aria-label={t("settings.panel.navigation")} className="overflow-x-auto rounded-2xl border border-slate-200 bg-white p-2 shadow-sm lg:sticky lg:top-20">
+        <div className="flex min-w-max gap-1 lg:min-w-0 lg:flex-col">
+          {tabs.map(({ id, icon: Icon, labelKey, descriptionKey }) => {
+            const active = activeTab === id;
+            const className = `flex min-w-44 items-center gap-3 rounded-xl px-3 py-2.5 text-left focus-visible:outline-2 focus-visible:outline-orange-600 lg:min-w-0 ${active ? "bg-orange-50 text-orange-700" : "text-slate-600 hover:bg-slate-50"}`;
+            const content = <>
+              <span className={`flex size-8 items-center justify-center rounded-lg ${active ? "bg-orange-100 text-orange-700" : "bg-slate-100 text-slate-500"}`}><Icon className="size-4" aria-hidden="true" /></span>
+              <span><span className="block text-xs font-bold">{t(`settings.panel.tabs.${labelKey}`)}</span><span className="block text-[10px] text-slate-500">{t(`settings.panel.tabs.${descriptionKey}`)}</span></span>
+            </>;
+            if (commercial && isSalesChannelTab(id)) {
+              return <WorkspaceLink key={id} href={salesChannelHref(id)} aria-current={active ? "page" : undefined} className={className}>{content}</WorkspaceLink>;
+            }
+            return <button key={id} type="button" disabled={saving} aria-pressed={active} className={className} onClick={() => {
+              if (active || saving) return;
+              if (dirtyRef.current) setPendingTab(id);
+              else openTab(id);
+            }}>{content}</button>;
+          })}
+          {channelsAvailable && <WorkspaceLink href={salesChannelHref()} className="flex min-h-11 items-center gap-2 rounded-xl px-3 text-xs font-bold text-orange-800 hover:bg-orange-50 lg:mt-1 lg:border-t lg:border-slate-100">
+            <Link2 className="size-4" aria-hidden="true" />{t("navigation.workspaces.channels")}
+          </WorkspaceLink>}
+        </div>
+      </nav>
       <div className="min-w-0 space-y-4 pb-4">{activeTab === "publicLink" ? <PublicOrderSettings /> : <>{activeTab === "security" && <><OperationPinSettings /><AccountSecurity embedded /></>}
-      {activeTab === "preferences" && !preferencesQuery.data ? <div className="rounded-2xl border border-slate-200 bg-white p-5 text-sm">{preferencesQuery.error ? <Alert tone="error">{preferencesQuery.error.message}<button type="button" onClick={() => void preferencesQuery.refetch()} className="underline">{t("common.actions.refresh")}</button></Alert> : <p role="status">{t("settings.panel.loading")}</p>}</div> : <form id={formId} key={`${company.id}:${activeTab}:${formVersion}`} ref={bindForm} onChange={syncDraft} onSubmit={handleSubmit} onInvalid={() => setActionError(t("settings.panel.saveBar.invalid"))} className="space-y-4" aria-busy={saving}><fieldset disabled={saving} className="min-w-0 space-y-4"><div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"><div className="flex items-center gap-3 border-b border-slate-100 pb-4"><div className="flex size-9 items-center justify-center rounded-xl bg-orange-50 text-orange-600"><ActiveIcon className="size-4" /></div><div><h2 className="text-sm font-bold text-slate-950">{t(`settings.panel.tabs.${tab.labelKey}`)}</h2><p className="text-[10px] text-slate-400">{t(`settings.panel.tabs.${tab.descriptionKey}`)}</p></div></div><div className="mt-4">{activeTab === "company" && <CompanyForm company={company} />}{activeTab === "segment" && <SegmentForm company={company} onDraftChange={syncDraft} />}{activeTab === "whatsapp" && <WhatsappForm company={company} />}{activeTab === "orders" && <OrdersForm company={company} />}{activeTab === "preferences" && <PreferencesForm preferences={preferencesQuery.data!} />}{activeTab === "sales" && <SalesForm company={company} />}{activeTab === "notifications" && <NotificationsForm company={company} />}{activeTab === "security" && <SecurityForm company={company} />}</div></div>
+      {activeTab === "preferences" && !preferencesQuery.data ? <div className="rounded-2xl border border-slate-200 bg-white p-5 text-sm">{preferencesQuery.error ? <Alert tone="error">{preferencesQuery.error.message}<button type="button" onClick={() => void preferencesQuery.refetch()} className="underline">{t("common.actions.refresh")}</button></Alert> : <p role="status">{t("settings.panel.loading")}</p>}</div> : <form id={formId} key={`${company.id}:${activeTab}:${formVersion}`} ref={bindForm} onChange={syncDraft} onSubmit={handleSubmit} onInvalid={() => setActionError(t("settings.panel.saveBar.invalid"))} className="space-y-4" aria-busy={saving}><fieldset disabled={saving} className="min-w-0 space-y-4"><div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"><div className="flex items-center gap-3 border-b border-slate-100 pb-4"><div className="flex size-9 items-center justify-center rounded-xl bg-orange-50 text-orange-600"><ActiveIcon className="size-4" /></div><div><h2 className="text-sm font-bold text-slate-950">{t(`settings.panel.tabs.${tab.labelKey}`)}</h2><p className="text-[10px] text-slate-400">{t(`settings.panel.tabs.${tab.descriptionKey}`)}</p></div></div><div className="mt-4">{activeTab === "company" && <CompanyForm company={company} showSalesChannels={channelsAvailable} />}{activeTab === "segment" && <SegmentForm company={company} onDraftChange={syncDraft} />}{activeTab === "whatsapp" && <WhatsappForm company={company} />}{activeTab === "orders" && <OrdersForm company={company} />}{activeTab === "preferences" && <PreferencesForm preferences={preferencesQuery.data!} />}{activeTab === "sales" && <SalesForm company={company} />}{activeTab === "notifications" && <NotificationsForm company={company} />}{activeTab === "security" && <SecurityForm company={company} />}</div></div>
       </fieldset></form>}
       {activeTab === "whatsapp" && <><WhatsappAutoSettings /><WhatsappGreeting company={company} /></>}
       <SettingsSaveBar formId={formId} dirty={dirty} saving={saving} disabled={activeTab === "preferences" && !preferencesQuery.data} status={activeTab === "preferences" && !preferencesQuery.data ? t("settings.panel.loading") : dirty ? t("settings.panel.saveBar.dirty") : t("settings.panel.saveBar.clean")} success={success} error={errorMessage} submitLabel={t("settings.panel.submit")} savingLabel={t("settings.panel.saving")} />
@@ -218,7 +250,7 @@ export default function SettingsPanel({ initialTab = "company" }: { initialTab?:
   </section>;
 }
 
-function CompanyForm({ company }: { company: CompanySettings }) {
+function CompanyForm({ company, showSalesChannels }: { company: CompanySettings; showSalesChannels: boolean }) {
   const t = useT();
   return (
     <div className="space-y-5">
@@ -228,7 +260,7 @@ function CompanyForm({ company }: { company: CompanySettings }) {
           <Field label="E-mail da loja (cobrança e avisos)" id="email"><input id="email" name="email" type="email" defaultValue={company.email ?? ""} className={inputClass} /></Field>
         </div>
       </Section>
-      <p className="text-sm text-slate-600">WhatsApp se configura só na aba WhatsApp. <a href="/configuracoes?secao=whatsapp" className="font-bold text-orange-700">Configurar em Configurações &gt; WhatsApp →</a></p>
+      {showSalesChannels && <WorkspaceLink href={salesChannelHref("whatsapp")} className="text-sm font-bold text-orange-800 hover:underline">{t("navigation.workspaces.configureWhatsApp")}</WorkspaceLink>}
       <Advanced title="Dados de cadastro" summary="Razão social, CPF/CNPJ e endereço de cadastro — só você vê, nunca é publicado">
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label={t("settings.panel.company.legalName")} id="legalName"><input id="legalName" name="legalName" minLength={2} defaultValue={company.legalName ?? ""} className={inputClass} /></Field>
@@ -267,11 +299,15 @@ function SegmentForm({ company, onDraftChange }: { company: CompanySettings; onD
     setModules((current) => { const next = new Set(current); if (enabled) next.add(key); else next.delete(key); return next; });
     setModulesTouched(true); onDraftChange();
   }
+  const changedModules = modulesTouched
+    ? MODULE_KEYS.filter((key) => segmentTouched || modules.has(key) !== initialModules.has(key))
+    : [];
+
   return (
     <div className="space-y-5">
       <input type="hidden" name="segment" value={segment} />
       <input type="hidden" name="segmentTouched" value={segmentTouched ? "1" : "0"} />
-      <input type="hidden" name="modulesPayload" value={modulesTouched ? JSON.stringify(Object.fromEntries(MODULE_KEYS.filter((key) => segmentTouched || modules.has(key) !== initialModules.has(key)).map((key) => [key, modules.has(key)]))) : ""} />
+      <input type="hidden" name="modulesPayload" value={changedModules.length ? JSON.stringify(Object.fromEntries(changedModules.map((key) => [key, modules.has(key)]))) : ""} />
       <div>
         <h3 className="text-xs font-bold text-slate-800">Área do negócio</h3>
         <p className="mb-3 mt-1 text-[11px] leading-4 text-slate-500">O segmento muda menu, tela inicial e vocabulário desta loja. Trocar de área não apaga nenhum dado: produtos, clientes, vendas, caixa e financeiro continuam intactos.</p>

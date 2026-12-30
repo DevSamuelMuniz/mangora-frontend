@@ -1,5 +1,6 @@
 export type UnitScope = Readonly<{ userId: string; companyId: string }>;
 const CHANGE_KEY = "mangora:authenticated-context-changed";
+type ContextChange = "unit" | "session";
 let active: UnitScope | null = null;
 let generation = 0;
 let transitioning = false;
@@ -34,19 +35,22 @@ export function scopeHeaders(scope: UnitScope | null): Record<string,string> {
 export function beginUnitTransition(tradeName?: string | null) { transitioning = true; transitionTarget = tradeName?.trim() || null; generation++; emitTransition(); }
 export function endUnitTransition() { transitioning = false; transitionTarget = null; generation++; emitTransition(); }
 
-export function notifyContextChanged() {
+export function notifyContextChanged(change: ContextChange = "session") {
   if(active) beginUnitTransition(transitionTarget);
   if (typeof window !== "undefined") {
-    try { window.localStorage.setItem(CHANGE_KEY, String(Date.now()) + Math.random()); } catch { /* backend guard still protects requests */ }
+    try { window.localStorage.setItem(CHANGE_KEY, `${change}:${Date.now()}:${Math.random()}`); } catch { /* backend guard still protects requests */ }
   }
 }
 
-export function listenContextChanged(onChange: () => void) {
+export function listenContextChanged(onChange: (change: ContextChange) => void) {
   const handler = (event: StorageEvent) => {
-    if (event.key === CHANGE_KEY) { beginUnitTransition(); onChange(); }
+    if (event.key === CHANGE_KEY) {
+      beginUnitTransition();
+      onChange(event.newValue?.startsWith("unit:") ? "unit" : "session");
+    }
   };
   const restored = (event: PageTransitionEvent) => {
-    if (event.persisted) { beginUnitTransition(); onChange(); }
+    if (event.persisted) { beginUnitTransition(); onChange("session"); }
   };
   window.addEventListener("storage", handler);
   window.addEventListener("pageshow", restored);

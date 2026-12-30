@@ -28,7 +28,8 @@ describe("restaurant operation navigation", () => {
     expect(operationLinks("salesAndCash", modules, "OWNER").map((item) => item.href)).toEqual(["/vendas", "/caixa"]);
   });
   it("retains the cashier role restriction and current simplified mode", () => {
-    expect(operationLinks("salesAndCash", full, "EMPLOYEE").map((item) => item.href)).toEqual(["/vendas", "/pdv"]);
+    expect(operationLinks("salesAndCash", full, "EMPLOYEE").map((item) => item.href)).toEqual(["/vendas"]);
+    expect(operationLinks("salesAndCash", full, "SELLER").map((item) => item.href)).toEqual(["/vendas", "/pdv"]);
     expect(operationLinks("salesAndCash", full, "CASHIER").map((item) => item.href)).toEqual(["/vendas", "/caixa", "/pdv"]);
     expect(restaurantOperationMenu(full, "OWNER", true).map((item) => item.key)).toEqual(["salesAndCash"]);
   });

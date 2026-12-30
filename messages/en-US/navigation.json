@@ -1,4 +1,32 @@
 {
+  "workspaces": {
+    "configureWhatsApp": "Set up WhatsApp",
+    "configureOrders": "Edit in Orders and scheduled orders",
+    "operations": {
+      "title": "Sales operations",
+      "unavailable": "Could not load this information.",
+      "cashOpen": "Register open",
+      "cashClosed": "Register closed",
+      "cashOpenedAt": "Opened at {time}",
+      "openCash": "Open register",
+      "viewCash": "View register",
+      "orderQueue": "Recent orders in progress",
+      "new": "New",
+      "preparing": "Preparing",
+      "ready": "Ready",
+      "viewOrders": "View orders",
+      "scheduledActive": "open in the list",
+      "viewScheduled": "View schedule"
+    },
+    "management": "Store Management",
+    "sales": "Sales and Customers",
+    "managementShort": "Store",
+    "salesShort": "Sales",
+    "switchTo": "Switch to {destination}",
+    "overview": "Overview",
+    "channels": "Sales channels",
+    "channelsDescription": "Manage your store’s order link and WhatsApp."
+  },
   "groups": {
     "operation": "Operations",
     "catalog": "Catalog",

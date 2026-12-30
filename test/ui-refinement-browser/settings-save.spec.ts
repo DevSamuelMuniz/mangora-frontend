@@ -37,6 +37,7 @@ test("configurações: salvar sempre acessível, rascunho real, erro, envio e fo
   await tradeName.fill("Mercado Nova Vila");
   await expect(save).toBeEnabled();
   await expect(bar.getByText("Alterações não salvas")).toBeVisible();
+  await page.locator("summary").filter({ hasText: "Dados de cadastro" }).click();
   await page.evaluate(()=>scrollTo(0,document.documentElement.scrollHeight));
   await expectDocked();
   const state=page.getByLabel("Estado",{exact:true});
@@ -62,7 +63,7 @@ test("configurações: salvar sempre acessível, rascunho real, erro, envio e fo
   expect(patchRequests).toBe(2);
   await tradeName.fill("Alteração pendente");
   await expect(save).toBeEnabled();
-  await page.getByRole("button",{name:/^Vendas Regras comerciais$/}).click();
+  await page.getByRole("button",{name:/^Notificações /}).click();
   const dialog=page.getByRole("dialog",{name:"Descartar alterações?"});
   await expect(dialog).toBeVisible();
   await dialog.getByRole("button",{name:"Continuar editando"}).click();
@@ -70,6 +71,7 @@ test("configurações: salvar sempre acessível, rascunho real, erro, envio e fo
   await expect(tradeName).toHaveValue("Alteração pendente");
   await tradeName.fill("Mercado Nova Vila");
   await expect(save).toBeDisabled();
+  await page.getByRole("button", { name: /^Área e módulos/ }).click();
   const kitchen = page.locator('input[name="module:kitchen"]');
   await kitchen.evaluate((el: HTMLInputElement) => el.click());
   await expect(save).toBeEnabled();
@@ -79,6 +81,7 @@ test("configurações: salvar sempre acessível, rascunho real, erro, envio e fo
   await expect(save).toBeEnabled();
   await page.getByRole("button",{name:/^Preferências Idioma e operação$/}).click();
   await page.getByRole("dialog").getByRole("button",{name:"Descartar e sair"}).click();
+  await page.locator("summary").filter({ hasText: "Alterar idioma, país, moeda e fuso" }).click();
   await expect(page.getByLabel("Moeda",{exact:true})).toHaveValue("BRL");
   await expect(save).toBeDisabled();
   await page.getByLabel("Moeda",{exact:true}).selectOption("USD");

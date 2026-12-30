@@ -266,6 +266,7 @@
     }
   },
   "owner": {
+    "shareWhatsApp": "Share on WhatsApp",
     "publicLocationAddress": "Public store address for the map (optional)",
     "publicLocationPlaceholder": "Street, number, city, state",
     "publicLocationHint": "Fill this in only if you want to publish the address on the storefront and tracking page. Leave blank to keep it hidden. Do not enter a private home address.",

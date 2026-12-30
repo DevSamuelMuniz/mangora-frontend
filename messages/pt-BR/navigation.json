@@ -1,4 +1,32 @@
 {
+  "workspaces": {
+    "configureWhatsApp": "Configurar WhatsApp",
+    "configureOrders": "Editar em Pedidos e encomendas",
+    "operations": {
+      "title": "Operação comercial",
+      "unavailable": "Não foi possível consultar agora.",
+      "cashOpen": "Caixa aberto",
+      "cashClosed": "Caixa fechado",
+      "cashOpenedAt": "Aberto em {time}",
+      "openCash": "Abrir caixa",
+      "viewCash": "Ver caixa",
+      "orderQueue": "Pedidos recentes em andamento",
+      "new": "Novos",
+      "preparing": "Em preparo",
+      "ready": "Prontos",
+      "viewOrders": "Ver pedidos",
+      "scheduledActive": "em aberto na lista",
+      "viewScheduled": "Ver agenda"
+    },
+    "management": "Gestão da Loja",
+    "sales": "Vendas e Clientes",
+    "managementShort": "Loja",
+    "salesShort": "Vendas",
+    "switchTo": "Alternar para {destination}",
+    "overview": "Visão geral",
+    "channels": "Canais de venda",
+    "channelsDescription": "Gerencie o link de pedidos e o WhatsApp da loja."
+  },
   "groups": {
     "operation": "Operação",
     "catalog": "Catálogo",
