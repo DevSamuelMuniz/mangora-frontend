@@ -266,6 +266,7 @@
     }
   },
   "owner": {
+    "shareWhatsApp": "Compartilhar no WhatsApp",
     "publicLocationAddress": "Endereço público da loja para o mapa (opcional)",
     "publicLocationPlaceholder": "Rua, número, bairro, cidade - UF",
     "publicLocationHint": "Preencha somente se quiser publicar este endereço na vitrine e no acompanhamento. Deixe vazio para não divulgar. Não informe o endereço particular.",

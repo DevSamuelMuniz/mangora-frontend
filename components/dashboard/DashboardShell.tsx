@@ -3,9 +3,7 @@
 import { updateBillingAccess } from "@/lib/billing/access";
 
 import { ReactNode, useEffect, useState, useSyncExternalStore } from "react";
-import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useT } from "@/i18n/provider";
 import Sidebar from "./Sidebar";
 import RestaurantOperationTabs from "./RestaurantOperationTabs";
 import DashboardHeader from "./DashboardHeader";
@@ -15,6 +13,7 @@ import { setUserProperties } from "@/lib/analytics";
 import OfflineBanner from "@/components/pwa/OfflineBanner";
 import TrialAccessGate from "@/components/subscription/TrialAccessGate";
 import PendingSubscriptionPaymentModal from "@/components/subscription/PendingSubscriptionPaymentModal";
+import { workspaceForPath } from "@/lib/workspaces";
 import PlanLimitExceededModal from "@/components/subscription/PlanLimitExceededModal";
 
 type DashboardShellProps = {
@@ -28,7 +27,7 @@ export default function DashboardShell({
 }: DashboardShellProps) {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const pathname = usePathname();
-  const t = useT();
+  const workspace = workspaceForPath(pathname);
   const simpleModeKey = `mangora-simple-mode:${session.user.id}`;
   const simpleMode = useSyncExternalStore(
     (onChange) => {
@@ -59,6 +58,7 @@ export default function DashboardShell({
   return (
     <div className="mangora-app min-h-screen bg-slate-50 text-slate-950">
       <Sidebar
+        workspace={workspace}
         open={sidebarOpen}
         onClose={() => setSidebarOpen(false)}
         session={session}
@@ -71,6 +71,7 @@ export default function DashboardShell({
         <RouteToast />
         <OfflineBanner />
         <DashboardHeader
+          workspace={workspace}
           onOpenSidebar={() => setSidebarOpen(true)}
           session={session}
           simpleMode={simpleMode}

@@ -16,6 +16,14 @@ export type CashRegisterOverview = {
     history: CashRegisterHistory[];
 };
 
+export function useCurrentCashRegister(enabled = true) {
+    return useQuery<CashRegister | null, Error>({
+        queryKey: [...cashRegisterQueryKey, "current"],
+        enabled,
+        queryFn: () => apiRequest<CashRegister | null>("/cash-registers/current"),
+    });
+}
+
 export function useCashRegister() {
     return useQuery<CashRegisterOverview, Error>({
         queryKey: cashRegisterQueryKey,

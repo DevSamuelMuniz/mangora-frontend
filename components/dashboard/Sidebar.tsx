@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import WorkspaceLink from "./WorkspaceLink";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
 import {
@@ -11,6 +11,7 @@ import {
   Database,
   Banknote,
   Boxes,
+  PackageSearch,
   Building2,
   ChevronDown,
   CircleDollarSign,
@@ -20,6 +21,7 @@ import {
   FolderTree,
   ClipboardList,
   LayoutDashboard,
+  Link2,
   Package,
   ScrollText,
   Settings,
@@ -43,9 +45,12 @@ import { useSwitchCompany, useUnitGroup } from "@/features/units/hooks/useUnits"
 import { useCompanySettings } from "@/features/settings/hooks/useSettings";
 import { getSegmentPreset, isNavItemVisible, normalizeSegment, resolveModules, scheduledOrdersLabel, segmentLabel, sortByPresetOrder } from "@/lib/segments";
 import { restaurantOperationMenu, restaurantOperationArea } from "@/lib/restaurant-operation";
+import { SALES_CHANNELS, WORKSPACE_HOME, unitSwitchDestination, workspaceForPath, workspaceNavigationAllowed, type Workspace } from "@/lib/workspaces";
+import { can, type Permission } from "@/lib/permissions";
 import { SEGMENT_ICONS } from "@/components/segments/segmentIcons";
 
 type SidebarProps = {
+  workspace: Workspace;
   open: boolean;
   onClose: () => void;
   session: AuthSession;
@@ -58,6 +63,7 @@ type NavigationItem = {
   icon: LucideIcon;
   roles?: MembershipRole[];
   simple?: boolean;
+  permission?: Permission;
   area?: "orders" | "salesAndCash";
 };
 
@@ -65,13 +71,17 @@ type NavigationGroup = { key: string; icon: LucideIcon; items: NavigationItem[] 
 
 const navigationGroups: NavigationGroup[] = [
   { key: "operation", icon: ShoppingBag, items: [
-    { key: "pos", href: "/pdv", icon: Barcode, simple: true },
+    { key: "pos", href: "/pdv", icon: Barcode, permission: "sales:operate", simple: true },
     { key: "sales", href: "/vendas", icon: ShoppingBag, simple: true },
-    { key: "cash", href: "/caixa", icon: Banknote, roles: ["OWNER", "ADMIN", "MANAGER", "CASHIER"], simple: true },
+    { key: "cash", href: "/caixa", icon: Banknote, permission: "cash:operate", simple: true },
     { key: "orders", href: "/pedidos", icon: FileText },
     { key: "kitchen", href: "/cozinha", icon: ChefHat },
     { key: "tables", href: "/mesas", icon: UtensilsCrossed },
     { key: "scheduledOrders", href: "/encomendas", icon: CalendarClock },
+  ] },
+  { key: "customers", icon: Users, items: [
+    { key: "customers", href: "/clientes", icon: Users, simple: true },
+    { key: "channels", href: SALES_CHANNELS, icon: Link2, permission: "company:configure", simple: true },
   ] },
   { key: "catalog", icon: Package, items: [
     { key: "products", href: "/produtos", icon: Package, simple: true },
@@ -81,12 +91,13 @@ const navigationGroups: NavigationGroup[] = [
   { key: "supplies", icon: Boxes, items: [
     { key: "labels", href: "/etiquetas", icon: Barcode, simple: true },
     { key: "stock", href: "/estoque", icon: Boxes, simple: true },
+    { key: "inventory", href: "/estoque/inventario", icon: ClipboardList, roles: ["OWNER", "ADMIN", "MANAGER"] },
+    { key: "batches", href: "/estoque/lotes", icon: PackageSearch, roles: ["OWNER", "ADMIN", "MANAGER"] },
     { key: "transfers", href: "/estoque/transferencias", icon: ArrowRightLeft, roles: ["OWNER", "ADMIN", "MANAGER"] },
     { key: "purchases", href: "/compras", icon: ClipboardList, roles: ["OWNER", "ADMIN", "MANAGER"] },
     { key: "suppliers", href: "/fornecedores", icon: Truck, roles: ["OWNER", "ADMIN", "MANAGER"] },
   ] },
   { key: "management", icon: CircleDollarSign, items: [
-    { key: "customers", href: "/clientes", icon: Users, simple: true },
     { key: "finance", href: "/financeiro", icon: CircleDollarSign, roles: ["OWNER", "ADMIN", "MANAGER"], simple: true },
     { key: "reports", href: "/relatorios", icon: BarChart3, roles: ["OWNER", "ADMIN", "MANAGER"] },
     { key: "ai", href: "/gerente-ia", icon: Bot, roles: ["OWNER", "ADMIN", "MANAGER"] },
@@ -95,8 +106,7 @@ const navigationGroups: NavigationGroup[] = [
   ] },
 ];
 
-// Administração: Admin do sistema, Minhas lojas, Equipe, Assinatura,
-// Configurações. Link público e WhatsApp moram só dentro de Configurações.
+// Administração compartilhada pelos dois ambientes.
 const secondaryNavigation: NavigationItem[] = [
   { key: "systemAdmin", href: "/adm/adm/sys", icon: ShieldCheck },
   {
@@ -127,12 +137,15 @@ const secondaryNavigation: NavigationItem[] = [
 ];
 
 export default function Sidebar({
+  workspace,
   open,
   onClose,
   session,
   simpleMode,
 }: SidebarProps) {
   const pathname = usePathname();
+  const home = WORKSPACE_HOME[workspace];
+  const overviewActive = pathname === home;
   const t = useT();
   const locale = useLocale();
 
@@ -146,7 +159,7 @@ export default function Sidebar({
   const currentTradeName =
     units.find((unit) => unit.current)?.company.tradeName ?? session.company.tradeName;
   const [switching, setSwitching] = useState("");
-  const [openGroups, setOpenGroups] = useState<Record<string, boolean>>(() => Object.fromEntries(navigationGroups.map((group) => [group.key, group.items.some((item) => pathname === item.href || pathname.startsWith(item.href + "/"))])));
+  const [openGroups, setOpenGroups] = useState<Record<string, boolean>>({});
   // Fundação adaptável: segmento define menu, ordem e vocabulário;
   // módulo oculto some do menu (o dado continua existindo).
   // Sessão não traz presetSegment/modules: menu segue a configuração atual
@@ -156,16 +169,17 @@ export default function Sidebar({
   const preset = getSegmentPreset(segment);
   const modules = resolveModules(segment, companySettings?.modules ?? session.company.modules);
   const SegmentIcon = SEGMENT_ICONS[segment];
-  const itemLabel = (key: string) => key === "salesAndCash" ? t("navigation.operationTabs.salesAndCash") : key === "scheduledOrders" ? scheduledOrdersLabel(segment, locale) : segmentLabel(preset, key, key === "pos" ? "PDV" : t(`navigation.items.${key}`));
+  const itemLabel = (key: string) => key === "channels" ? t("navigation.workspaces.channels") : key === "salesAndCash" ? t("navigation.operationTabs.salesAndCash") : key === "scheduledOrders" ? scheduledOrdersLabel(segment, locale) : segmentLabel(preset, key, key === "pos" ? "PDV" : t(`navigation.items.${key}`));
   const restaurantIcons = { orders: FileText, kitchen: ChefHat, salesAndCash: Banknote };
   const restaurantOperation: NavigationItem[] = restaurantOperationMenu(modules, session.membership.role, simpleMode)
     .map((item) => ({ ...item, icon: restaurantIcons[item.key] }));
   const visibleNavigationGroups = sortByPresetOrder(
     navigationGroups
+      .filter((group) => group.items.some((item) => workspaceForPath(item.href) === workspace))
       .map((group) => ({
         ...group,
         items: segment === "RESTAURANT" && group.key === "operation" ? restaurantOperation : sortByPresetOrder(
-          group.items.filter((item) => isNavItemVisible(item.key, modules) && (item.key !== "transfers" || units.length > 1) && (!item.roles || item.roles.includes(session.membership.role)) && (!simpleMode || item.simple)),
+          group.items.filter((item) => isNavItemVisible(item.key, modules) && (item.key !== "transfers" || units.length > 1) && (!item.roles || item.roles.includes(session.membership.role)) && (!item.permission || can(session.membership.role, item.permission)) && (!simpleMode || item.simple)),
           preset.itemOrder,
           (item) => item.key,
         ),
@@ -178,10 +192,11 @@ export default function Sidebar({
 
   async function switchUnit(membershipId: string, tradeName: string) {
     if (membershipId === session.membership.id) return setCompanyOpen(false);
+    if (!workspaceNavigationAllowed()) return;
     try {
       setSwitching(membershipId);
-      await switchCompany.mutateAsync({ membershipId, tradeName });
-      window.location.replace("/dashboard?toast=Unidade%20alterada");
+      const destination = await switchCompany.mutateAsync({ membershipId, tradeName });
+      window.location.replace(unitSwitchDestination(workspace, destination, t("units.switchSuccess")));
     } catch (error) {
       toast.error(error instanceof Error ? error.message : t("units.switchFailed"));
     } finally {
@@ -190,19 +205,28 @@ export default function Sidebar({
   }
 
   function isActive(href: string) {
-    if (href === "/dashboard") {
-      return pathname === href;
-    }
+    if (overviewActive) return pathname === href;
+    if (href === "/vendas" && pathname === SALES_CHANNELS) return false;
+    if (href === "/estoque" && ["/estoque/inventario", "/estoque/lotes", "/estoque/transferencias"].some((route) => pathname === route || pathname.startsWith(route + "/"))) return false;
 
     // Casa por segmento: /configuracoes não ativa /configuracoes-fiscais
     return pathname === href || pathname.startsWith(href + "/");
   }
 
   function itemIsActive(item: NavigationItem) {
+    if ((overviewActive || pathname === SALES_CHANNELS) && item.area) return false;
     return item.area ? restaurantOperationArea(pathname) === item.area : isActive(item.href.split("?")[0]);
   }
 
-  const primaryHref = segment === "RESTAURANT" && !modules.has("pos") ? (modules.has("orders") ? "/pedidos?acao=novo" : null) : preset.primaryAction.href;
+  const canOperate = can(session.membership.role, "sales:operate");
+  const primaryAction = workspace === "sales"
+    ? canOperate && (modules.has("pos") ? { href: "/pdv", label: t("navigation.operationTabs.pos") } :
+      modules.has("orders") && { href: "/pedidos?acao=novo", label: t("navigation.operationTabs.newOrder") })
+    : can(session.membership.role, "financial:history") && (
+      preset.primaryAction.href === "/servicos" && modules.has("services")
+        ? preset.primaryAction
+        : { href: "/produtos", label: itemLabel("products") }
+    );
 
   return (
     <>
@@ -221,13 +245,13 @@ export default function Sidebar({
         }`}
       >
         <div className="flex h-16 items-center justify-between border-b border-slate-200 px-5">
-          <Link
-            href="/dashboard"
+          <WorkspaceLink
+            href={home}
             className="flex items-center gap-3"
-            onClick={onClose}
+            onNavigate={onClose}
           >
             <BrandLogo className="h-9" priority />
-          </Link>
+          </WorkspaceLink>
 
           <button
             type="button"
@@ -281,11 +305,11 @@ export default function Sidebar({
           )}
         </div>
 
-        {primaryHref && <div className="px-3 pb-1">
-          <Link href={primaryHref} onClick={onClose} className="flex h-11 items-center justify-center gap-2 rounded-xl bg-orange-600 px-3 text-sm font-black text-white shadow-sm transition hover:bg-orange-700">
+        {primaryAction && <div className="px-3 pb-1">
+          <WorkspaceLink href={primaryAction.href} onNavigate={onClose} className="flex h-11 items-center justify-center gap-2 rounded-xl bg-orange-600 px-3 text-sm font-black text-white shadow-sm transition hover:bg-orange-700">
             <SegmentIcon className="size-4" />
-            {segment === "RESTAURANT" ? t("navigation.operationTabs.newOrder") : preset.primaryAction.label}
-          </Link>
+            {primaryAction.label}
+          </WorkspaceLink>
         </div>}
 
         <nav className="flex-1 overflow-y-auto px-3 pb-4">
@@ -294,28 +318,28 @@ export default function Sidebar({
           </p>
 
           <div className="space-y-1">
-            <Link href="/dashboard" aria-current={pathname === "/dashboard" ? "page" : undefined} onClick={onClose} className={`flex h-10 items-center gap-3 rounded-xl px-3 text-sm font-semibold transition ${pathname === "/dashboard" ? "bg-orange-50 text-orange-700" : "text-slate-600 hover:bg-slate-100 hover:text-slate-950"}`}>
-              <LayoutDashboard className={`size-4.5 ${pathname === "/dashboard" ? "text-orange-600" : "text-slate-400"}`} />Dashboard
-            </Link>
+            <WorkspaceLink href={home} aria-current={overviewActive ? "page" : undefined} onNavigate={onClose} className={`flex h-10 items-center gap-3 rounded-xl px-3 text-sm font-semibold transition ${overviewActive ? "bg-orange-50 text-orange-700" : "text-slate-600 hover:bg-slate-100 hover:text-slate-950"}`}>
+              <LayoutDashboard className={`size-4.5 ${overviewActive ? "text-orange-600" : "text-slate-400"}`} />{t("navigation.workspaces.overview")}
+            </WorkspaceLink>
             {simpleMode ? visibleNavigationGroups.flatMap((group) => group.items).map((item) => {
               const ItemIcon = item.icon;
               const active = itemIsActive(item);
-              return <Link key={item.href} aria-current={active ? "page" : undefined} href={item.href} onClick={onClose} className={`flex h-10 items-center gap-3 rounded-xl px-3 text-sm font-semibold transition ${active ? "bg-orange-50 text-orange-700" : "text-slate-600 hover:bg-slate-100 hover:text-slate-950"}`}>
+              return <WorkspaceLink key={item.href} aria-current={active ? "page" : undefined} href={item.href} onNavigate={onClose} className={`flex h-10 items-center gap-3 rounded-xl px-3 text-sm font-semibold transition ${active ? "bg-orange-50 text-orange-700" : "text-slate-600 hover:bg-slate-100 hover:text-slate-950"}`}>
                 <ItemIcon className={`size-4.5 ${active ? "text-orange-600" : "text-slate-400"}`} />
                 {itemLabel(item.key)}
-              </Link>;
+              </WorkspaceLink>;
             }) : visibleNavigationGroups.map((group) => {
               const GroupIcon = group.icon;
               const active = group.items.some(itemIsActive);
-              const expanded = Boolean(openGroups[group.key]);
+              const expanded = openGroups[group.key] ?? active;
               return <div key={group.key} className="rounded-xl">
                 <button type="button" data-active={active} onClick={() => setOpenGroups((current) => ({ ...current, [group.key]: !expanded }))} aria-expanded={expanded} className="mangora-nav-group flex h-10 w-full items-center gap-3 rounded-xl px-3 text-sm font-semibold transition">
                   <GroupIcon className={`size-4.5 ${active ? "text-orange-600" : "text-slate-400"}`} />
-                  <span className="flex-1 text-left">{t(`navigation.groups.${group.key}`)}</span>
+                  <span className="flex-1 text-left">{group.key === "customers" ? itemLabel("customers") : t(`navigation.groups.${group.key}`)}</span>
                   <ChevronDown className={`size-3.5 text-slate-400 transition-transform ${expanded ? "rotate-180" : ""}`} />
                 </button>
                 {expanded && <div className="mb-1 ml-5 space-y-0.5 border-l border-white/15 pl-2">
-                  {group.items.map((item) => { const ItemIcon = item.icon; const itemActive = itemIsActive(item); return <Link key={item.href} href={item.href} aria-current={itemActive ? "page" : undefined} data-active={itemActive} onClick={onClose} className="mangora-nav-child flex h-9 items-center gap-2.5 rounded-lg px-2.5 text-xs font-semibold transition"><ItemIcon className="size-3.5" />{itemLabel(item.key)}</Link>; })}
+                  {group.items.map((item) => { const ItemIcon = item.icon; const itemActive = itemIsActive(item); return <WorkspaceLink key={item.href} href={item.href} aria-current={itemActive ? "page" : undefined} data-active={itemActive} onNavigate={onClose} className="mangora-nav-child flex h-9 items-center gap-2.5 rounded-lg px-2.5 text-xs font-semibold transition"><ItemIcon className="size-3.5" />{itemLabel(item.key)}</WorkspaceLink>; })}
                 </div>}
               </div>;
             })}
@@ -333,10 +357,10 @@ export default function Sidebar({
               const active = isActive(item.href);
 
               return (
-                <Link
+                <WorkspaceLink
                   key={item.href}
                   href={item.href}
-                  onClick={onClose}
+                  onNavigate={onClose}
                   className={`flex h-10 items-center gap-3 rounded-xl px-3 text-sm font-semibold transition ${
                     active
                       ? "bg-orange-50 text-orange-700"
@@ -352,7 +376,7 @@ export default function Sidebar({
                   />
 
                   {itemLabel(item.key)}
-                </Link>
+                </WorkspaceLink>
               );
             })}
           </div>

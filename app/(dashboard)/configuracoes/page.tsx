@@ -1,7 +1,11 @@
 import { getTranslator } from "@/i18n/server";
+import { redirect } from "next/navigation";
 import type { Metadata } from "next";
 
 import SettingsPanel from "@/components/settings/SettingsPanel";
+import { getCurrentSession } from "@/lib/auth/server";
+import { can } from "@/lib/permissions";
+import { isSalesChannelTab, salesChannelHref } from "@/lib/workspaces";
 import type { SettingsTab } from "@/types/settings";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -12,9 +16,12 @@ export async function generateMetadata(): Promise<Metadata> {
   };
 }
 
-export default async function SettingsPage({ searchParams }: { searchParams: Promise<{ secao?: string }> }) {
+export default async function SettingsPage({ searchParams }: { searchParams: Promise<{ secao?: string | string[] }> }) {
   const { secao } = await searchParams;
-  const tabs: SettingsTab[] = ["company", "segment", "publicLink", "whatsapp", "orders", "sales", "notifications", "security", "preferences"];
-  const initialTab = tabs.includes(secao as SettingsTab) ? secao as SettingsTab : "company";
-  return <SettingsPanel key={initialTab} initialTab={initialTab} />;
+  if (isSalesChannelTab(secao)) redirect(salesChannelHref(secao));
+
+  const session = await getCurrentSession();
+  const tabs: SettingsTab[] = ["company", "segment", "notifications", "security", "preferences"];
+  const initialTab = tabs.find((tab) => tab === secao) ?? "company";
+  return <SettingsPanel key={initialTab} initialTab={initialTab} showSalesChannels={Boolean(session && can(session.membership.role, "company:configure"))} />;
 }

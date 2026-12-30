@@ -11,6 +11,7 @@ import { ArrowRightLeft, Boxes, Building2, CircleDollarSign, LoaderCircle, Plus,
 import { useConsolidated, useCreateGroup, useCreateUnit, useRemoveUnit, useSwitchCompany, useUnitGroup } from "@/features/units/hooks/useUnits";
 import { useToast } from "@/components/ui/toast";
 import SegmentPicker from "@/components/segments/SegmentPicker";
+import { unitSwitchDestination } from "@/lib/workspaces";
 import type { SegmentKey } from "@/lib/segments";
 
 type Period = "7d" | "30d" | "90d";
@@ -62,8 +63,8 @@ export default function UnitsOverview() {
   async function switchUnit(membershipId: string, tradeName: string) {
     setActionError("");
     try {
-      await switchMutation.mutateAsync({ membershipId, tradeName });
-      window.location.replace("/dashboard?toast=Unidade%20alterada");
+      const destination = await switchMutation.mutateAsync({ membershipId, tradeName });
+      window.location.replace(unitSwitchDestination("management", destination, t("units.switchSuccess")));
 
     } catch (requestError) { toast.error(requestError instanceof Error ? requestError.message : t("units.switchFailed")); }
   }

@@ -35,7 +35,7 @@ import { FilterBar, PageHeader, StatStrip, filterInputClassName, primaryActionCl
 const PAGE_SIZE = 12;
 type StatusFilter = "all" | "active" | "inactive";
 
-export default function CustomerCatalog() {
+export default function CustomerCatalog({ canWrite, canRemove }: { canWrite: boolean; canRemove: boolean }) {
   const { formatDate, formatCurrency } = useFormatters();
   const t = useT();
   const { locale } = useI18n();
@@ -92,10 +92,10 @@ export default function CustomerCatalog() {
     <>
       <section>
         <PageHeader eyebrow={t("customers.details.relationship")} title={t("customers.title")} subtitle={t("customers.subtitle")}>
-          <Link href="/clientes?acao=novo" className={primaryActionClassName}>
+          {canWrite && <Link href="/clientes?acao=novo" className={primaryActionClassName}>
             <UserPlus className="size-4" />
             Novo cliente
-          </Link>
+          </Link>}
         </PageHeader>
 
         <StatStrip
@@ -132,7 +132,7 @@ export default function CustomerCatalog() {
                         <td className="px-4 py-3.5 text-xs text-slate-600">{customer.lastPurchaseAt ? formatDate(new Date(customer.lastPurchaseAt)) : "Nunca"}</td>
                         {financialHistory && <td className="px-4 py-3.5 text-xs font-bold text-slate-800">{customer.totalSpent === null ? "—" : formatCurrency(customer.totalSpent, locale)}</td>}
                         <td className="px-4 py-3.5"><span className={`inline-flex rounded-full px-2.5 py-1 text-[10px] font-bold ${customer.active ? "bg-green-50 text-green-600" : "bg-slate-100 text-slate-500"}`}>{customer.active ? "Ativo" : "Inativo"}</span></td>
-                        <td className="px-4 py-3.5 text-center" onClick={(event) => event.stopPropagation()} onKeyDown={(event) => event.stopPropagation()}><details className="relative inline-block text-left"><summary aria-label={`Ações do cliente ${customer.name}`} className="flex size-8 cursor-pointer list-none items-center justify-center rounded-lg text-slate-400 transition hover:bg-slate-100 hover:text-slate-700"><MoreHorizontal className="size-4" /></summary><div className="absolute right-0 z-20 mt-1 w-36 rounded-xl border border-slate-200 bg-white p-1.5 text-left shadow-xl"><button type="button" onClick={() => setSelectedCustomer(customer)} className="flex h-9 w-full items-center gap-2 rounded-lg px-2.5 text-xs font-semibold text-slate-600 hover:bg-slate-50"><Eye className="size-3.5" />{t("customers.details.open")}</button><Link href={`/clientes?acao=editar&id=${customer.id}`} className="flex h-9 w-full items-center gap-2 rounded-lg px-2.5 text-xs font-semibold text-slate-600 hover:bg-slate-50"><Pencil className="size-3.5" />{t("customers.actions.edit")}</Link><button type="button" onClick={() => setCustomerToDelete(customer)} className="flex h-9 w-full items-center gap-2 rounded-lg px-2.5 text-xs font-semibold text-red-600 hover:bg-red-50"><Trash2 className="size-3.5" />{t("customers.deleteDialog.confirm")}</button></div></details></td>
+                        <td className="px-4 py-3.5 text-center" onClick={(event) => event.stopPropagation()} onKeyDown={(event) => event.stopPropagation()}><details className="relative inline-block text-left"><summary aria-label={`Ações do cliente ${customer.name}`} className="flex size-8 cursor-pointer list-none items-center justify-center rounded-lg text-slate-400 transition hover:bg-slate-100 hover:text-slate-700"><MoreHorizontal className="size-4" /></summary><div className="absolute right-0 z-20 mt-1 w-36 rounded-xl border border-slate-200 bg-white p-1.5 text-left shadow-xl"><button type="button" onClick={() => setSelectedCustomer(customer)} className="flex h-9 w-full items-center gap-2 rounded-lg px-2.5 text-xs font-semibold text-slate-600 hover:bg-slate-50"><Eye className="size-3.5" />{t("customers.details.open")}</button>{canWrite && <Link href={`/clientes?acao=editar&id=${customer.id}`} className="flex h-9 w-full items-center gap-2 rounded-lg px-2.5 text-xs font-semibold text-slate-600 hover:bg-slate-50"><Pencil className="size-3.5" />{t("customers.actions.edit")}</Link>}{canRemove && <button type="button" onClick={() => setCustomerToDelete(customer)} className="flex h-9 w-full items-center gap-2 rounded-lg px-2.5 text-xs font-semibold text-red-600 hover:bg-red-50"><Trash2 className="size-3.5" />{t("customers.deleteDialog.confirm")}</button>}</div></details></td>
                       </tr>
                     ))}
                   </tbody>
@@ -141,18 +141,18 @@ export default function CustomerCatalog() {
               <div className="flex flex-col gap-3 border-t border-slate-200 px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-5"><p className="text-[11px] text-slate-500">Mostrando {visibleCustomers.length} de {filteredCustomers.length} cliente(s)</p><div className="flex items-center gap-2"><PageButton label={t("customers.pagination.previous")} disabled={currentPage === 1} onClick={() => setPage((current) => Math.max(1, current - 1))}><ChevronLeft className="size-4" /></PageButton><span className="min-w-20 text-center text-[11px] font-semibold text-slate-600">{t("customers.pagination.page", { current: currentPage, total: totalPages })}</span><PageButton label={t("customers.pagination.next")} disabled={currentPage === totalPages} onClick={() => setPage((current) => Math.min(totalPages, current + 1))}><ChevronRight className="size-4" /></PageButton></div></div>
             </>
           ) : (
-            <div className="flex min-h-80 flex-col items-center justify-center px-6 py-12 text-center"><div className="flex size-12 items-center justify-center rounded-2xl bg-orange-50 text-orange-600"><UserRoundX className="size-5" /></div><h2 className="mt-4 text-sm font-bold text-slate-900">{t("customers.empty.title")}</h2><p className="mt-1 max-w-sm text-xs leading-5 text-slate-500">{customers.length === 0 ? t("customers.empty.hintFirst") : t("customers.empty.hint")}</p>{customers.length === 0 ? <Link href="/clientes?acao=novo" className="mt-4 inline-flex h-10 items-center rounded-xl bg-orange-600 px-4 text-xs font-bold text-white">{t("customers.actions.create")}</Link> : <button type="button" onClick={clearFilters} className="mt-4 h-10 rounded-xl border border-slate-200 px-4 text-xs font-bold text-orange-600 transition hover:bg-orange-50">{t("customers.actions.clearFilters")}</button>}</div>
+            <div className="flex min-h-80 flex-col items-center justify-center px-6 py-12 text-center"><div className="flex size-12 items-center justify-center rounded-2xl bg-orange-50 text-orange-600"><UserRoundX className="size-5" /></div><h2 className="mt-4 text-sm font-bold text-slate-900">{t("customers.empty.title")}</h2><p className="mt-1 max-w-sm text-xs leading-5 text-slate-500">{customers.length === 0 ? t("customers.empty.hintFirst") : t("customers.empty.hint")}</p>{customers.length === 0 && canWrite && <Link href="/clientes?acao=novo" className="mt-4 inline-flex h-10 items-center rounded-xl bg-orange-600 px-4 text-xs font-bold text-white">{t("customers.actions.create")}</Link>}{customers.length > 0 && <button type="button" onClick={clearFilters} className="mt-4 h-10 rounded-xl border border-slate-200 px-4 text-xs font-bold text-orange-600 transition hover:bg-orange-50">{t("customers.actions.clearFilters")}</button>}</div>
           )}
         </div>
       </section>
 
-      {selectedCustomer && <CustomerDetails customer={selectedCustomer} onClose={closeCustomerDetails} />}
+      {selectedCustomer && <CustomerDetails customer={selectedCustomer} canWrite={canWrite} onClose={closeCustomerDetails} />}
       {customerToDelete && <DeleteCustomer customer={customerToDelete} loading={deleteCustomer.isPending} onCancel={() => setCustomerToDelete(null)} onConfirm={() => void confirmDelete()} />}
     </>
   );
 }
 
-function CustomerDetails({ customer, onClose }: { customer: Customer; onClose: () => void }) {
+function CustomerDetails({ customer, canWrite, onClose }: { customer: Customer; canWrite: boolean; onClose: () => void }) {
   const { formatCurrency, formatDate } = useFormatters();
   const t = useT();
   const { locale } = useI18n();
@@ -230,7 +230,7 @@ function CustomerDetails({ customer, onClose }: { customer: Customer; onClose: (
           {customer.notes && <section className="mt-5 rounded-2xl border border-slate-200 bg-slate-50 p-4"><h3 className="text-[10px] font-bold uppercase tracking-wide text-slate-500">{t("customers.details.notes")}</h3><p className="mt-2 whitespace-pre-wrap text-xs leading-5 text-slate-700">{customer.notes}</p></section>}
         </div>
 
-        <footer className="border-t border-slate-100 bg-white px-5 py-4 sm:px-7"><Link href={`/clientes?acao=editar&id=${customer.id}`} className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-orange-600 px-4 text-xs font-bold text-white shadow-sm transition hover:bg-orange-700"><Pencil className="size-3.5" />{t("customers.actions.edit")}</Link></footer>
+        {canWrite && <footer className="border-t border-slate-100 bg-white px-5 py-4 sm:px-7"><Link href={`/clientes?acao=editar&id=${customer.id}`} className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-orange-600 px-4 text-xs font-bold text-white shadow-sm transition hover:bg-orange-700"><Pencil className="size-3.5" />{t("customers.actions.edit")}</Link></footer>}
       </aside>
     </div>
   );

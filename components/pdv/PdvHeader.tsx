@@ -6,10 +6,10 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 
 import BrandLogo from "@/components/brand/BrandLogo";
-import { useCashRegister } from "@/features/cash-registers/hooks/useCashRegister";
+import { useCurrentCashRegister } from "@/features/cash-registers/hooks/useCashRegister";
 import { useCompanySettings } from "@/features/settings/hooks/useSettings";
 import type { AuthSession } from "@/lib/auth/types";
-import { normalizeSegment } from "@/lib/segments";
+import { WORKSPACE_HOME } from "@/lib/workspaces";
 import { canAccessCash } from "@/lib/restaurant-operation";
 
 
@@ -28,9 +28,8 @@ const THEMES: { id: PdvTheme; label: string; icon: typeof Moon }[] = [
  */
 export default function PdvHeader({ session, theme, onThemeChange }: { session: AuthSession; theme: PdvTheme; onThemeChange: (theme: PdvTheme) => void }) {
     const { data: company } = useCompanySettings();
-    const { data: registerOverview, isLoading: registerLoading } = useCashRegister();
-    const register = registerOverview?.register ?? null;
-    const restaurant = normalizeSegment(company?.presetSegment ?? company?.segment ?? session.company.presetSegment ?? session.company.segment) === "RESTAURANT";
+    const canOpenCash = canAccessCash(session.membership.role);
+    const { data: register, isLoading: registerLoading } = useCurrentCashRegister(canOpenCash);
     const [isFullscreen, setIsFullscreen] = useState(false);
     const [themeOpen, setThemeOpen] = useState(false);
     const themeRef = useRef<HTMLDivElement>(null);
@@ -77,7 +76,7 @@ export default function PdvHeader({ session, theme, onThemeChange }: { session: 
 
             <div className="flex items-center gap-2.5">
                 {/* Selo do caixa clicável; carregando não pisca "Fechado". */}
-                {canAccessCash(session.membership.role) && <Link
+                {canOpenCash && <Link
                     href="/caixa"
                     aria-label="Abrir o caixa"
                     className={`hidden rounded-xl px-4 py-2 text-right transition hover:brightness-125 sm:block ${registerLoading ? "bg-pdv-line text-pdv-fg/60" : register?.status === "OPEN" ? "bg-pdv-ok/15 text-pdv-ok" : "bg-pdv-warn/15 text-pdv-warn"}`}
@@ -125,10 +124,10 @@ export default function PdvHeader({ session, theme, onThemeChange }: { session: 
                 </div>
 
                 <Link
-                    href={restaurant ? "/vendas" : "/dashboard"}
+                    href={WORKSPACE_HOME.sales}
                     className="flex h-11 items-center gap-2 rounded-xl border border-pdv-line bg-pdv-line px-3 text-xs font-bold text-pdv-fg transition hover:border-orange-400/50 hover:text-pdv-fg"
                 >
-                    <ArrowLeft className="size-4" /> {restaurant ? t("navigation.operationTabs.salesAndCash") : "Voltar ao sistema"}
+                    <ArrowLeft className="size-4" /> {t("navigation.workspaces.sales")}
                 </Link>
                 <button
                     type="button"

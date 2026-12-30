@@ -1,45 +1,45 @@
 import Link from "next/link";
-import { ArrowRight } from "lucide-react";
-import { getSegmentPreset, normalizeSegment, resolveModules, type RawModules } from "@/lib/segments";
-import { SEGMENT_ICONS } from "@/components/segments/segmentIcons";
+import { Boxes, ClipboardList, Coins, Package, Wrench } from "lucide-react";
+import type { MembershipRole } from "@/lib/auth/types";
+import { can } from "@/lib/permissions";
+import { getTranslator } from "@/i18n/server";
+import { getSegmentPreset, resolveModules, segmentLabel, type RawModules, type SegmentKey } from "@/lib/segments";
 
-/**
- * Faixa da tela inicial no vocabulário do segmento: mesma marca Mangora,
- * cor de apoio e ação principal do setor. Sem número inventado — os
- * indicadores reais continuam nos cartões abaixo.
- */
-export default function SegmentHome({ segment: rawSegment, modules: rawModules }: { segment: string; modules?: RawModules }) {
-  const segment = normalizeSegment(rawSegment);
+export default async function SegmentHome({ segment, modules: rawModules, role }: { segment: SegmentKey; modules?: RawModules; role: MembershipRole }) {
+  const { t } = await getTranslator();
   const preset = getSegmentPreset(segment);
   const modules = resolveModules(segment, rawModules);
-  const Icon = SEGMENT_ICONS[segment];
-  const primaryVisible = preset.primaryAction.href !== "/pdv" || modules.has("pos");
+  const canManage = can(role, "financial:history");
+  const actions = [
+    {
+      visible: true,
+      href: canManage ? "/produtos?acao=novo" : "/produtos",
+      label: canManage ? t("workspace.modal.newProduct") : segmentLabel(preset, "products", t("navigation.items.products")),
+      icon: Package,
+    },
+    {
+      visible: modules.has("inventory"),
+      href: canManage ? "/estoque/entrada" : "/estoque",
+      label: canManage ? t("stock.intake.title") : segmentLabel(preset, "stock", t("navigation.items.stock")),
+      icon: Boxes,
+    },
+    { visible: canManage && modules.has("purchases"), href: "/compras?acao=novo", label: t("workspace.modal.newPurchase"), icon: ClipboardList },
+    { visible: canManage && modules.has("services"), href: "/servicos", label: t("navigation.items.services"), icon: Wrench },
+    { visible: canManage, href: "/financeiro", label: t("navigation.items.finance"), icon: Coins },
+  ].filter(({ visible }) => visible);
 
   return (
-    <section
-      aria-label={preset.label}
-      className="mt-5 flex flex-col gap-4 rounded-2xl border p-4 shadow-sm sm:flex-row sm:items-center sm:p-5"
-      style={{ backgroundColor: preset.accentSoft, borderColor: `${preset.accent}55` }}
-    >
-      <div className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-white shadow-sm" style={{ color: preset.accent }}>
-        <Icon className="size-6" />
-      </div>
-      <div className="min-w-0 flex-1">
-        <p className="text-[10px] font-black uppercase tracking-[0.14em]" style={{ color: preset.accent }}>
-          {preset.label}
-        </p>
-        <h2 className="mt-0.5 text-lg font-black tracking-tight text-slate-950">{preset.homeTitle}</h2>
-        <p className="mt-0.5 text-xs leading-5 text-slate-600">{preset.homeSubtitle}</p>
-      </div>
-      {primaryVisible && (
+    <nav aria-label={t("navigation.workspaces.management")} className="mt-5 flex flex-wrap gap-2 rounded-2xl border border-slate-200 bg-white p-3">
+      {actions.map(({ href, label, icon: Icon }) => (
         <Link
-          href={preset.primaryAction.href}
-          className="flex h-12 shrink-0 items-center justify-center gap-2 rounded-xl bg-orange-600 px-5 text-sm font-black text-white shadow-sm transition hover:bg-orange-700"
+          key={href}
+          href={href}
+          className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-slate-200 px-3 text-sm font-bold text-slate-800 hover:border-orange-200 hover:bg-orange-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-600"
         >
-          {preset.primaryAction.label}
-          <ArrowRight className="size-4" />
+          <Icon className="size-4 text-orange-700" aria-hidden="true" />
+          {label}
         </Link>
-      )}
-    </section>
+      ))}
+    </nav>
   );
 }

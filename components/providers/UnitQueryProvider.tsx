@@ -1,6 +1,7 @@
 "use client";
 
 import { useLayoutEffect, useSyncExternalStore, type ReactNode } from "react";
+import { WORKSPACE_HOME, workspaceForPath } from "@/lib/workspaces";
 import QueryProvider from "./QueryProvider";
 import StoreTransitionScreen from "./StoreTransitionScreen";
 import { activateUnitScope, listenContextChanged, subscribeTransition, getUnitScope, isScopeTransitioning, getUnitTransitionTarget, type UnitScope } from "@/lib/auth/unit-scope";
@@ -14,7 +15,13 @@ export default function UnitQueryProvider({scope,tradeName,children}:{scope:Unit
   const target=useSyncExternalStore(subscribeTransition,getUnitTransitionTarget,()=>null);
   useLayoutEffect(()=>{
     const deactivate=activateUnitScope({userId,companyId});
-    const unsubscribe=listenContextChanged(()=>window.location.reload());
+    const unsubscribe = listenContextChanged((change) => {
+      if (change === "unit") {
+        window.location.replace(WORKSPACE_HOME[workspaceForPath(window.location.pathname)]);
+      } else {
+        window.location.reload();
+      }
+    });
     return ()=>{ unsubscribe(); deactivate(); };
   },[userId,companyId]);
   return <>

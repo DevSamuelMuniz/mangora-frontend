@@ -266,6 +266,7 @@
     }
   },
   "owner": {
+    "shareWhatsApp": "Partilhar no WhatsApp",
     "publicLocationAddress": "Morada pública da loja para o mapa (opcional)",
     "publicLocationPlaceholder": "Rua, número, localidade",
     "publicLocationHint": "Preencha apenas se quiser publicar esta morada na montra e no acompanhamento. Deixe vazio para não divulgar. Não indique a sua morada particular.",

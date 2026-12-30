@@ -1,7 +1,8 @@
-import { beginUnitTransition, endUnitTransition, notifyContextChanged } from "@/lib/auth/unit-scope";
+import { beginUnitTransition, endUnitTransition, getScopeGeneration, isScopeTransitioning, notifyContextChanged } from "@/lib/auth/unit-scope";
 import { updateBillingAccess } from "@/lib/billing/access";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
+import type { AuthSession } from "@/lib/auth/types";
 import { apiRequest } from "@/lib/api/client";
 import type { ConsolidatedOverview, UnitGroupResponse } from "@/types/unit";
 
@@ -62,15 +63,20 @@ export function useCreateUnit() {
 
 export function useSwitchCompany() {
     const queryClient = useQueryClient();
-    return useMutation<void, Error, { membershipId: string; tradeName: string }>({
+    return useMutation<AuthSession, Error, { membershipId: string; tradeName: string }>({
         mutationFn: async ({ membershipId, tradeName }) =>
             {
+              if (isScopeTransitioning()) throw new Error("A loja já está sendo alterada.");
               beginUnitTransition(tradeName);
-              try { await apiRequest("/auth/switch-company", { method: "POST", body: JSON.stringify({ membershipId }) }); }
-              catch (error) { endUnitTransition(); throw error; }
+              const generation = getScopeGeneration();
+              try { return await apiRequest<AuthSession>("/auth/switch-company", { method: "POST", body: JSON.stringify({ membershipId }) }); }
+              catch (error) {
+                if (getScopeGeneration() === generation) endUnitTransition();
+                throw error;
+              }
             },
         onSuccess: async () => {
-            notifyContextChanged();
+            notifyContextChanged("unit");
             await queryClient.cancelQueries();
             queryClient.clear();
             updateBillingAccess(null);

@@ -15,6 +15,10 @@ import {
   Trash2,
 } from "lucide-react";
 
+import { useWorkspaceDraftGuard } from "@/lib/hooks/useWorkspaceDraftGuard";
+import WorkspaceLink from "@/components/dashboard/WorkspaceLink";
+import PublicOrderShareLink from "./PublicOrderShareLink";
+import { salesChannelHref } from "@/lib/workspaces";
 import { useT } from "@/i18n/provider";
 import { brand } from "@/lib/brand";
 import {
@@ -154,7 +158,7 @@ function PublicOrderSettingsForm({
   const slug = slugifyPublicOrder(draft.slug);
   const link = publicOrderUrl(brand.url, company.slug);
   const slugValid = isValidPublicSlug(slug);
-  const publishedEnabled = Boolean(company.publicOrderConfig?.enabled) && isValidPublicSlug(company.slug);
+  const publishedEnabled = company.status !== "SUSPENDED" && Boolean(company.publicOrderConfig?.enabled) && isValidPublicSlug(company.slug);
   const dirty = JSON.stringify(draft) !== JSON.stringify(draftFrom(company.slug, company.publicOrderConfig));
   const numericValid = (!draft.depositPercent.trim() || (Number.isFinite(Number(draft.depositPercent)) && Number(draft.depositPercent) >= 0 && Number(draft.depositPercent) <= 100))
     && draft.addons.every((addon) => Number.isFinite(addon.price) && addon.price >= 0)
@@ -162,6 +166,7 @@ function PublicOrderSettingsForm({
   const questionsValid = draft.questions.length<=50 && draft.questions.every(questionConfigurationValid) && questionConditionsValid(draft.questions) && (draft.fulfillmentOptions===null||draft.fulfillmentOptions.length>0);
   const catalogValid = draft.visibleItemIds===null || draft.visibleItemIds.length<=500;
   const busy = saveSettings.isPending;
+  useWorkspaceDraftGuard(dirty, busy);
   // Sem WhatsApp válido (config ou telefone da loja), o cliente fica sem
   // falar com a loja depois do pedido: ligar o link exige o número. Loja
   // já ligada sem número não é desligada — só recebe o aviso.
@@ -278,6 +283,7 @@ function PublicOrderSettingsForm({
           <div className="flex w-full flex-wrap gap-2 sm:w-auto">
             <button type="button" disabled={!publishedEnabled} onClick={() => void copy(link, "link")} className="flex min-h-11 flex-1 cursor-pointer items-center justify-center gap-2 rounded-xl bg-orange-600 px-4 text-sm font-bold text-white disabled:cursor-default disabled:opacity-50 sm:flex-none">{copied === "link" ? <Check className="size-4" /> : <Copy className="size-4" />} {t("publicOrder.owner.copy")}</button>
             {publishedEnabled && <a href={link} target="_blank" rel="noreferrer" className="flex min-h-11 flex-1 items-center justify-center gap-2 rounded-xl border border-slate-200 px-4 text-sm font-bold text-slate-700 hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-orange-600 sm:flex-none"><ExternalLink className="size-4" /> {t("publicOrder.owner.open")}</a>}
+            {publishedEnabled && <PublicOrderShareLink url={link} className="flex min-h-11 flex-1 items-center justify-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-4 text-sm font-bold text-emerald-900 hover:bg-emerald-100 focus-visible:outline-2 focus-visible:outline-emerald-700 sm:flex-none" />}
           </div>
           <button type="button" aria-expanded={settingsOpen} aria-controls="public-order-settings-editor" onClick={onToggle} className="flex min-h-11 cursor-pointer items-center gap-2 rounded-xl border border-slate-200 px-3 text-sm font-bold text-slate-700 hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-orange-600">
             <Settings2 className="size-4" aria-hidden />{t("publicOrder.owner.configure")}{dirty && <span className="size-2 rounded-full bg-orange-600" aria-hidden />}{settingsOpen ? <ChevronUp className="size-4" aria-hidden /> : <ChevronDown className="size-4" aria-hidden />}
@@ -302,7 +308,7 @@ function PublicOrderSettingsForm({
                 <input id="public-slug" value={draft.slug} onChange={(event) => setDraft({ ...draft, slug: event.target.value })} onBlur={() => setDraft({ ...draft, slug })} aria-invalid={!slugValid} aria-describedby="public-slug-hint" className={`${inputClass} mt-2`} />
                 <p id="public-slug-hint" className={`mt-1.5 text-xs leading-5 ${slugValid ? "text-slate-600" : "text-red-700"}`}>{t(slugValid ? "publicOrder.owner.slugHint" : "publicOrder.owner.slugInvalid")}</p>
               </section>
-              <p className="px-1 text-sm text-slate-600">WhatsApp se configura só na aba WhatsApp. <a href="/configuracoes?secao=whatsapp" className="font-bold text-orange-700">Configurar em Configurações &gt; WhatsApp →</a></p>
+              <WorkspaceLink href={salesChannelHref("whatsapp")} className="px-1 text-sm font-bold text-orange-800 hover:underline">{t("navigation.workspaces.configureWhatsApp")}</WorkspaceLink>
               {whatsappMissing && (
                 <p role="alert" className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs font-bold leading-5 text-amber-900">{t("publicOrder.owner.whatsappRequired")}</p>
               )}
@@ -343,8 +349,8 @@ function PublicOrderSettingsForm({
             />
           </div>
           <div className="sm:col-span-2 grid gap-2 text-xs leading-5 text-slate-600">
-            <p>Capacidade por dia: <strong className="text-slate-800">{company.capacityConflict?.publicLink ?? company.scheduledOrderDailyCapacity ?? "sem limite"}</strong> · <a href="/configuracoes?secao=orders" className="font-bold text-orange-700">editar em Pedidos e encomendas →</a></p>
-            <p>Endereço que o cliente vê: <strong className="text-slate-800">{company.publicOrderConfig?.publicLocationAddress || "não mostrado"}</strong> · <a href="/configuracoes?secao=company" className="font-bold text-orange-700">editar na aba Loja →</a></p>
+            <p>Capacidade por dia: <strong className="text-slate-800">{company.capacityConflict?.publicLink ?? company.scheduledOrderDailyCapacity ?? "sem limite"}</strong> · <WorkspaceLink href={salesChannelHref("orders")} className="font-bold text-orange-700">{t("navigation.workspaces.configureOrders")}</WorkspaceLink></p>
+            <p>Endereço que o cliente vê: <strong className="text-slate-800">{company.publicOrderConfig?.publicLocationAddress || "não mostrado"}</strong> · <WorkspaceLink href="/configuracoes?secao=company" className="font-bold text-orange-700">editar na aba Loja →</WorkspaceLink></p>
           </div>
           <div className="sm:col-span-2">
             <label htmlFor="public-personalized" className={labelClass}>

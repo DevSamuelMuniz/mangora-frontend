@@ -11,7 +11,6 @@ import {
   LogOut,
   Menu,
   Plus,
-  Settings,
   WandSparkles,
 } from "lucide-react";
 import { apiRequest } from "@/lib/api/client";
@@ -19,16 +18,20 @@ import { setUserProperties, track } from "@/lib/analytics";
 import { roleLabels, type AuthSession } from "@/lib/auth/types";
 import { useCompanySettings } from "@/features/settings/hooks/useSettings";
 import { normalizeSegment, resolveModules } from "@/lib/segments";
+import { can } from "@/lib/permissions";
+import type { Workspace } from "@/lib/workspaces";
+import WorkspaceSwitcher from "./WorkspaceSwitcher";
 import NotificationCenter from "./NotificationCenter";
 
 type DashboardHeaderProps = {
+  workspace: Workspace;
   onOpenSidebar: () => void;
   session: AuthSession;
   simpleMode: boolean;
   onSimpleModeChange: (enabled: boolean) => void;
 };
 
-export default function DashboardHeader({ onOpenSidebar, session, simpleMode, onSimpleModeChange }: DashboardHeaderProps) {
+export default function DashboardHeader({ workspace, onOpenSidebar, session, simpleMode, onSimpleModeChange }: DashboardHeaderProps) {
   const t = useT();
 
   const [profileOpen, setProfileOpen] = useState(false);
@@ -38,7 +41,7 @@ export default function DashboardHeader({ onOpenSidebar, session, simpleMode, on
   const { data: company } = useCompanySettings();
   const segment = normalizeSegment(company?.presetSegment ?? company?.segment ?? session.company.presetSegment ?? session.company.segment);
   const modules = resolveModules(segment, company?.modules ?? session.company.modules);
-  const newOrderHref = segment === "RESTAURANT" ? (modules.has("pos") ? "/pdv" : modules.has("orders") ? "/pedidos?acao=novo" : null) : null;
+  const newOrderHref = workspace === "sales" && can(session.membership.role, "sales:operate") && segment === "RESTAURANT" ? (modules.has("pos") ? "/pdv" : modules.has("orders") ? "/pedidos?acao=novo" : null) : null;
   const initials = session.user.name
     .split(" ")
     .filter(Boolean)
@@ -101,21 +104,14 @@ export default function DashboardHeader({ onOpenSidebar, session, simpleMode, on
           <button type="button" onClick={onOpenSidebar} aria-label="Abrir menu" className="flex size-11 shrink-0 items-center justify-center rounded-2xl border border-slate-200 bg-white text-slate-600 shadow-sm hover:bg-slate-50 lg:hidden">
             <Menu className="size-4.5" />
           </button>
-          <div className="min-w-0 sm:hidden">
-            <h1 className="truncate text-[15px] font-extrabold leading-tight text-[#173d2b]">Mangora</h1>
-            <p className="mt-0.5 truncate text-[10px] font-medium text-slate-400">Gestão do seu negócio</p>
-          </div>
-          <div className="hidden min-w-0 sm:block">
-            <h1 className="truncate text-sm font-bold text-slate-950">Painel de controle</h1>
-            <p className="mt-0.5 truncate text-[11px] text-slate-400">Acompanhe os resultados da sua empresa</p>
-          </div>
+          <WorkspaceSwitcher workspace={workspace} />
         </div>
 
 
         <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
-          {newOrderHref && <Link href={newOrderHref} aria-label={t("navigation.operationTabs.newOrder")} title={t("navigation.operationTabs.newOrder")} className="flex h-11 items-center justify-center gap-1.5 rounded-xl bg-orange-600 px-3 text-xs font-bold text-white hover:bg-orange-700 focus-visible:outline-2 focus-visible:outline-orange-500 lg:hidden"><Plus className="size-5 shrink-0" aria-hidden="true" /><span className="hidden sm:inline">{t("navigation.operationTabs.newOrder")}</span></Link>}
+          {newOrderHref && <Link href={newOrderHref} aria-label={t("navigation.operationTabs.newOrder")} title={t("navigation.operationTabs.newOrder")} className="flex h-11 items-center justify-center gap-1.5 rounded-xl bg-orange-600 px-3 text-xs font-bold text-white hover:bg-orange-700 focus-visible:outline-2 focus-visible:outline-orange-500 max-sm:hidden lg:hidden"><Plus className="size-5 shrink-0" aria-hidden="true" /><span className="hidden sm:inline">{t("navigation.operationTabs.newOrder")}</span></Link>}
           <label className="flex h-10 cursor-pointer items-center gap-2 rounded-xl border border-slate-200 bg-white px-2.5 transition hover:border-orange-200 hover:bg-orange-50" title={t("dashboard.essentialOnly")}>
-            <WandSparkles className={`size-4 ${simpleMode ? "text-orange-600" : "text-slate-400"}`} />
+            <WandSparkles className={`hidden size-4 sm:block ${simpleMode ? "text-orange-600" : "text-slate-400"}`} />
             <span className="hidden text-[10px] font-black text-slate-700 xl:inline">Modo simples</span>
             <input type="checkbox" aria-label="Ativar modo simples" checked={simpleMode} onChange={(event) => onSimpleModeChange(event.target.checked)} className="peer sr-only" />
             <span aria-hidden="true" className="relative h-5 w-9 rounded-full bg-slate-200 transition peer-checked:bg-orange-500 after:absolute after:left-0.5 after:top-0.5 after:size-4 after:rounded-full after:bg-white after:shadow-sm after:transition-transform peer-checked:after:translate-x-4" />

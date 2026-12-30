@@ -12,6 +12,6 @@ export default function ProductCapture() {
   return <section id="real-product-capture" className="mangora-app mangora-dashboard" style={{ width: 1360, height: 820, padding: 32, background: "#f4f5f1", overflow: "hidden" }}>
     <p className="text-xs font-bold uppercase tracking-widest text-orange-700">Visão geral · Dados demonstrativos</p><h1 className="mt-2 text-3xl font-black text-slate-950">Olá, sua loja está por aqui.</h1><p className="mt-2 text-sm text-slate-500">Acompanhe o movimento do seu negócio em um só lugar.</p>
     <div className="mt-6 grid grid-cols-4 gap-4"><MetricCard title="Faturamento" value="R$ 1.840,00" description="Vendas de exemplo" icon={CircleDollarSign} /><MetricCard title="Vendas" value="24" description="Atendimentos de exemplo" icon={ShoppingBag} /><MetricCard title="Ticket médio" value="R$ 76,67" description="Valor médio por venda" icon={TrendingUp} /><MetricCard title="Clientes ativos" value="128" description="Cadastros de exemplo" icon={Users} /></div>
-    <div className="mt-5 grid grid-cols-[1.2fr_1fr] gap-5"><SalesChart charts={{ "7d": chart, "30d": chart, "90d": chart }} /><div className="space-y-4"><RecentSales sales={sales} /><LowStock products={stock} /></div></div>
+    <div className="mt-5 grid grid-cols-[1.2fr_1fr] gap-5"><SalesChart charts={{ "7d": chart, "30d": chart, "90d": chart }} /><div className="space-y-4"><RecentSales canOperate sales={sales} /><LowStock products={stock} /></div></div>
   </section>;
 }

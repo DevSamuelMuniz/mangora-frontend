@@ -46,7 +46,7 @@ import type { CompanySettings } from "@/types/settings";
 const PAGE_SIZE = 6;
 const paymentMethods: PaymentMethod[] = ["PIX", "CREDIT_CARD", "DEBIT_CARD", "CASH", "BOLETO", "CHECK", "STORE_CREDIT"];
 
-export default function SalesCatalog({ financialHistory = false }: { financialHistory?: boolean }) {
+export default function SalesCatalog({ financialHistory = false, canOperate = true, posEnabled = true }: { financialHistory?: boolean; canOperate?: boolean; posEnabled?: boolean }) {
   const { formatCurrency, formatDate, formatTime } = useFormatters();
   const t = useT();
   const scope = usePrintScope();
@@ -157,14 +157,14 @@ export default function SalesCatalog({ financialHistory = false }: { financialHi
             <h1 className="mt-1 text-2xl font-black tracking-tight text-slate-950 sm:text-3xl">{t("sales.title")}</h1>
             <p className="mt-1 text-xs text-slate-500">{t("sales.subtitle")}</p>
           </div>
-          <div className="flex gap-2">
-            <Link href="/pdv" className="inline-flex h-11 items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 text-sm font-bold text-slate-700 shadow-sm transition hover:border-orange-200 hover:bg-orange-50 hover:text-orange-700">
+          {canOperate && <div className="flex gap-2">
+            {posEnabled && <Link href="/pdv" className="inline-flex h-11 items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 text-sm font-bold text-slate-700 shadow-sm transition hover:border-orange-200 hover:bg-orange-50 hover:text-orange-700">
               <MonitorPlay className="size-4" />Abrir PDV
-            </Link>
+            </Link>}
             <Link href="/vendas?acao=novo" className="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-orange-600 to-amber-600 px-4 text-sm font-bold text-white shadow-lg shadow-orange-200 transition hover:-translate-y-0.5 hover:shadow-xl">
               <ShoppingCart className="size-4" />Nova venda
             </Link>
-          </div>
+          </div>}
         </div>
 
         <div className="mt-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
@@ -220,8 +220,8 @@ export default function SalesCatalog({ financialHistory = false }: { financialHi
                               <summary aria-label={t("sales.actionsAria", { code: sale.code })} className="flex size-8 cursor-pointer list-none items-center justify-center rounded-lg text-slate-400 transition hover:bg-slate-100 hover:text-slate-700"><MoreHorizontal className="size-4" /></summary>
                               <div className="absolute right-0 z-20 mt-1 w-40 rounded-xl border border-slate-200 bg-white p-1.5 text-left shadow-xl">
                                 <button type="button" onClick={() => setSelectedSale(sale)} className="flex h-9 w-full items-center gap-2 rounded-lg px-2.5 text-xs font-semibold text-slate-600 hover:bg-slate-50"><Eye className="size-3.5" />{t("sales.actions.view")}</button>
-                                {sale.status === "COMPLETED" && <button type="button" onClick={() => setSaleToReturn(sale)} className="flex h-9 w-full items-center gap-2 rounded-lg px-2.5 text-xs font-semibold text-orange-600 hover:bg-orange-50"><CornerDownLeft className="size-3.5" />{t("sales.actions.return")}</button>}
-                                {sale.status === "COMPLETED" && <button type="button" onClick={() => setSaleToCancel(sale)} className="flex h-9 w-full items-center gap-2 rounded-lg px-2.5 text-xs font-semibold text-red-600 hover:bg-red-50"><XCircle className="size-3.5" />{t("sales.actions.cancel")}</button>}
+                                {financialHistory && sale.status === "COMPLETED" && <button type="button" onClick={() => setSaleToReturn(sale)} className="flex h-9 w-full items-center gap-2 rounded-lg px-2.5 text-xs font-semibold text-orange-600 hover:bg-orange-50"><CornerDownLeft className="size-3.5" />{t("sales.actions.return")}</button>}
+                                {financialHistory && sale.status === "COMPLETED" && <button type="button" onClick={() => setSaleToCancel(sale)} className="flex h-9 w-full items-center gap-2 rounded-lg px-2.5 text-xs font-semibold text-red-600 hover:bg-red-50"><XCircle className="size-3.5" />{t("sales.actions.cancel")}</button>}
                               </div>
                             </details>
                           </div></td>
@@ -245,7 +245,8 @@ export default function SalesCatalog({ financialHistory = false }: { financialHi
               <div className="flex size-12 items-center justify-center rounded-2xl bg-orange-50 text-orange-600"><ReceiptText className="size-5" /></div>
               <h2 className="mt-4 text-sm font-bold text-slate-900">{t("sales.empty.title")}</h2>
               <p className="mt-1 text-xs text-slate-500">{sales.length === 0 ? t("sales.empty.hintFirst") : t("sales.empty.hintFilter")}</p>
-              {sales.length === 0 ? <Link href="/vendas?acao=novo" className="mt-4 inline-flex h-10 items-center rounded-xl bg-orange-600 px-4 text-xs font-bold text-white">{t("sales.actions.register")}</Link> : <button type="button" onClick={clearFilters} className="mt-4 h-10 rounded-xl border border-slate-200 px-4 text-xs font-bold text-orange-600 hover:bg-orange-50">{t("sales.actions.clearFilters")}</button>}
+              {sales.length === 0 && canOperate && <Link href="/vendas?acao=novo" className="mt-4 inline-flex h-10 items-center rounded-xl bg-orange-600 px-4 text-xs font-bold text-white">{t("sales.actions.register")}</Link>}
+              {sales.length > 0 && <button type="button" onClick={clearFilters} className="mt-4 h-10 rounded-xl border border-slate-200 px-4 text-xs font-bold text-orange-600 hover:bg-orange-50">{t("sales.actions.clearFilters")}</button>}
             </div>
           )}
         </div>
