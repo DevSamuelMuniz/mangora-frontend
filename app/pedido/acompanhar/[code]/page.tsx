@@ -4,7 +4,7 @@ import PublicOrderTracking from "@/components/public-order/PublicOrderTracking";
 import { normalizePublicTracking } from "@/lib/public-order";
 
 const API_URL =
-  process.env.API_URL ?? process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3001/api";
+  process.env.API_URL ?? process.env.NEXT_PUBLIC_API_URL ?? "https://api.mangora.com.br/api";
 
 export const metadata: Metadata = {
   title: "Acompanhar pedido | Mangora",
