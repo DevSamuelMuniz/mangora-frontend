@@ -7,7 +7,7 @@ import { normalizePublicStore } from "@/lib/public-order";
 import { absoluteUrl } from "@/lib/seo";
 
 const API_URL =
-  process.env.API_URL ?? process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3001/api";
+  process.env.API_URL ?? process.env.NEXT_PUBLIC_API_URL ?? "https://api.mangora.com.br/api";
 
 async function loadStore(slug: string) {
   try {
